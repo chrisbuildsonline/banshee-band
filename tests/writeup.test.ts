@@ -28,7 +28,7 @@ describe('write-up', () => {
 
   it('quotes the measured numbers the README gives', () => {
     const readme = readFileSync('README.md', 'utf8');
-    for (const n of ['0.7778', '814 ms', '70 ms', '244', '0.23°']) {
+    for (const n of ['0.7778', '131 ms', '12.7 ms', '244', '0.23°']) {
       expect(readme, `README ${n}`).toContain(n);
       expect(devpost, `devpost ${n}`).toContain(n);
     }

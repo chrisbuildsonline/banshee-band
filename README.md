@@ -1,24 +1,36 @@
 # Banshee Band
 
+![Banshee Band: sounds you can't hear, buzzed on your wrist and shown as a ghost that points to them. A phone shows a knock ghost with an arrow to the left.](docs/thumbnail.png)
+
 Sounds you cannot hear, felt on your wrist and seen as ghosts that point to where they came from.
 
-Built for [Kiroween 2026](https://kiroween.devpost.com/), Frankenstein category: a Google sound model, a hand-written direction finder, Web Bluetooth, an ESP32 sketch and an MCP server, stitched into one browser app. Submissions close 2026-12-04.
+Built for [Kiroween 2026](https://kiroween.devpost.com/), Frankenstein category: a Google sound model on WebAssembly, a hand-written direction finder, a phone turned into a vibrating band over a tiny local relay, Web Bluetooth, an ESP32 sketch and an MCP server, stitched into one browser app. Submissions close 2026-12-04.
 
 **Banshee Band is an aid, not a safety device.** It can miss a sound or name it wrongly. Keep your smoke alarms and any certified alerting devices.
 
-![The first view of the station in Night after three sample clips: the ghost field top left with an urgent crying baby on the right, a knock on the left and a doorbell in the centre, each labelled, and the Listen and Try a sound cards beside it](docs/screenshots/station-1440-night.png)
+## Try it in 30 seconds
 
-Chromium at 1440 x 900 and 390 x 844, after pressing Doorbell (Centre), Knock (Left) and Baby (Right) in **Try a sound**. The station shots are the first view, without scrolling, and are made by `e2e/station.spec.ts` ("README shots"); the band and pipeline shots are from the production build served by the Docker image (`docker run -p 4173:4173 banshee-band`).
+1. `docker build -t banshee-band . && docker run --rm -p 4173:4173 banshee-band` (or `bun install && bun run dev`, then use port 5173).
+2. Open http://localhost:4173 and press **Play the demo** in the empty ghost field: a knock lands on the left, a doorbell on the right and a baby crying in the centre, each as a ghost, a buzz pattern and a line of text. No account, no key, no microphone needed.
+3. Optional, the wow part: press **Pair a phone** in the Phone band card, scan the code with a phone on the same Wi-Fi, tap **Wear the band**, and play a sound. The phone buzzes and points to the side ([details](#use-your-phone-as-the-band); with Docker add `-e BANSHEE_PUBLIC_HOST=<this computer's LAN address>:4173`).
+
+Gallery (all real screenshots of the app, rendered by `bun run thumbnails`): [ghost field](docs/gallery/01-ghost-field.png), [phone band](docs/gallery/02-phone-band.png), [one-click demo](docs/gallery/03-one-click-demo.png), [pipeline](docs/gallery/04-pipeline.png), [band simulator](docs/gallery/05-band-simulator.png), [evaluation](docs/gallery/06-evaluation.png), [built with Kiro](docs/gallery/07-built-with-kiro.png).
+
+![The first view of the station in Night after three sample clips: the ghost field over 8 columns with an urgent crying baby on the right, a knock on the left and a doorbell in the centre, each labelled, and the Listen and Try a sound cards beside it](docs/screenshots/station-1440-night.png)
+
+Chromium at 1440 x 900 and 390 x 844, after pressing Doorbell (Centre), Knock (Left) and Baby (Right) in **Try a sound**. The station shots are the first view, without scrolling, made by `e2e/station.spec.ts` ("README shots"); the phone shots by `e2e/phone-band.spec.ts`; the band and pipeline shots by the band spec and the same dev server.
 
 | | Night (the default) | Day |
 |---|---|---|
-| Ghost field | ![First view in Night: the ghost field above the fold, the crying baby on the right at full strength, the knock on the left and the doorbell in the centre dimmed as they age](docs/screenshots/station-1440-night.png) | ![First view in Day: the same three ghosts beside the Listen and Try a sound cards](docs/screenshots/station-1440-day.png) |
-| Band simulator | ![Band simulator in Night playing Knock from the left: left motor 75%, right motor 22%, and the two-pulse pattern timeline](docs/screenshots/band-1440-night.png) | ![Band simulator in Day playing Knock from the left](docs/screenshots/band-1440-day.png) |
-| Pipeline | ![Pipeline card in Night for the baby clip: waveform, label Crying, sobbing, bearing dial pointing right, pattern Baby right stronger, band simulator, and the onset-to-output time](docs/screenshots/pipeline-1440-night.png) | ![Pipeline card in Day for the same run](docs/screenshots/pipeline-1440-day.png) |
+| Ghost field | ![First view in Night: the ghost field fills the first screen, the crying baby on the right at full strength, the knock on the left and the doorbell in the centre dimmed as they age](docs/screenshots/station-1440-night.png) | ![First view in Day: the same three ghosts beside the Listen and Try a sound cards](docs/screenshots/station-1440-day.png) |
+| Band simulator | ![Band simulator in Night playing a pattern on two motors with its timeline](docs/screenshots/band-1440-night.png) | ![Band simulator in Day](docs/screenshots/band-1440-day.png) |
+| Pipeline | ![Pipeline card in Night for the baby clip: waveform, label Crying, sobbing, bearing dial pointing right, pattern, outputs, and the onset-to-output time](docs/screenshots/pipeline-1440-night.png) | ![Pipeline card in Day for the same run](docs/screenshots/pipeline-1440-day.png) |
 
-Every page opens in Night; Day is one press away and the choice is remembered. Ghosts stay: the latest one stays on the field until a newer sound arrives, and older ones stay for 30 seconds, dimmer the older they are. The ghost field comes first: on a desktop it is the top left card with its whole canvas above the fold, and Start listening and the sample chips sit beside it. On a 390 px phone the bottom dock with Start listening and the sample chips folds to one row after the first sound, so all the ghosts and the Recent list stay in view; its **Try a sound** pill opens it again. A long ghost label wraps onto a second line instead of being cut short.
+Every page opens in Night; Day is one press away and the choice is remembered. The first view is the ghost field: no intro covers it (a first visit gets one dismissible line instead), and while it is empty it holds the **Play the demo** button. Ghosts land with ripple rings (three, and a slow pulse, for an urgent sound), a soft fog drifts and a few motes brighten with each sound's loudness; under reduced motion all of it is still and the meaning is the same. Ghosts stay: the latest one stays until a newer sound arrives, and older ones stay for 30 seconds, dimmer the older they are. On a 390 px phone the bottom dock starts folded to Start listening and a **Try a sound** pill, so the field fills the screen.
 
-![The station on a 390 px phone in Night: the baby, knock and doorbell ghosts with their labels, the Recent list, and the folded dock with Start listening and the Try a sound pill](docs/screenshots/station-390-night.png)
+| Station on a phone | The phone as the band |
+|---|---|
+| ![The station on a 390 px phone in Night: the baby, knock and doorbell ghosts with their labels, the Recent list, and the folded dock](docs/screenshots/station-390-night.png) | ![The phone band page after a knock from the left: the knock ghost, a big arrow pointing left, Knock, Left, Medium urgency](docs/screenshots/phone-390-night.png) |
 
 ## What it is
 
@@ -90,7 +102,7 @@ microphone (stereo, getUserMedia, no echo cancel / noise suppression / AGC)
         |
   AudioWorklet tap --> resample to 16 kHz mono --> 15600-sample windows (0.975 s, 50% overlap)
         |                                                   |
-  stereo blocks of 1024                              YAMNet (TensorFlow.js, WebGL in the browser)
+  stereo blocks of 1024                              YAMNet (TensorFlow.js, WASM in the browser)
         |                                                   |
   GCC-PHAT delay between the two mics,               521 AudioSet scores --> rules --> one of 7 classes
   level difference as a fallback                     (max per class, threshold 0.15)
@@ -167,7 +179,7 @@ Every number here comes from a script or test in this repo, run on the developme
 
 **Direction** (`bun run bearing:report`, `docs/bearing.md`). 244 seeded synthetic cases, 0 miss their rule. At 48 kHz with an assumed 8 cm microphone spacing: white noise at 20 dB SNR, mean error 0.23°, worst 0.95°; at 0 dB SNR, mean 0.43°, worst 1.03°. A clap-like set of 1008 windows at 10 dB: 99.90% within 4°, worst 4.47°. Pure tones are the weak spot (worst 21° at 0 dB, reported at low confidence). These are synthetic signals, not rooms.
 
-**Latency** (`e2e/latency.spec.ts`, headless Chromium, TF.js `webgl` backend): onset to output median **814 ms** for Try a sound on the 6.3 s knock clip (whole-clip processing, 11 windows), and **70 ms** for listening on a fake microphone. See [Latency](#latency) for what is and is not counted.
+**Latency** (`e2e/latency.spec.ts`, headless Chromium, TF.js `wasm` backend): onset to output median **131 ms** for Try a sound on the 6.3 s knock clip (whole-clip processing, 11 windows), and **12.7 ms** for listening on a fake microphone. See [Latency](#latency) for what is and is not counted.
 
 **Tests**: 1316 Vitest unit and property tests in 107 files, and 142 Playwright end-to-end tests in Chromium (one of them against the production build, offline), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
 
@@ -181,7 +193,7 @@ The station is an installable web app. A production build (`bun run build`) writ
 
 ### Onboarding
 
-The first visit opens a short three-step intro over the station: what Banshee Band does, that it is an aid and not a safety device, an Allow microphone button that runs the normal Start listening (the sample clips still work if the microphone is blocked or missing), and where alerts buzz (phone, screen or the DIY wristband). Skip intro or Escape closes it; it shows once (flag `banshee-band.onboarded.v1` in `localStorage`), and Settings has "Show intro again".
+Nothing covers the station on a first visit. One line under the title says "New here? Play the demo, or press Start listening to use your microphone." with a **How it works** button and a close button. How it works opens a short three-step intro: what Banshee Band does, that it is an aid and not a safety device, an Allow microphone button that runs the normal Start listening (the sample clips still work if the microphone is blocked or missing), and where alerts buzz (phone, screen or the DIY wristband). Closing the line or the intro sets the flag `banshee-band.onboarded.v1` in `localStorage`, so it does not come back; Settings has "Show intro again".
 
 ### Settings
 
@@ -214,14 +226,14 @@ Limits, honestly: axe finds only part of the WCAG problems, and a passing audit 
 
 The pipeline card shows **Onset to output**: the measured time from the start of a sound to the moment its vibration pattern is handed to the outputs. It is read from `performance.now()` in the page, not estimated.
 
-Measured with `e2e/latency.spec.ts` (Knock, one test at a time, `--repeat-each=5 --workers=1`) in headless Chromium from Playwright, dev server, on the development PC under WSL2; TensorFlow.js reported the `webgl` backend:
+Measured with `e2e/latency.spec.ts` (Knock, one test at a time, `--repeat-each=5 --workers=1`) in headless Chromium from Playwright, dev server, on the development PC under WSL2; TensorFlow.js reported the `wasm` backend (SIMD), which the station uses since the ghost-first work:
 
 | Path | Five runs (ms) | Median |
 |---|---|---|
-| Try a sound, `knock-01.wav` (6.3 s clip) | 795.8, 899, 813.8, 828.8, 743.6 | 814 ms |
-| Listening, fake microphone playing the same clip | 57.1, 58.6, 77.4, 74.3, 69.8 | 70 ms |
+| Try a sound, `knock-01.wav` (6.3 s clip) | 130.1, 131, 136.9, 131.4, 138.1 | 131 ms |
+| Listening, fake microphone playing the same clip | 13.1, 12.2, 12.5, 12.9, 12.7 | 12.7 ms |
 
-With the whole e2e suite running in parallel the same tests read about 1130 ms and 110 to 130 ms. A phone will differ.
+On the WebGL backend the same tests read 814 ms and 70 ms, and Chromium logged a "GPU stall due to ReadPixels" warning for the score read-back; WASM removed both. A phone will differ.
 
 What onset means:
 
@@ -252,6 +264,18 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 
 ## Built with Kiro
 
+**Proof, unedited:** every recent `kiro-cli` run is saved as it came out, with its command, version, exit code, stdout and the tool calls on stderr, in [docs/kiro-runs/](docs/kiro-runs/):
+
+| Run | What Kiro did |
+|---|---|
+| [f23-spec.txt](docs/kiro-runs/f23-spec.txt) | wrote the `ghost-first` spec (requirements, design, tasks) before any of its code |
+| [f24-spec.txt](docs/kiro-runs/f24-spec.txt) | wrote the `phone-band` spec, including the QR encoder and relay rules |
+| [mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt) | called the project's MCP server: `@banshee-log/event_stats`, `recent_events` and `replay_clip` twice, and reported the per-class numbers it got back |
+| [sync-steering.txt](docs/kiro-runs/sync-steering.txt) | updated `structure.md`, `tech.md`, `pattern-language.md` and both specs after the build and a security review |
+| [hooks.txt](docs/kiro-runs/hooks.txt) | not a Kiro run: each agent hook's configured command run by hand (`bun run kiro:hooks`), all four exit 0 |
+
+`bun run kiro:run <name> <prompt file> [tools]` makes a new one the same way.
+
 Kiro was used as the spec-and-steering author for the whole build, through `kiro-cli` in a terminal (`kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write "<prompt>"`). The files under `.kiro/` were written by `kiro-cli` from prompts that pointed it at the code and the measured results, and its output was committed as it came out. The code was then built against those specs, one feature at a time, each with a failing test first. Kiro was asked again whenever the code taught us something the spec did not know, for example the measured YAMNet threshold, the ghost eyes, the latency arithmetic slip, or the stale Risks list of the YAMNet design.
 
 **Steering** (`.kiro/steering/`):
@@ -270,9 +294,9 @@ Kiro was used as the spec-and-steering author for the whole build, through `kiro
 
 **Hooks**: four agent hooks in `.kiro/hooks/`: `pattern-distinctiveness.kiro.hook`, `spec-requirement-tests.kiro.hook`, `no-colour-only-alerts.kiro.hook` and `regenerate-fixtures.kiro.hook` (see [Kiro hooks](#kiro-hooks)).
 
-**MCP**: the `banshee-log` server above, registered in `.kiro/settings/mcp.json`.
+**MCP**: the `banshee-log` server above, registered in `.kiro/settings/mcp.json`, and called by `kiro-cli` in [docs/kiro-runs/mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt).
 
-**Honest limits**: the hooks and the MCP server have not been tried inside the Kiro IDE itself. Each hook runs one of the four hook scripts above, and those scripts and the MCP server are tested on their own (`tests/scripts/hooks/`, `tests/mcp/`), but the IDE triggers and the IDE's MCP connection were not exercised. The specs and steering were written through `kiro-cli`, not the IDE's spec panel.
+**Honest limits**: the hooks have not been tried inside the Kiro IDE itself. Each hook runs one of the four hook scripts above, and those scripts are tested on their own (`tests/scripts/hooks/`) and their commands were run by hand ([hooks.txt](docs/kiro-runs/hooks.txt)), but the IDE's on-save triggers were not exercised. The MCP server was called by `kiro-cli` (above), not from the IDE. The specs and steering were written through `kiro-cli`, not the IDE's spec panel.
 
 ## Kiro hooks
 
