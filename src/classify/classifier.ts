@@ -1,6 +1,7 @@
 // The only file that touches TensorFlow.js. It is imported dynamically, so it gets its own chunk.
 import type * as TF from '@tensorflow/tfjs';
 import { aggregateScores } from './aggregate';
+import { enableWasm, selectBackend } from './backend';
 import { parseClassMap } from './classmap';
 import { DEFAULT_THRESHOLD, FRAME_SIZE, SCORE_COUNT } from './constants';
 import { ClassifyError } from './errors';
@@ -53,11 +54,14 @@ export async function createClassifier(options: ClassifierOptions = {}): Promise
 
   let tf: typeof TF;
   let backend: string;
+  let fallback: string;
   try {
     tf = await import('@tensorflow/tfjs');
     // Keeps a backend the caller already chose; otherwise TF.js picks its default (WebGL, CPU fallback; CPU in Node).
+    // `backend: 'wasm'` switches to WASM, or stays on that default when WASM cannot start.
     await tf.ready();
-    backend = tf.getBackend() || 'unknown';
+    fallback = tf.getBackend();
+    backend = (await selectBackend(tf, options.backend, enableWasm)) || 'unknown';
   } catch {
     throw new ClassifyError('model-load-failed');
   }
@@ -77,22 +81,30 @@ export async function createClassifier(options: ClassifierOptions = {}): Promise
     throw new ClassifyError('class-map-invalid');
   }
 
-  let model: TF.GraphModel;
-  try {
-    model = await tf.loadGraphModel(modelUrl, { fetchFunc });
-  } catch {
-    throw new ClassifyError('model-load-failed');
-  }
-
+  let model!: TF.GraphModel;
   const run = async (frame: Float32Array): Promise<Classification> =>
     aggregateScores(await scoreFrame(tf, model, frame), map, { threshold });
 
-  // Warm-up: pays the first-run cost now and proves the model runs. A bad threshold throws its RangeError here.
-  try {
-    await run(new Float32Array(FRAME_SIZE));
-  } catch (e) {
-    model.dispose();
-    throw e instanceof ClassifyError ? new ClassifyError('model-load-failed') : e;
+  // Load and warm up: pays the first-run cost now and proves the model runs. A bad threshold throws its RangeError
+  // here. A WASM backend that lacks an operation fails at the warm-up: then the model loads again on the default.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      model = await tf.loadGraphModel(modelUrl, { fetchFunc });
+    } catch {
+      throw new ClassifyError('model-load-failed');
+    }
+    try {
+      await run(new Float32Array(FRAME_SIZE));
+      break;
+    } catch (e) {
+      model.dispose();
+      if (attempt === 0 && backend === 'wasm' && fallback !== 'wasm' && e instanceof ClassifyError) {
+        await tf.setBackend(fallback).catch(() => false);
+        backend = tf.getBackend() || 'unknown';
+        continue;
+      }
+      throw e instanceof ClassifyError ? new ClassifyError('model-load-failed') : e;
+    }
   }
 
   let queue: Promise<unknown> = Promise.resolve();

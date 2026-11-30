@@ -40,6 +40,10 @@ describe('src/classify boundaries', () => {
           const target = relative(SRC, resolve(dirname(f.path), imp.spec)).split(sep);
           expect(['classify', 'events', 'audio'], where).toContain(target[0]);
           if (target[0] === 'audio') expect(imp.typeOnly, `${where} must be "import type"`).toBe(true);
+        } else if (f.name === 'backend.ts') {
+          expect(imp.spec, where).toBe('@tensorflow/tfjs-backend-wasm');
+        } else if (f.name === 'wasm-paths.ts') {
+          expect(imp.spec, where).toMatch(/^@tensorflow\/tfjs-backend-wasm\/dist\/tfjs-backend-wasm(-simd)?\.wasm\?url$/);
         } else {
           expect(imp.spec, where).toBe('@tensorflow/tfjs');
         }
@@ -47,8 +51,17 @@ describe('src/classify boundaries', () => {
     }
   });
 
-  it('mentions @tensorflow/tfjs only in classifier.ts', () => {
-    for (const f of files) if (f.name !== 'classifier.ts') expect(f.text, f.name).not.toContain('@tensorflow/tfjs');
+  it('mentions @tensorflow/tfjs only in classifier.ts, and the WASM package only in backend.ts and wasm-paths.ts (ghost-first R1.3)', () => {
+    for (const f of files) {
+      const code = stripComments(f.text);
+      if (f.name !== 'classifier.ts') expect(code.replace(/@tensorflow\/tfjs-backend-wasm/g, ''), f.name).not.toContain('@tensorflow/tfjs');
+      if (f.name !== 'backend.ts' && f.name !== 'wasm-paths.ts') expect(code, f.name).not.toMatch(/tfjs-backend-wasm|\.wasm\?url/);
+    }
+    const importers = files.filter((f) => importsOf(f.text).some((i) => i.spec === './backend')).map((f) => f.name);
+    expect(importers).toEqual(['classifier.ts']);
+    const pathImporters = files.filter((f) => importsOf(f.text).some((i) => i.spec === './wasm-paths')).map((f) => f.name);
+    expect(pathImporters).toEqual(['backend.ts']);
+    expect(stripComments(files.find((f) => f.name === 'backend.ts')!.text)).toMatch(/import\(\s*'\.\/wasm-paths'\s*\)/);
   });
 
   it('holds no outside URL, no TF Hub loading, no storage or network API, and no console output', () => {

@@ -6,8 +6,6 @@ const KNOCK_WAV = resolve(import.meta.dirname, '../public/clips/knock-01.wav');
 const SCREENSHOTS = resolve(import.meta.dirname, 'screenshots');
 /** The first run loads the sound model in the browser, which can take a while. */
 const MODEL_TIMEOUT = 120_000;
-/** Chromium's GPU driver note when TF.js WebGL reads scores back (see e2e/station.spec.ts). */
-const WEBGL_READPIXELS = /GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/;
 const FIGURE = /^Onset to output: \d+(\.\d)? ms$/;
 const NOTES = {
   none: 'Run a sound to measure it.',
@@ -26,7 +24,6 @@ test.use({
 function watch(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));

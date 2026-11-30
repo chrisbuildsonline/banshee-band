@@ -29,6 +29,11 @@ export interface ClassifierOptions {
   classMapUrl?: string;
   threshold?: number;
   fetchFunc?: typeof fetch;
+  /**
+   * `'wasm'` runs the model on the TF.js WASM backend (no WebGL read-backs, so no GPU stalls), falling back to
+   * TF.js's default when WASM cannot start. Left out, the backend the caller set (or TF.js's default) is kept.
+   */
+  backend?: 'wasm';
 }
 
 export interface Classifier {

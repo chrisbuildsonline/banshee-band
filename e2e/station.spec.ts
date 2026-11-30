@@ -26,17 +26,13 @@ const ALLOWED_PATHS = [
 ];
 
 /**
- * The one console warning the page cannot avoid (R16.4): Chromium's GPU driver reports a stall when TF.js's
- * WebGL backend reads the scores back with readPixels. Only the GL context address in the brackets varies.
- * Avoiding it would mean choosing the TF.js backend, which this spec leaves out of scope.
+ * Records console errors and warnings, page errors, failed requests and requests to any other origin. No warning
+ * is allowed, ReadPixels included (ghost-first R6): YAMNet runs on the TF.js WASM backend, so Chromium's GPU
+ * driver never reports a stall from reading scores back.
  */
-const WEBGL_READPIXELS = /^\[\.WebGL-0x[0-9a-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels( \(this message will no longer repeat\))?$/;
-
-/** Records console errors and warnings, page errors, failed requests and requests to any other origin. */
 function watch(page: Page, origin: string): string[] {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));

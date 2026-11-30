@@ -7,8 +7,6 @@ const SCREENSHOTS = resolve(import.meta.dirname, 'screenshots');
 const LIVE_TIMEOUT = 120_000;
 const DENIED = 'Microphone access was blocked. Allow the microphone in your browser settings, or try a recorded sound instead.';
 const NOTE = 'Banshee Band listens through your microphone to tell you about sounds. The sound is processed on this device and is never recorded or sent anywhere.';
-/** Chromium's GPU driver note when TF.js WebGL reads scores back (see e2e/station.spec.ts). */
-const WEBGL_READPIXELS = /GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/;
 
 test.use({
   launchOptions: {
@@ -20,7 +18,6 @@ test.use({
 function watch(page: Page, origin: string): string[] {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
@@ -85,7 +82,7 @@ test.describe('live listening', () => {
     await expect(page.locator('.bb-station-controls')).toHaveAttribute('data-dock', 'collapsed');
     await expect(page.locator('[data-card="try"]')).toBeVisible();
     const label = page.locator('[data-card="pipeline"] section[data-stage="label"]');
-    await expect(label.locator('[data-backend]')).toHaveAttribute('data-backend', /^(webgl|cpu)$/);
+    await expect(label.locator('[data-backend]')).toHaveAttribute('data-backend', 'wasm');
     const ms = Number(await label.locator('[data-classify-ms]').getAttribute('data-classify-ms'));
     expect(ms).toBeGreaterThan(0);
     // Shown in the JSON and HTML reports, so a run tells which backend classified and how fast.

@@ -183,7 +183,7 @@ export function mountStation(root: HTMLElement): void {
   /** The page's one classifier, shared by Try a sound and Listen; a failed load can be tried again. */
   async function loadClassifier(): Promise<Classifier> {
     if (classifier) return classifier;
-    loading ??= createClassifier().then(
+    loading ??= createClassifier({ backend: 'wasm' }).then(
       (c) => (classifier = c),
       (e) => {
         loading = null;

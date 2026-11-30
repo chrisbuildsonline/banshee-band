@@ -9,8 +9,6 @@ const MODEL_TIMEOUT = 120_000;
 const KEY = 'banshee-band.settings.v1';
 const CLASS_NAMES = ['Knock', 'Doorbell', 'Alarm', 'Baby', 'Vehicle', 'Voice', 'Other'];
 const WRISTBAND = 'This browser has no Bluetooth. Use Chrome or Edge to connect the band.';
-/** Chromium's GPU driver note when TF.js WebGL reads scores back (see e2e/station.spec.ts). */
-const WEBGL_READPIXELS = /GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/;
 
 // A fake microphone that plays the knock clip, for the live test (no other test here opens the microphone).
 test.use({
@@ -23,7 +21,6 @@ test.use({
 function watch(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));

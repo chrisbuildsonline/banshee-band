@@ -12,8 +12,6 @@ const INTRO_BAND = 'Needs the Banshee Band wristband (DIY hardware, not sold). C
 const BAND_OFF = 'This browser has no Bluetooth. Use Chrome or Edge to connect the band.';
 const BLOCKED = "The microphone is blocked. That is fine: the sample clips work without it, and you can allow it later in your browser's site settings.";
 const UNSUPPORTED = 'This browser cannot use a microphone here. The sample clips still work.';
-/** Chromium's GPU driver note when TF.js WebGL reads scores back (see e2e/station.spec.ts). */
-const WEBGL_READPIXELS = /GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/;
 
 // A fake microphone that plays the knock clip, as in e2e/live.spec.ts.
 test.use({
@@ -26,7 +24,6 @@ test.use({
 function watch(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));

@@ -3,13 +3,11 @@ import { resolve } from 'node:path';
 import { expect, test } from './fixtures';
 
 const MODEL_TIMEOUT = 120_000;
-/** Chromium's GPU driver note when TF.js WebGL reads scores back (see e2e/station.spec.ts). */
-const WEBGL_READPIXELS = /GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/;
 
 /** The precache list the build injected into dist/sw.js. */
 function precacheList(): string[] {
   const sw = readFileSync(resolve(import.meta.dirname, '../dist/sw.js'), 'utf8');
-  return [...sw.matchAll(/(\/[\w./-]+\.(?:html|json|js|css|wav|bin|csv|svg|png|webmanifest))/g)].map((m) => m[1]);
+  return [...sw.matchAll(/(\/[\w./-]+\.(?:html|json|js|css|wav|bin|csv|svg|png|webmanifest|wasm|woff2|txt))/g)].map((m) => m[1]);
 }
 
 test('after one online visit the station opens and classifies a clip offline, with every request on the origin', async ({ page, context, baseURL }) => {
@@ -19,7 +17,6 @@ test('after one online visit the station opens and classifies a clip offline, wi
   const problems: string[] = [];
   context.on('request', (r) => requests.push(r.url()));
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error') problems.push(`console error: ${msg.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
@@ -41,7 +38,7 @@ test('after one online visit the station opens and classifies a clip offline, wi
   await page.getByRole('button', { name: 'Knock', exact: true }).click();
   const row = page.getByRole('list', { name: 'Recent sounds' }).getByRole('listitem').first();
   await expect(row).toContainText('Knock', { timeout: MODEL_TIMEOUT });
-  await expect(page.locator('[data-card="pipeline"] [data-backend]')).toHaveAttribute('data-backend', /^(webgl|cpu)$/);
+  await expect(page.locator('[data-card="pipeline"] [data-backend]')).toHaveAttribute('data-backend', 'wasm');
 
   await page.goto('/band.html');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

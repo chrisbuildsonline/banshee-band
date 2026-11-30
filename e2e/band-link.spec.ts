@@ -7,7 +7,6 @@ import { expect, test } from './fixtures';
 
 const SCREENSHOTS = resolve(import.meta.dirname, 'screenshots');
 const MODEL_TIMEOUT = 120_000;
-const WEBGL_READPIXELS = /GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/;
 const SERVICE = 'b5e0b5e0-0001-4b1d-8a6e-0c0ffee0b0ba';
 const UNSUPPORTED = 'This browser has no Bluetooth link (Safari and Firefox do not have Web Bluetooth). Alerts use the phone or the screen. Chrome or Edge can connect the band.';
 
@@ -68,7 +67,6 @@ function crc8(bytes: number[]): number {
 function watch(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'warning' && WEBGL_READPIXELS.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
