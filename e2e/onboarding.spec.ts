@@ -63,9 +63,19 @@ const listenStatus = (page: Page) => page.locator('[data-card="listen"] [role="s
 const settingsPill = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true });
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 
+/**
+ * Opens the station on a first visit and the intro from the hint's How it works (ghost-first R2: the intro no
+ * longer opens by itself).
+ */
+async function gotoIntro(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'How it works' }).click();
+}
+
 /** Waits for the station to be mounted (the clip chips come from the manifest). */
 async function stationReady(page: Page): Promise<void> {
-  await expect(page.locator('[data-card="try"]').getByRole('button', { name: 'Knock', exact: true })).toBeAttached();
+  // By CSS, not by role: on a phone the folded dock hides the chips from the accessibility tree.
+  await expect(page.locator('[data-card="try"] [data-clip="knock-01"]')).toBeAttached();
 }
 
 /** The visible pills of the sheet: every one at least 44px tall, and at most one primary. */
@@ -93,13 +103,41 @@ async function noSideScroll(page: Page): Promise<void> {
 test.describe('first-run intro', () => {
   test.use({ onboarded: false });
 
+  test('the first visit shows a one-line hint, not the intro; Dismiss writes the flag and it stays gone (ghost-first R2)', async ({ page }) => {
+    const problems = watch(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await stationReady(page);
+    await expect(sheet(page)).toBeHidden();
+    const hint = page.locator('[data-hint]');
+    await expect(hint).toContainText('New here? Play the demo, or press Start listening to use your microphone.');
+    await expect(hint).not.toHaveAttribute('aria-live', /.+/);
+    await expect(hint.locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(0);
+    const text = (await hint.locator('p').boundingBox())!;
+    expect(text.height).toBeLessThanOrEqual(24);
+    for (const name of ['How it works', 'Dismiss']) {
+      const b = (await hint.getByRole('button', { name }).boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.width).toBeGreaterThanOrEqual(44);
+    }
+    await hint.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(hint).toHaveCount(0);
+    expect(await stored(page, ONBOARDED_KEY)).toBe('done');
+    await expect(page.getByRole('button', { name: 'Start listening' })).toBeFocused();
+    await page.reload();
+    await stationReady(page);
+    await expect(page.locator('[data-hint]')).toHaveCount(0);
+    await expect(sheet(page)).toBeHidden();
+    expect(problems, problems.join('\n')).toEqual([]);
+  });
+
   test('1440 Day: what it is, Allow microphone through Start listening, Screen only, Done; a reload does not show it', async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     const problems = watch(page);
     await recordGetUserMedia(page);
     await fakeBluetooth(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await gotoIntro(page);
 
     // Step 1: a modal named by its heading, the heading focused, the honest line, one primary.
     await expect(page.getByRole('dialog', { name: 'Welcome to Banshee Band' })).toBeVisible();
@@ -165,7 +203,7 @@ test.describe('first-run intro', () => {
     await fakeBluetooth(page);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await gotoIntro(page);
     await expect(heading(page, 'Welcome to Banshee Band')).toBeFocused();
     await noSideScroll(page);
     await checkPills(page);
@@ -213,7 +251,7 @@ test.describe('first-run intro', () => {
     const problems = watch(page);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await gotoIntro(page);
     await button(page, 'Next').click();
     await expect(heading(page, 'Turn on the microphone')).toBeFocused();
     await checkPills(page);
@@ -231,7 +269,7 @@ test.describe('first-run intro', () => {
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'bluetooth', { configurable: true, get: () => undefined });
     });
-    await page.goto('/');
+    await gotoIntro(page);
     await button(page, 'Next').click();
     await button(page, 'Not now').click();
     await expect(radio(page, 'Wristband')).toBeDisabled();
@@ -243,7 +281,7 @@ test.describe('first-run intro', () => {
     await page.addInitScript(() => {
       delete (Navigator.prototype as { vibrate?: unknown }).vibrate;
     });
-    await page.goto('/');
+    await gotoIntro(page);
     await button(page, 'Next').click();
     await button(page, 'Not now').click();
     await expect(radio(page, 'Phone vibration')).toBeDisabled();
@@ -253,7 +291,7 @@ test.describe('first-run intro', () => {
 
   test('Escape closes it like Skip intro and it stays closed', async ({ page }) => {
     const problems = watch(page);
-    await page.goto('/');
+    await gotoIntro(page);
     await expect(heading(page, 'Welcome to Banshee Band')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(sheet(page)).toBeHidden();
@@ -270,7 +308,7 @@ test.describe('first-run intro', () => {
     const problems = watch(page);
     await recordGetUserMedia(page, true);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await gotoIntro(page);
     await button(page, 'Next').click();
     await button(page, 'Allow microphone').click();
     await expect(micStatus(page)).toHaveText('Mic blocked', { timeout: MODEL_TIMEOUT });
@@ -294,7 +332,7 @@ test.describe('first-run intro', () => {
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'mediaDevices', { configurable: true, get: () => undefined });
     });
-    await page.goto('/');
+    await gotoIntro(page);
     await button(page, 'Next').click();
     await expect(micText(page)).toHaveText(UNSUPPORTED);
     await expect(button(page, 'Allow microphone')).toBeHidden();
@@ -308,7 +346,7 @@ test.describe('first-run intro', () => {
 
   test('keyboard only: Tab order, Enter, arrow keys on the output, Done', async ({ page }) => {
     const problems = watch(page);
-    await page.goto('/');
+    await gotoIntro(page);
     await expect(heading(page, 'Welcome to Banshee Band')).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(button(page, 'Skip intro')).toBeFocused();
@@ -343,7 +381,7 @@ test.describe('first-run intro', () => {
 
   test('reduced motion: the sheet and steps do not move', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await gotoIntro(page);
     await expect(sheet(page)).toBeVisible();
     const durations = await page.evaluate(() => {
       const d = document.querySelector('dialog[data-intro="sheet"]')!;
@@ -355,17 +393,18 @@ test.describe('first-run intro', () => {
 
   test('with motion allowed the sheet fades in on the slow motion token', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/');
+    await gotoIntro(page);
     await expect(sheet(page)).toBeVisible();
     const duration = await sheet(page).evaluate((d) => getComputedStyle(d).transitionDuration);
     expect(duration.split(',')[0].trim()).toBe('0.4s');
   });
 
-  test('a corrupt flag shows the intro, and closing writes done over it', async ({ page }) => {
+  test('a corrupt flag shows the hint and its intro, and closing writes done over it', async ({ page }) => {
     const problems = watch(page);
-    await page.goto('/');
+    await gotoIntro(page);
     await page.evaluate((k) => localStorage.setItem(k, 'yes'), ONBOARDED_KEY);
     await page.reload();
+    await page.getByRole('button', { name: 'How it works' }).click();
     await expect(heading(page, 'Welcome to Banshee Band')).toBeVisible();
     await button(page, 'Skip intro').click();
     expect(await stored(page, ONBOARDED_KEY)).toBe('done');
@@ -378,7 +417,7 @@ test.describe('first-run intro', () => {
   test('a corrupt settings value does not touch the flag: the intro shows once and the defaults apply', async ({ page }) => {
     const problems = watch(page);
     await page.addInitScript((k) => localStorage.setItem(k, '{not json'), SETTINGS_KEY);
-    await page.goto('/');
+    await gotoIntro(page);
     await button(page, 'Next').click();
     await button(page, 'Not now').click();
     await expect(radio(page, 'Phone vibration')).toBeChecked();
@@ -394,6 +433,8 @@ test.describe('first-run intro', () => {
     await page.goto('/');
     await stationReady(page);
     await expect(sheet(page)).toHaveCount(0);
+    // No hint either: a blocked store could not remember its dismissal (ghost-first R2.2).
+    await expect(page.locator('[data-hint]')).toHaveCount(0);
     await expect(page.locator('footer')).toContainText(AID);
     await page.locator('[data-card="try"]').getByRole('button', { name: 'Knock', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Recent sounds' }).getByRole('listitem')).toHaveCount(1, { timeout: MODEL_TIMEOUT });

@@ -7,6 +7,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#6236E0" />
+    <link rel="preload" href="/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/ui/tokens.css" />
     <link rel="stylesheet" href="/src/ui/styleguide.css" />
     <link rel="stylesheet" href="/src/station/station.css" />
@@ -20,30 +22,29 @@
         <span>Banshee Band</span>
       </a>
       <div class="bb-station-topbar__meta">
-        <a class="bb-pill bb-pill--secondary bb-station-topbar__link" href="/band.html">Band simulator</a>
+        <a class="bb-pill bb-pill--secondary bb-station-topbar__link" href="/band.html"><svg class="bb-station-topbar__glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M2 6.5v3M14 6.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg><span class="bb-station-topbar__label">Band simulator</span></a>
         <button type="button" class="bb-pill bb-pill--secondary bb-station-topbar__link" id="settings-open" aria-haspopup="dialog">
           <svg class="bb-settings-trigger__glyph" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="2.2 2.2" /><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6" /><circle cx="8" cy="8" r="1.5" fill="currentColor" /></svg>
-          Settings
+          <span class="bb-station-topbar__label">Settings</span>
         </button>
         <p class="bb-station-topbar__status" id="station-status"></p>
       </div>
       <div class="bb-segmented" role="group" aria-label="Theme">
         <button type="button" class="bb-segmented__option" data-theme-choice="day" aria-pressed="false">
           <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3" class="bb-segmented__rays" /></svg>
-          Day
+          <span class="bb-segmented__label">Day</span>
         </button>
         <button type="button" class="bb-segmented__option" data-theme-choice="night" aria-pressed="true">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" /></svg>
-          Night
+          <span class="bb-segmented__label">Night</span>
         </button>
       </div>
     </header>
 
     <main class="bb-shell bb-station" id="station">
       <section class="bb-station-title" aria-labelledby="page-title">
-        <p class="bb-eyebrow">Listen live or try sample clips</p>
+        <p class="bb-eyebrow">Sounds you cannot hear, felt and seen</p>
         <h1 id="page-title" class="bb-display bb-station-title__h1">Listening station</h1>
-        <p class="bb-lede">Start listening, or choose a sample clip, and see each sound become a ghost, a buzz and a line of text. The microphone is used only after you press Start listening, and the sound stays on this device. Without a wristband, the band is shown on screen.</p>
         <p class="bb-station-title__offline" data-offline-note>Works offline after the first visit.</p>
       </section>
     </main>

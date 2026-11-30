@@ -8,11 +8,14 @@ export interface DemoStep {
   side: TrySide;
 }
 
-/** A knock on the left, a doorbell on the right, a smoke alarm in the centre. */
+/**
+ * A knock on the left, a doorbell on the right, a baby crying in the centre (urgent, so it pulses). Not the smoke
+ * alarm: a steady tone sounds alike on both channels, so its honest side is "unknown", which is a poor first ghost.
+ */
 export const DEMO_STEPS: readonly DemoStep[] = Object.freeze([
   Object.freeze({ clip: 'knock-01', side: 'left' as const }),
   Object.freeze({ clip: 'doorbell-01', side: 'right' as const }),
-  Object.freeze({ clip: 'alarm-smoke-01', side: 'centre' as const }),
+  Object.freeze({ clip: 'baby-cry-01', side: 'centre' as const }),
 ]);
 
 /** Time from one step's start to the next, ms. */

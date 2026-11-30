@@ -146,6 +146,9 @@ test.describe('axe: no WCAG 2.1 A/AA violations', () => {
       test(`intro sheet, all three steps (${theme})`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('/');
+        // The intro no longer opens by itself (ghost-first R2): the first-visit hint opens it.
+        await expectNoViolations(page, `station with the first-visit hint, ${theme}`);
+        await page.getByRole('button', { name: 'How it works' }).click();
         const welcome = page.getByRole('dialog', { name: 'Welcome to Banshee Band' });
         await expect(welcome).toBeVisible();
         if (theme === 'night') {
@@ -248,6 +251,7 @@ test.describe('keyboard', () => {
       'button:Baby',
       'button:Vehicle',
       'button:Voice',
+      'button:Play the demo',
       'link:Styleguide',
     ]);
     expect(stops.filter((s) => !s.ring).map((s) => s.id), 'stops without a focus ring').toEqual([]);

@@ -1,6 +1,8 @@
+import { excludedRects, flashStrength, PARTICLE_FLASH_MS, type Rect } from './atmosphere';
+import { LABEL_HEIGHT_PX } from './constants';
 import { drawField, labelFont, parseDurationMs, type FieldColours } from './draw';
 import { acceptInput } from './input';
-import { layoutGhosts } from './layout';
+import { labelTop, layoutGhosts } from './layout';
 import { createGhostSet, resolveTtl } from './life';
 import { canvasSummary, dataX, EMPTY_TEXT, listItemText } from './text';
 import { trailAlpha } from './trail';
@@ -8,6 +10,10 @@ import type { FieldSize, GhostField, GhostFieldOptions, GhostLayout } from './ty
 import './field.css';
 
 const GLOW_TOKENS = ['--bb-ghost-glow-1', '--bb-ghost-glow-2', '--bb-ghost-glow-3'];
+/** The atmosphere loop draws at most this often, ms (30 frames a second). */
+const FRAME_MS = 33;
+/** Space kept clear around text, px. */
+const TEXT_PAD_PX = 8;
 let fieldCount = 0;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -29,6 +35,7 @@ function readColours(canvas: HTMLCanvasElement): FieldColours {
     text: colour('--bb-color-text'),
     muted: colour('--bb-color-text-muted'),
     border: colour('--bb-color-border'),
+    surface: colour('--bb-color-surface'),
     font: read('--bb-font-family') || 'sans-serif',
     driftMs: parseDurationMs(read('--bb-motion-ghost-drift')),
   };
@@ -43,6 +50,8 @@ function readColours(canvas: HTMLCanvasElement): FieldColours {
  */
 export function mountGhostField(container: HTMLElement, options: GhostFieldOptions = {}): GhostField {
   const trail = options.trail === true;
+  const withAtmosphere = options.atmosphere === true;
+  const seed = options.seed ?? 1;
   const ttl = resolveTtl(options.ttlMs);
   const heading = trail ? 'Recent:' : 'Now:';
   const set = createGhostSet(ttl, trail);
@@ -72,8 +81,18 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
   let destroyed = false;
+  // Atmosphere: the clock's start, the sounds that flash the motes, the text rectangles to keep clear, and
+  // whether the canvas is on screen.
+  const born = performance.now();
+  let flashes: { at: number; strength: number }[] = [];
+  let exclude: Rect[] = [];
+  let inView = true;
+  let lastFrame = 0;
 
   const motionAllowed = () => !reduce.matches;
+  /** The loop runs for moving ghosts, or for the atmosphere while the field is on screen in a visible page. */
+  const wantsLoop = () =>
+    !destroyed && motionAllowed() && (set.items().length > 0 || (withAtmosphere && inView && document.visibilityState !== 'hidden'));
 
   function fitBackingStore(): void {
     const ratio = window.devicePixelRatio || 1;
@@ -100,11 +119,38 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
         expiresAt: items[i].expiresAt,
         seq: items[i].seq,
         bodyAlpha: trail ? trailAlpha(i, at - items[i].shownAt, ttl) : 1,
+        latest: i === 0,
+        urgency: items[i].input.event.urgency,
       })),
       now: at,
       motion: motionAllowed(),
       paths,
+      atmosphere: withAtmosphere ? { tSec: (at - born) / 1000, seed, flash: flashNow(at), exclude } : undefined,
     });
+  }
+
+  /** The motes' brightness now: the strongest recent sound, fading over `PARTICLE_FLASH_MS`. */
+  function flashNow(at: number): number {
+    flashes = flashes.filter((f) => at - f.at < PARTICLE_FLASH_MS);
+    return flashes.reduce((m, f) => Math.max(m, f.strength * (1 - (at - f.at) / PARTICLE_FLASH_MS)), 0);
+  }
+
+  /** The text the atmosphere keeps clear: each ghost's label lines and the overlay's box while shown. Read on change only. */
+  function updateExclude(): void {
+    if (!withAtmosphere) return;
+    const blocks: Rect[] = layouts.map((l) => {
+      const width = Math.max(0, ...l.captionLines.map((line) => measure(line)));
+      const top = labelTop(l);
+      return { x: l.x - width / 2, y: top, width, height: l.captionLines.length * LABEL_HEIGHT_PX };
+    });
+    let overlay: Rect | null = null;
+    const o = options.overlay?.();
+    if (o && o.isConnected && o.getClientRects().length > 0) {
+      const a = o.getBoundingClientRect();
+      const c = canvas.getBoundingClientRect();
+      overlay = { x: a.left - c.left, y: a.top - c.top, width: a.width, height: a.height };
+    }
+    exclude = excludedRects(blocks, overlay, TEXT_PAD_PX);
   }
 
   /** Label widths as drawn: the canvas's own measure in the label font. */
@@ -149,16 +195,19 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     frame = 0;
   }
 
-  // One stable callback per field, so each frame re-registers the same function.
-  const tick = (): void => {
+  // One stable callback per field, so each frame re-registers the same function. At most 30 draws a second.
+  const tick = (t: number): void => {
     frame = 0;
-    if (destroyed || !motionAllowed() || set.items().length === 0) return;
-    draw();
+    if (!wantsLoop()) return;
+    if (t - lastFrame >= FRAME_MS) {
+      lastFrame = t;
+      draw();
+    }
     frame = requestAnimationFrame(tick);
   };
 
   function startLoop(): void {
-    if (frame || destroyed || !motionAllowed() || set.items().length === 0) return;
+    if (frame || !wantsLoop()) return;
     frame = requestAnimationFrame(tick);
   }
 
@@ -176,9 +225,10 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
   function onSetChange(): void {
     relayout();
     updateText();
+    updateExclude();
     scheduleExpiry();
     draw();
-    if (set.items().length === 0) stopLoop();
+    if (!wantsLoop()) stopLoop();
     else startLoop();
   }
 
@@ -197,6 +247,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     size = next;
     colours = readColours(canvas);
     relayout();
+    updateExclude();
     draw();
   }
 
@@ -214,19 +265,31 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
 
   const resizeObserver = new ResizeObserver(onResize);
   resizeObserver.observe(canvas);
+  // The atmosphere sleeps off screen and in a hidden tab.
+  const viewObserver = new IntersectionObserver((entries) => {
+    inView = entries.some((e) => e.isIntersecting);
+    if (wantsLoop()) startLoop();
+    else stopLoop();
+  });
+  if (withAtmosphere) viewObserver.observe(canvas);
+  const onVisibility = () => (wantsLoop() ? startLoop() : stopLoop());
+  document.addEventListener('visibilitychange', onVisibility);
   const themeObserver = new MutationObserver(onColours);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   dark.addEventListener('change', onColours);
   reduce.addEventListener('change', onMotionChange);
   updateText();
   draw();
+  startLoop();
 
   return {
     show(input) {
       if (destroyed) return false;
       const accepted = acceptInput(input);
       if (!accepted) return false;
-      set.add(accepted, performance.now());
+      const at = performance.now();
+      set.add(accepted, at);
+      flashes.push({ at, strength: flashStrength(accepted.event.loudnessDb) });
       onSetChange();
       return true;
     },
@@ -243,11 +306,17 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
       timer = undefined;
       stopLoop();
       resizeObserver.disconnect();
+      viewObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       themeObserver.disconnect();
       dark.removeEventListener('change', onColours);
       reduce.removeEventListener('change', onMotionChange);
       root.remove();
     },
     ghosts: () => layouts.map((l) => ({ ...l })),
+    refreshOverlay() {
+      updateExclude();
+      draw();
+    },
   };
 }

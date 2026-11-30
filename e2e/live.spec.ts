@@ -64,7 +64,7 @@ test.describe('live listening', () => {
     await expect(page.locator('.bb-pill--primary')).toHaveCount(1);
     await expect(start(page)).toHaveClass(/bb-pill--primary/);
     await expect(page.locator('[data-card="listen"]')).toContainText(NOTE);
-    const order = await page.locator('main > *, main > .bb-station-controls > *').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.card ?? e.className));
+    const order = await page.locator('main > *, main > .bb-station-controls > *, main > .bb-station-stage > *').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.card ?? e.className));
     expect(order.filter((c) => ['listen', 'try', 'ghosts'].includes(c))).toEqual(['listen', 'try', 'ghosts']);
     expect(await gum(page)).toBe(0);
 

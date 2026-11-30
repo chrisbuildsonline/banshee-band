@@ -89,10 +89,11 @@ export function fogAt(tSec: number, size: FieldSize): FogBlob[] {
   const t = Number.isFinite(tSec) ? tSec : 0;
   const a = (2 * Math.PI * t) / FOG_LOOP_S;
   const big = Math.max(size.width, size.height);
+  // Radii stay inside the field, so the fog fades out before the canvas edge instead of tinting a rectangle.
   return [
-    { x: size.width * (0.5 + 0.28 * Math.sin(a)), y: size.height * (0.78 + 0.08 * Math.cos(a)), radius: big * 0.55, alpha: FOG_MAX_ALPHA },
-    { x: size.width * (0.3 + 0.18 * Math.sin(a + 2.1)), y: size.height * (0.5 + 0.12 * Math.sin(2 * a)), radius: big * 0.4, alpha: FOG_MAX_ALPHA * 0.75 },
-    { x: size.width * (0.72 + 0.16 * Math.cos(a + 4.2)), y: size.height * (0.35 + 0.1 * Math.cos(a + 1)), radius: big * 0.35, alpha: FOG_MAX_ALPHA * 0.6 },
+    { x: size.width * (0.5 + 0.2 * Math.sin(a)), y: size.height * (0.72 + 0.06 * Math.cos(a)), radius: big * 0.38, alpha: FOG_MAX_ALPHA },
+    { x: size.width * (0.34 + 0.12 * Math.sin(a + 2.1)), y: size.height * (0.48 + 0.1 * Math.sin(2 * a)), radius: big * 0.28, alpha: FOG_MAX_ALPHA * 0.75 },
+    { x: size.width * (0.68 + 0.12 * Math.cos(a + 4.2)), y: size.height * (0.38 + 0.08 * Math.cos(a + 1)), radius: big * 0.26, alpha: FOG_MAX_ALPHA * 0.6 },
   ];
 }
 

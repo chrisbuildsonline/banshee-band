@@ -3,6 +3,9 @@ import { createBandLink, createPhoneOutput, mountBandSimulator, type HapticOutpu
 import { createBearingWindow } from '../bearing';
 import { createClassifier, type Classifier } from '../classify';
 import { createGlyph, mountGhostField } from '../ghosts';
+import { DEMO_STEPS, planDemo } from './demo';
+import { mountEmptyField, type EmptyField } from './empty-field';
+import { mountHint, type Hint } from './hint';
 import { sideOf } from '../haptics';
 import { GHOST_TRAIL_MS, SIDE_UNKNOWN_NOTE } from './constants';
 import { failureText, LIVE_FAILURE_TEXT, mutedText } from './format';
@@ -38,24 +41,6 @@ function heading(text: string, id: string): HTMLHeadingElement {
   h.id = id;
   h.textContent = text;
   return h;
-}
-
-/**
- * The idle hint over an empty ghost field: a faint ghost, "All quiet" and where a ghost will appear. CSS hides
- * it while the field's "Now:" list names a ghost. Decorative (`aria-hidden`): the list says the same in words.
- */
-function idleHint(): HTMLElement {
-  const hint = document.createElement('div');
-  hint.className = 'bb-station-ghosts__idle';
-  hint.setAttribute('aria-hidden', 'true');
-  const title = document.createElement('p');
-  title.className = 'bb-station-ghosts__idle-title';
-  title.textContent = 'All quiet';
-  const text = document.createElement('p');
-  text.className = 'bb-station-ghosts__idle-text';
-  text.textContent = 'Try a sound and its ghost appears here, on the side it came from.';
-  hint.append(createGlyph('other', 'low'), title, text);
-  return hint;
 }
 
 /**
@@ -113,6 +98,9 @@ export function mountStation(root: HTMLElement): void {
   dockPill.append(chevron, 'Try a sound');
   controls.append(listenCard, dockPill, tryCard);
   const dock = mountDock(controls, dockPill, tryCard);
+  // The first screen on a phone: the hint (while shown) and the ghost field fill the space above the dock.
+  const stage = document.createElement('div');
+  stage.className = 'bb-station-stage';
   const ghostCard = card('section', 'bb-card bb-station-ghosts', 'ghosts');
   const side = document.createElement('div');
   side.className = 'bb-station-side-column';
@@ -121,7 +109,8 @@ export function mountStation(root: HTMLElement): void {
   const simHost = card('div', 'bb-station-sim', 'simulator');
   const pipelineCard = card('section', 'bb-card bb-station-pipeline', 'pipeline');
   side.append(alertsCard, simHost);
-  root.append(controls, ghostCard, side, pipelineCard);
+  stage.append(ghostCard);
+  root.append(controls, stage, side, pipelineCard);
 
   const ghostHead = document.createElement('div');
   ghostHead.className = 'bb-station-ghosts__head';
@@ -131,12 +120,17 @@ export function mountStation(root: HTMLElement): void {
   ghostHead.append(heading('Ghost field', 'ghosts-title'), ghostNote);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
   ghostCard.append(ghostHead);
-  const field = mountGhostField(ghostCard, { ttlMs: GHOST_TRAIL_MS, trail: true });
-  ghostCard.querySelector('.bb-ghost-field')?.append(idleHint());
+  let empty: EmptyField | null = null;
+  const field = mountGhostField(ghostCard, { ttlMs: GHOST_TRAIL_MS, trail: true, atmosphere: true, overlay: () => empty?.box ?? null });
+  empty = mountEmptyField(ghostCard.querySelector<HTMLElement>('.bb-ghost-field') ?? ghostCard, { onDemo: () => void runDemo() });
+  field.refreshOverlay();
   const unknownNote = document.createElement('p');
   unknownNote.className = 'bb-station-ghosts__unknown';
   unknownNote.textContent = SIDE_UNKNOWN_NOTE;
-  ghostCard.append(urgencyKey(), unknownNote);
+  const ghostFoot = document.createElement('div');
+  ghostFoot.className = 'bb-station-ghosts__foot';
+  ghostFoot.append(urgencyKey(), unknownNote);
+  ghostCard.append(ghostFoot);
 
   pipelineCard.setAttribute('aria-labelledby', 'pipeline-title');
   const pipelineNote = document.createElement('p');
@@ -206,9 +200,51 @@ export function mountStation(root: HTMLElement): void {
       return false;
     }
     const bearingConfidence = result.bearingConfidence;
+    const demoHadFocus = empty !== null && document.activeElement === empty.button;
     field.show({ event: result.event, bearingConfidence });
+    // The overlay hides with the first ghost; a focused demo button hands the focus to the first chip (R4.8).
+    if (demoHadFocus) tryCard.querySelector<HTMLElement>('.bb-station-chip')?.focus();
     list.add({ cls: result.event.class, side: sideOf(result.event, bearingConfidence), urgency: result.event.urgency, at: result.at });
     pipeline.show(result);
+    return true;
+  }
+
+  /** Marks every run control busy (or not): the chips, and the demo button with the loading label until the model is in. */
+  function setRunning(text: string | null, clipId?: string): void {
+    trySound.setBusy(text, clipId);
+    empty?.setBusy(text !== null);
+    empty?.setLoading(text === LOADING_MODEL);
+  }
+
+  /** Runs one clip from one side as a chip does; true when it showed a ghost. The caller holds `busy`. */
+  async function runClip(clip: ClipInfo, chosen: TrySide): Promise<boolean> {
+    setRunning(classifier ? LISTENING : LOADING_MODEL, clip.id);
+    let c: Classifier;
+    try {
+      c = await loadClassifier();
+    } catch {
+      setRunning(null);
+      trySound.setMessage(MODEL_FAILED);
+      return false;
+    }
+    setRunning(LISTENING, clip.id);
+    // One deps object for the page, so the runner numbers its events station-1, station-2, ...
+    deps ??= { loadClip: (id) => fetchClip(id), classifier: c, engine: createSettingsEngine(settings, { rateLimitMs: 0 }), outputs, ...clocks };
+    const result = await runSound(deps, clip.id, chosen);
+    setRunning(null);
+    if (!result.ok) {
+      if (result.code === 'event-invalid') pipeline.failed();
+      trySound.setMessage(failureText(result.code));
+      return false;
+    }
+    if (show(result)) {
+      dock.collapse('try');
+      return true;
+    }
+    if (result.decision.action === 'drop') {
+      const cls = result.event.class;
+      trySound.setMessage(mutedText(cls, result.decision.reason === 'disabled-class' ? 'off' : 'too-quiet', settings.sounds[cls].minDb));
+    }
     return true;
   }
 
@@ -216,32 +252,42 @@ export function mountStation(root: HTMLElement): void {
     if (busy) return;
     busy = true;
     try {
-      trySound.setBusy(classifier ? LISTENING : LOADING_MODEL, clip.id);
-      let c: Classifier;
-      try {
-        c = await loadClassifier();
-      } catch {
-        trySound.setBusy(null);
-        trySound.setMessage(MODEL_FAILED);
-        return;
-      }
-      trySound.setBusy(LISTENING, clip.id);
-      // One deps object for the page, so the runner numbers its events station-1, station-2, ...
-      deps ??= { loadClip: (id) => fetchClip(id), classifier: c, engine: createSettingsEngine(settings, { rateLimitMs: 0 }), outputs, ...clocks };
-      const result = await runSound(deps, clip.id, chosen);
-      trySound.setBusy(null);
-      if (!result.ok) {
-        if (result.code === 'event-invalid') pipeline.failed();
-        trySound.setMessage(failureText(result.code));
-        return;
-      }
-      if (show(result)) dock.collapse('try');
-      else if (result.decision.action === 'drop') {
-        const cls = result.event.class;
-        trySound.setMessage(mutedText(cls, result.decision.reason === 'disabled-class' ? 'off' : 'too-quiet', settings.sounds[cls].minDb));
-      }
+      await runClip(clip, chosen);
     } finally {
       busy = false;
+    }
+  }
+
+  /**
+   * The one-click demo (ghost-first R4): `DEMO_STEPS` one after the other through the same run a chip uses, each
+   * at its slot of `planDemo`, stopping at the first failed run. The chips and the button stay busy throughout.
+   */
+  async function runDemo(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    try {
+      // A press right after the page opens waits for the clip list.
+      await manifest;
+      const start = performance.now();
+      let end = start;
+      for (const [i, step] of DEMO_STEPS.entries()) {
+        const clip = clips.find((c) => c.id === step.clip);
+        if (!clip) break;
+        const wait = planDemo(i, start, end) - performance.now();
+        if (wait > 0) {
+          setRunning(LISTENING, clip.id);
+          await new Promise((done) => setTimeout(done, wait));
+        }
+        const ok = await runClip(clip, step.side);
+        end = performance.now();
+        if (!ok) break;
+      }
+    } finally {
+      // Each run already ended its busy state (and a failed one left its message); only the demo button resets here.
+      empty?.setBusy(false);
+      empty?.setLoading(false);
+      busy = false;
+      field.refreshOverlay();
     }
   }
 
@@ -296,8 +342,10 @@ export function mountStation(root: HTMLElement): void {
   const trySound = mountTrySound(tryCard, { onPick: (clip, chosen) => void pick(clip, chosen) });
 
   const settingsTrigger = document.getElementById('settings-open');
+  const focusListen = () => listenCard.querySelector<HTMLElement>('[data-listen]:not([hidden])')?.focus();
   if (settingsTrigger) {
     let intro: Onboarding | null = null;
+    let hint: Hint | null = null;
     let openedFrom: HTMLElement | null = null;
     const panel = mountSettings(settingsTrigger, {
       settings,
@@ -326,21 +374,62 @@ export function mountStation(root: HTMLElement): void {
       },
       onClose: () => {
         markOnboarded(browserStorage());
-        // The first run: the pill the user needs next, Start listening (or Stop while listening).
-        if (!openedFrom) listenCard.querySelector<HTMLElement>('[data-listen]:not([hidden])')?.focus();
+        hint?.remove();
+        hint = null;
+        fitFirstScreen();
+        // Opened from the hint: the pill the user needs next, Start listening (or Stop while listening).
+        if (!openedFrom) focusListen();
         openedFrom = null;
       },
     });
-    if (shouldShowIntro(browserStorage())) intro.open(null);
+    // No intro that opens by itself (ghost-first R2): a first visit gets one dismissible line under the title.
+    if (shouldShowIntro(browserStorage())) {
+      hint = mountHint(stage, {
+        onHowItWorks: () => intro?.open(null),
+        onDismiss: () => {
+          markOnboarded(browserStorage());
+          hint?.remove();
+          hint = null;
+          focusListen();
+          fitFirstScreen();
+          field.refreshOverlay();
+        },
+      });
+    }
   }
 
-  loadManifest().then(
-    (clips) => trySound.setClips(clips),
+  let clips: ClipInfo[] = [];
+  const manifest = loadManifest().then(
+    (list) => {
+      clips = [...list];
+      trySound.setClips(list);
+    },
     () => trySound.setClipsFailed(),
   );
 
   // Phone: Listen and Try a sound are a dock fixed to the bottom; the page keeps its height (open or folded) free.
-  new ResizeObserver(() => {
-    document.body.style.setProperty('--bb-station-bar', `${Math.ceil(controls.getBoundingClientRect().height)}px`);
-  }).observe(controls);
+  // The first screen (ghost-first R5, R6): the ghost field ends just above the dock on a phone and just above the
+  // fold on a desktop, measured from where the stage starts at scroll 0.
+  const fitFirstScreen = (): void => {
+    const body = document.body.style;
+    const bar = Math.ceil(controls.getBoundingClientRect().height);
+    body.setProperty('--bb-station-bar', `${bar}px`);
+    const stageTop = Math.round(stage.getBoundingClientRect().top + window.scrollY);
+    const fieldTop = Math.round(ghostCard.getBoundingClientRect().top + window.scrollY);
+    body.setProperty('--bb-stage-top', `${stageTop}px`);
+    body.setProperty('--bb-field-top', `${fieldTop}px`);
+  };
+  // Measured in the next frame, so setting the properties never feeds back into the same ResizeObserver round.
+  let fitFrame = 0;
+  const scheduleFit = (): void => {
+    if (!fitFrame) fitFrame = requestAnimationFrame(() => {
+      fitFrame = 0;
+      fitFirstScreen();
+    });
+  };
+  const firstScreen = new ResizeObserver(scheduleFit);
+  firstScreen.observe(controls);
+  firstScreen.observe(document.querySelector('.bb-station-topbar') ?? root);
+  window.addEventListener('resize', scheduleFit);
+  fitFirstScreen();
 }

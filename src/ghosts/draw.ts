@@ -1,5 +1,8 @@
+import type { Urgency } from '../events';
+import { fogAt, particlesAt, PARTICLE_FLASH_ALPHA, type Rect } from './atmosphere';
 import { ARC_INSET_PX, DRIFT_PX, FADE_MS, LABEL_HEIGHT_PX, LABEL_INSET_PX } from './constants';
 import { labelTop } from './layout';
+import { ringsFor } from './ripple';
 import { dashFor, pathLength, shapeParts } from './outline';
 import { SHAPE_BOX } from './shapes';
 import type { FieldSize, GhostLayout } from './types';
@@ -13,6 +16,8 @@ export interface FieldColours {
   text: string;
   muted: string;
   border: string;
+  /** Card surface: the chip behind each label while the atmosphere is drawn. */
+  surface: string;
   font: string;
   /** Drift period in ms; 0 means no drift. */
   driftMs: number;
@@ -26,6 +31,25 @@ export interface DrawnGhost {
   seq: number;
   /** Alpha of the body, glow and outline (trail dimming); the label ignores it. Default 1. */
   bodyAlpha?: number;
+  /** The newest ghost of the field (an urgent latest ghost pulses). Default false. */
+  latest?: boolean;
+  /** Urgency of the sound, for the ripple rings. Default low. */
+  urgency?: Urgency;
+}
+
+/**
+ * The atmosphere under the ghosts (ghost-first R9): fog, motes and ripple rings, all clipped out of `exclude`
+ * (the label rectangles and the empty-field overlay), so nothing moves behind text. Decorative only.
+ */
+export interface Atmosphere {
+  /** Seconds on the atmosphere clock (fog and mote positions). */
+  tSec: number;
+  /** Seed of the motes. */
+  seed: number;
+  /** 0 to 1: how much the motes brighten now (the loudness of the latest sounds, fading). */
+  flash: number;
+  /** Rectangles to keep clear, field px. */
+  exclude: readonly Rect[];
 }
 
 /** Everything `drawField` needs. The path cache belongs to the field. */
@@ -37,6 +61,8 @@ export interface DrawState {
   now: number;
   motion: boolean;
   paths: Map<string, Path2D>;
+  /** Fog, motes and rings; left out, the field draws as before. */
+  atmosphere?: Atmosphere;
 }
 
 /** Shading offset inside the body, in 24-unit box units: a thin crescent of outline colour along the lower edge. */
@@ -46,6 +72,10 @@ const UNCERTAIN_TRACE_ALPHA = 0.3;
 const ARROW_LENGTH = 5;
 const ARROW_WIDTH = 6;
 const ARC_SAG = 12;
+/** The label chip over the atmosphere: padding and corner radius, px. */
+const LABEL_CHIP_PAD_X = 8;
+const LABEL_CHIP_PAD_Y = 3;
+const LABEL_CHIP_RADIUS = 8;
 
 /** A cached `Path2D` of `d` under `key` (the shape itself, or the shape with a `|part` suffix). */
 function pathOf(state: DrawState, key: string, d: string = key): Path2D {
@@ -198,18 +228,81 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   ctx.fillStyle = colours.text;
   // The layout wrapped the label to fit; each line is centred under the ghost and kept 8 px inside the field.
   const top = labelTop(l);
-  l.captionLines.forEach((line, i) => {
+  const placed = l.captionLines.map((line) => {
     const w = ctx.measureText(line).width;
-    const lx = Math.min(Math.max(l.x, LABEL_INSET_PX + w / 2), size.width - LABEL_INSET_PX - w / 2);
-    ctx.fillText(line, lx, top + i * LABEL_HEIGHT_PX);
+    return { line, w, x: Math.min(Math.max(l.x, LABEL_INSET_PX + w / 2), size.width - LABEL_INSET_PX - w / 2) };
   });
+  // Over the atmosphere the label sits on a chip of the card surface, so the clear space around text reads as a
+  // label, not a hole in the fog.
+  if (state.atmosphere && placed.length > 0) {
+    const w = Math.max(...placed.map((p) => p.w));
+    const cx = placed[0].x;
+    ctx.fillStyle = colours.surface;
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2 - LABEL_CHIP_PAD_X, top - LABEL_CHIP_PAD_Y, w + 2 * LABEL_CHIP_PAD_X, placed.length * LABEL_HEIGHT_PX + 2 * LABEL_CHIP_PAD_Y, LABEL_CHIP_RADIUS);
+    ctx.fill();
+    ctx.fillStyle = colours.text;
+  }
+  placed.forEach((p, i) => ctx.fillText(p.line, p.x, top + i * LABEL_HEIGHT_PX));
   ctx.restore();
 }
 
-/** Draws the whole field: furniture, then each ghost (arc, glow and fill, outline, label). Canvas only, no state. */
+/** Clips the canvas to the field less the `exclude` rectangles (even-odd), so the atmosphere stays out of text. */
+function clipOut(ctx: CanvasRenderingContext2D, W: number, H: number, exclude: readonly Rect[]): void {
+  const path = new Path2D();
+  path.rect(0, 0, W, H);
+  for (const r of exclude) path.rect(r.x, r.y, r.width, r.height);
+  ctx.clip(path, 'evenodd');
+}
+
+/**
+ * Fog and motes (layers 1 and 2) and the ripple rings of each ghost (layer 3). Without motion the fog is one still
+ * blob, the motes sit at their start and no ring is drawn, so a still frame says the same as a moving one.
+ */
+function atmosphere(ctx: CanvasRenderingContext2D, state: DrawState, a: Atmosphere): void {
+  const { width: W, height: H } = state.size;
+  const { colours, motion } = state;
+  ctx.save();
+  clipOut(ctx, W, H, a.exclude);
+  const fog = fogAt(motion ? a.tSec : 0, state.size);
+  for (const blob of motion ? fog : fog.slice(0, 1)) {
+    const g = ctx.createRadialGradient(blob.x, blob.y, 0, blob.x, blob.y, blob.radius);
+    g.addColorStop(0, colours.glow['--bb-ghost-glow-1'] ?? colours.outline);
+    g.addColorStop(1, 'transparent');
+    ctx.globalAlpha = blob.alpha;
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const flash = motion ? Math.max(0, Math.min(1, a.flash)) : 0;
+  ctx.fillStyle = colours.fill;
+  for (const p of particlesAt(motion ? a.tSec : 0, state.size, a.seed)) {
+    ctx.globalAlpha = p.alpha + (PARTICLE_FLASH_ALPHA - p.alpha) * flash;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  if (motion) {
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    for (const g of state.ghosts) {
+      const l = g.layout;
+      ctx.strokeStyle = colours.glow[l.glowToken] ?? colours.outline;
+      for (const ring of ringsFor(state.now - g.shownAt, g.urgency ?? 'low', g.latest === true)) {
+        ctx.globalAlpha = ring.alpha * (g.bodyAlpha ?? 1);
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, (ring.scale * l.boxPx) / 2, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+/** Draws the whole field: atmosphere, furniture, then each ghost (arc, glow and fill, outline, label). Canvas only, no state. */
 export function drawField(ctx: CanvasRenderingContext2D, state: DrawState): void {
   const { width: W, height: H } = state.size;
   ctx.clearRect(0, 0, W, H);
+  if (state.atmosphere) atmosphere(ctx, state, state.atmosphere);
   furniture(ctx, state);
   for (let i = state.ghosts.length - 1; i >= 0; i--) ghost(ctx, state, state.ghosts[i]);
 }

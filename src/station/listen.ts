@@ -74,6 +74,8 @@ export function mountListenCard(card: HTMLElement, options: { onStart(): void; o
         pill.dataset.listenState = next;
       }
       const listening = next === 'listening';
+      // The border beam runs while listening (ghost-first R9.4).
+      card.toggleAttribute('data-listening', listening);
       start.hidden = listening;
       stop.hidden = !listening;
       if (listening && was !== 'listening') stop.focus();

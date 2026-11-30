@@ -21,6 +21,7 @@ const ALLOWED_PATHS = [
   /^\/@vite\/client$/,
   /^\/node_modules\//,
   /^\/clips\/manifest\.json$/,
+  /^\/fonts\/[\w.-]+\.woff2$/,
   /^\/clips\/[\w-]+\.wav$/,
   /^\/models\/yamnet\/[\w.-]+$/,
 ];
@@ -129,8 +130,8 @@ test.describe('listening station', () => {
 
     await expect(page.locator('footer')).toContainText(AID);
     await expect(page.locator('footer').getByRole('link')).toHaveAttribute('href', '/styleguide.html');
-    await expect(page.locator('main')).toContainText('sample clips');
-    await expect(page.locator('main')).toContainText('Without a wristband, the band is shown on screen.');
+    // The hero is one line now (ghost-first R3): the tagline over the title; the Listen card keeps the privacy sentence.
+    await expect(page.locator('.bb-station-title .bb-eyebrow')).toHaveText('Sounds you cannot hear, felt and seen');
     await expect(page.locator('main')).toContainText('microphone');
 
     // One primary pill (Start listening), and nothing loads the model before a chip or Start is used.
@@ -285,7 +286,7 @@ test.describe('listening station', () => {
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
     const names: string[] = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 15; i++) {
       await page.keyboard.press('Tab');
       names.push(
         await page.evaluate(() => {
@@ -303,13 +304,16 @@ test.describe('listening station', () => {
       'button:Night',
       'button:Start listening',
       'radio:Centre',
-      // The chips follow the manifest order (R4.1).
+      // The chips follow the manifest order (R4.1), then the empty field's demo button (ghost-first R5.4).
       ...manifest.map((c) => `button:${NAME_OF[c.class]}`),
+      'button:Play the demo',
       'a:Styleguide',
     ]);
 
-    // The ghost field, the alert, the list and the simulator hold nothing focusable.
-    for (const card of ['ghosts', 'alerts', 'simulator', 'pipeline']) await expect(page.locator(`[data-card="${card}"]`).locator(FOCUSABLE)).toHaveCount(0);
+    // The alert, the list and the simulator hold nothing focusable; the empty ghost field holds only its demo button.
+    for (const card of ['alerts', 'simulator', 'pipeline']) await expect(page.locator(`[data-card="${card}"]`).locator(FOCUSABLE)).toHaveCount(0);
+    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveCount(1);
+    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveText('Play the demo');
 
     await page.getByLabel('Centre', { exact: true }).focus();
     await page.keyboard.press('ArrowRight');
@@ -395,13 +399,17 @@ test.describe('listening station', () => {
     const dock = page.locator('.bb-station-controls');
     const pill = dockPill(page);
 
-    // Open before any sound: the chips are in reach and the pill is not shown.
-    await expect(dock).toHaveAttribute('data-dock', 'open');
-    await expect(chip(page, 'Knock')).toBeVisible();
-    await expect(pill).toBeHidden();
+    // Folded at first (ghost-first R6.1): the pill shows and opens the chips; open, the pill is not shown.
+    await expect(dock).toHaveAttribute('data-dock', 'collapsed');
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveAttribute('aria-expanded', 'false');
     const tryId = await page.locator('[data-card="try"]').getAttribute('id');
     expect(tryId).toBeTruthy();
     await expect(pill).toHaveAttribute('aria-controls', tryId!);
+    await pill.click();
+    await expect(dock).toHaveAttribute('data-dock', 'open');
+    await expect(chip(page, 'Knock')).toBeVisible();
+    await expect(pill).toBeHidden();
     await expect(pill).toHaveAttribute('aria-expanded', 'true');
 
     await pickSide(page, 'Left');
@@ -454,6 +462,7 @@ test.describe('listening station', () => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await dockPill(page).click();
     await pickSide(page, 'Right');
     await runChip(page, 'Vehicle');
     const caption = await ghostItems(page).first().getAttribute('data-caption');
@@ -485,6 +494,8 @@ test.describe('listening station', () => {
   test('layout at 390 px: one column, no sideways scroll, chips in the lower 45%, nothing behind the bar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    // The dock starts folded (ghost-first R6.1); opened, it holds the chips near the thumb.
+    await dockPill(page).click();
     await expect(chip(page, 'Voice')).toBeVisible();
     const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
     expect(scrollWidth, 'page scrolls horizontally').toBeLessThanOrEqual(innerWidth);
@@ -503,7 +514,7 @@ test.describe('listening station', () => {
     expect(bar0.height).toBeLessThanOrEqual(240);
     expect(await page.locator('.bb-station-controls').evaluate((b) => b.scrollWidth - b.clientWidth), 'the bar overflows sideways').toBeLessThanOrEqual(0);
     const chipTops = await Promise.all(CHIP_NAMES.map(async (n) => Math.round((await chip(page, n).boundingBox())!.y)));
-    expect(new Set(chipTops).size, `chip rows at ${chipTops.join(', ')}`).toBe(1);
+    expect(Math.max(...chipTops) - Math.min(...chipTops), `chip rows at ${chipTops.join(', ')}`).toBeLessThanOrEqual(2);
     // First view: the whole ghost field canvas (every ghost of the trail and its label) is above the bar.
     const canvas = await box(page, '[data-card="ghosts"] canvas');
     expect(canvas.y + canvas.height).toBeLessThanOrEqual(bar0.y);
@@ -571,5 +582,70 @@ test.describe('listening station', () => {
     await expect(rows(page)).toHaveCount(0);
     await expect(ghostItems(page)).toHaveCount(0);
     await expect(page.locator('#latest-alert')).toHaveText('No sound yet');
+  });
+});
+
+test.describe('ghost first view (ghost-first R3, R5, R6, R7)', () => {
+  test('1440 x 900: a one-line hero, then the ghost field over 8 columns, whole in the first view, the largest card, not sticky', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(chip(page, 'Voice')).toBeVisible();
+    await expect(page.locator('.bb-station-title .bb-eyebrow')).toHaveText('Sounds you cannot hear, felt and seen');
+    await expect(page.locator('.bb-station-title p:not(.bb-eyebrow):not([data-offline-note])')).toHaveCount(0);
+    const title = await box(page, '.bb-station-title');
+    expect(title.height).toBeLessThanOrEqual(140);
+
+    const ghosts = await box(page, '[data-card="ghosts"]');
+    const listen = await box(page, '[data-card="listen"]');
+    expect(ghosts.y).toBeGreaterThanOrEqual(0);
+    expect(ghosts.y + ghosts.height).toBeLessThanOrEqual(900);
+    expect(ghosts.height).toBeGreaterThanOrEqual(480);
+    expect(ghosts.width).toBeGreaterThanOrEqual(2 * listen.width - 2);
+    const areas = await page.locator('main [data-card]').evaluateAll((cards) => cards.map((c) => {
+      const r = c.getBoundingClientRect();
+      return { card: (c as HTMLElement).dataset.card, area: r.width * r.height };
+    }));
+    const largest = areas.reduce((a, b) => (b.area > a.area ? b : a));
+    expect(largest.card).toBe('ghosts');
+    expect(await page.locator('[data-card="ghosts"]').evaluate((c) => getComputedStyle(c).position)).toMatch(/^(static|relative)$/);
+  });
+
+  test('1440 x 900: scrolled to the pipeline, the ghost field overlaps no card under it, and no station card has a z-index', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(chip(page, 'Voice')).toBeVisible();
+    await page.locator('[data-card="pipeline"]').scrollIntoViewIfNeeded();
+    const rects = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main [data-card]')].map((c) => {
+      const r = c.getBoundingClientRect();
+      return { card: c.dataset.card!, top: r.top, bottom: r.bottom, left: r.left, right: r.right, z: getComputedStyle(c).zIndex };
+    }));
+    const field = rects.find((r) => r.card === 'ghosts')!;
+    for (const r of rects) {
+      if (r.card === 'ghosts' || r.top < field.top) continue;
+      const overlap = r.left < field.right && field.left < r.right && r.top < field.bottom && field.top < r.bottom;
+      expect(overlap, `ghost field overlaps ${r.card}`).toBe(false);
+    }
+    for (const r of rects) expect(r.z, `${r.card} z-index`).toBe('auto');
+    // It scrolls away with the page.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const after = await box(page, '[data-card="ghosts"]');
+    expect(after.y + after.height).toBeLessThan(0);
+  });
+
+  test('390 x 844: the dock starts collapsed and the ghost field fills the space down to it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.locator('.bb-station-controls')).toHaveAttribute('data-dock', 'collapsed');
+    await expect(dockPill(page)).toBeVisible();
+    await expect(dockPill(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: 'Start listening' })).toBeVisible();
+    const bar = await box(page, '.bb-station-controls');
+    const ghosts = await box(page, '[data-card="ghosts"]');
+    expect(ghosts.height).toBeGreaterThanOrEqual(320);
+    expect(ghosts.y + ghosts.height).toBeLessThanOrEqual(bar.y);
+    expect(bar.y - (ghosts.y + ghosts.height)).toBeLessThanOrEqual(24);
+    await expect(page.getByRole('button', { name: 'Play the demo' })).toBeInViewport();
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
   });
 });

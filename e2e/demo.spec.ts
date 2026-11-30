@@ -1,0 +1,91 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+// The one-click demo of the empty ghost field (ghost-first R4): a knock on the left, a doorbell on the right and a
+// baby crying in the centre, through the real pipeline, at 1440 and 390, with motion and without.
+const MODEL_TIMEOUT = 120_000;
+const demo = (page: Page) => page.getByRole('button', { name: 'Play the demo' });
+const ghostItems = (page: Page) => page.locator('.bb-ghost-field__items li[data-class]');
+
+/** Records console errors and warnings (ReadPixels included) and page errors. */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`console ${msg.type()}: ${msg.text()}`);
+  });
+  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  return problems;
+}
+
+async function playDemo(page: Page): Promise<void> {
+  await expect(demo(page)).toBeInViewport();
+  await demo(page).click();
+  await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
+  const sides = await ghostItems(page).evaluateAll((li) => li.map((l) => `${(l as HTMLElement).dataset.class} ${(l as HTMLElement).dataset.side}`));
+  // Newest first.
+  expect(sides).toEqual(['baby centre', 'doorbell right', 'knock left']);
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`${width}: Play the demo lands three ghosts on their sides with no scrolling and a clean console`, async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 60_000);
+    const problems = watch(page);
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const button = demo(page);
+    await expect(button).toHaveAttribute('type', 'button');
+    const b = (await button.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    const card = (await page.locator('[data-card="ghosts"]').boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(card.y);
+    expect(b.y + b.height).toBeLessThanOrEqual(card.y + card.height);
+    await expect(page.locator('[data-card="ghosts"]')).toContainText('a knock on the left');
+    await playDemo(page);
+    await expect(demo(page)).toHaveCount(0);
+    for (const li of await ghostItems(page).all()) await expect(li).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.getByRole('list', { name: 'Recent sounds' }).getByRole('listitem')).toHaveCount(3);
+    expect(problems.filter((p) => /ReadPixels/.test(p))).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+}
+
+test('reduced motion: the same three ghosts, and no animation runs', async ({ page }) => {
+  test.setTimeout(MODEL_TIMEOUT + 60_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await playDemo(page);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('while the model loads the button says so, and the chips wait', async ({ page }) => {
+  test.setTimeout(MODEL_TIMEOUT + 60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/models/yamnet/model.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await demo(page).click();
+  const loading = page.getByRole('button', { name: 'Loading the sound model' });
+  await expect(loading).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('[data-card="try"]').getByRole('button', { name: 'Knock', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  release();
+  await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
+});
+
+test('a failed clip stops the demo with the clip message, no ghost, and the button back', async ({ page }) => {
+  test.setTimeout(MODEL_TIMEOUT + 60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/clips/knock-01.wav', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await demo(page).click();
+  await expect(page.locator('[data-card="try"] [aria-live="polite"]')).toContainText('could not be loaded', { timeout: MODEL_TIMEOUT });
+  await expect(ghostItems(page)).toHaveCount(0);
+  await expect(demo(page)).toBeVisible();
+  await expect(demo(page)).not.toHaveAttribute('aria-disabled', 'true');
+});

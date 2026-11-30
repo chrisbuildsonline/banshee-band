@@ -11,7 +11,7 @@ export interface Dock {
 }
 
 /**
- * Makes the station's bottom bar a dock (listening-station Requirement 19.2). `controls` gets `data-dock="open"`
+ * Makes the station's bottom bar a dock (listening-station Requirement 19.2), folded at first (ghost-first R6.1). `controls` gets `data-dock="open"`
  * or `"collapsed"`, and the CSS hides the Try a sound card while collapsed, on the phone only. `pill` is the
  * secondary "Try a sound" pill between the Listen card and `tryCard`; it shows only while collapsed and opens the
  * dock, moving the focus to the chosen side so a keyboard user lands inside it. When the focus is inside the card
@@ -46,6 +46,7 @@ export function mountDock(controls: HTMLElement, pill: HTMLButtonElement, tryCar
     dock.open();
     tryCard.querySelector<HTMLElement>('input:checked, button')?.focus();
   });
-  set(true);
+  // Starts folded (ghost-first R6.1): on a phone the ghost field and its demo button get the first screen.
+  set(false);
   return dock;
 }

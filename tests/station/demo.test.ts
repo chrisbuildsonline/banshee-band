@@ -7,11 +7,11 @@ const params = { seed: 20261130, numRuns: 200 };
 const manifest = JSON.parse(readFileSync('public/clips/manifest.json', 'utf8')) as { file: string }[];
 
 describe('the demo (ghost-first R4)', () => {
-  it('is a knock on the left, a doorbell on the right and a smoke alarm in the centre, 1200 ms apart', () => {
+  it('is a knock on the left, a doorbell on the right and a baby crying in the centre, 1200 ms apart', () => {
     expect(DEMO_STEPS).toEqual([
       { clip: 'knock-01', side: 'left' },
       { clip: 'doorbell-01', side: 'right' },
-      { clip: 'alarm-smoke-01', side: 'centre' },
+      { clip: 'baby-cry-01', side: 'centre' },
     ]);
     expect(DEMO_GAP_MS).toBe(1200);
   });

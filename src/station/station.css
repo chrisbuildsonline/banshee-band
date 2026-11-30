@@ -1,20 +1,63 @@
 /*
  * Listening station (index.html). Design tokens only (design/DESIGN.md); the one literal breakpoint is
  * 720px. Phone first: one column with the Try a sound card as a bar fixed to the bottom; from 720px a
- * 12-column grid. No @keyframes; the only motion is the shared pill hover, which the motion tokens zero
- * under reduced motion.
+ * 12-column grid. The only @keyframes (the demo button's shimmer and the Listen card's beam) sit inside
+ * @media (prefers-reduced-motion: no-preference); under reduced motion both are a still accent ring.
  */
 
-/* Header: brand, Band simulator link and status pill, theme control */
+/*
+ * Header: brand, Band simulator link, Settings, status pill, theme control. Phone: one row of the brand and four
+ * 44 px icon buttons (their words stay for screen readers), the status pill on a short second row, so the ghost
+ * field gets the first screen.
+ */
 .bb-station-topbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   grid-template-areas:
-    "brand theme"
-    "meta meta";
-  row-gap: var(--bb-space-2);
-  /* Phone: a tighter header, so the whole ghost field canvas fits above the bottom bar at 390 x 844. */
+    "brand band settings theme"
+    "status status status status";
+  align-items: center;
+  gap: var(--bb-space-2) var(--bb-space-1);
   padding-block: var(--bb-space-3) var(--bb-space-2);
+}
+
+.bb-station-topbar__meta {
+  display: contents;
+}
+
+.bb-station-topbar__meta > a.bb-station-topbar__link {
+  grid-area: band;
+}
+
+.bb-station-topbar__meta > #settings-open {
+  grid-area: settings;
+}
+
+.bb-station-topbar__label,
+.bb-station-topbar .bb-segmented__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bb-station-topbar__glyph {
+  width: var(--bb-space-4);
+  height: var(--bb-space-4);
+  flex: none;
+}
+
+.bb-station-topbar__link {
+  justify-content: center;
+  min-width: var(--bb-target-min);
+  padding-inline: 0;
+}
+
+.bb-station-topbar .bb-segmented__option {
+  justify-content: center;
+  padding: 0;
 }
 
 .bb-station-topbar__brand {
@@ -31,20 +74,8 @@
   grid-area: theme;
 }
 
-.bb-station-topbar__meta {
-  grid-area: meta;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--bb-space-2);
-  min-width: 0;
-}
-
-.bb-station-topbar__link {
-  padding-inline: var(--bb-space-3);
-}
-
 .bb-station-topbar__status {
+  grid-area: status;
   display: flex;
 }
 
@@ -86,10 +117,6 @@
   font-size: var(--bb-type-title-size);
   line-height: var(--bb-type-title-line);
   letter-spacing: -0.02em;
-}
-
-.bb-station-title .bb-lede {
-  font-size: var(--bb-type-body-size);
 }
 
 /*
@@ -207,11 +234,6 @@
 }
 
 html:not([data-offline-ready]) .bb-station-title__offline {
-  display: none;
-}
-
-/* Phone: the lede leaves the first view so the ghost field stays in it; the bar's caption says the privacy part. */
-.bb-station-title .bb-lede {
   display: none;
 }
 
@@ -415,7 +437,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   );
 }
 
-/* Over the field's middle, above the listener mark and the "Now:" line; hidden while a ghost is shown. */
+/* Over the canvas, centred above the listener mark; hidden while a ghost is shown. */
 .bb-station-ghosts__idle {
   position: absolute;
   inset: 0 0 calc(var(--bb-space-8) + var(--bb-space-4));
@@ -791,11 +813,219 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   white-space: nowrap;
 }
 
+/*
+ * The first screen on a phone (ghost-first R6): the hint (while shown) and the ghost field card fill the space
+ * from where the stage starts down to the folded dock, so the empty field and its demo button show at once.
+ */
+.bb-station-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bb-space-3);
+  min-height: calc(100svh - var(--bb-stage-top, var(--bb-space-8)) - var(--bb-station-bar, var(--bb-space-8)) - var(--bb-space-3));
+}
+
+.bb-station-stage .bb-station-ghosts {
+  flex: 1 1 auto;
+  min-height: calc(var(--bb-space-8) * 5);
+}
+
+.bb-station-stage .bb-ghost-field {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/*
+ * A basis of 0: the canvas takes the space that is left, never its backing store's own height. On a phone it may
+ * go below the field's usual 360 px floor (to 240 px) so the "Recent:" list stays above the dock with the hint shown.
+ */
+.bb-station-stage .bb-ghost-field__canvas {
+  flex: 1 1 0;
+  height: auto;
+  min-height: calc(var(--bb-space-8) * 3.75);
+}
+
+/* The first-visit hint (ghost-first R2): one line on a desktop, a short block on a phone. Not a live region. */
+.bb-station-hint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bb-space-1) var(--bb-space-2);
+  padding: var(--bb-space-2) var(--bb-space-2) var(--bb-space-2) var(--bb-space-4);
+  border-radius: var(--bb-radius-card);
+  background-color: var(--bb-color-surface);
+  box-shadow: var(--bb-shadow-soft);
+  font-size: var(--bb-type-label-size);
+  line-height: var(--bb-type-label-line);
+}
+
+.bb-station-hint__text {
+  min-width: 0;
+  color: var(--bb-color-text);
+  font-weight: var(--bb-type-label-weight);
+}
+
+.bb-station-hint__how {
+  grid-row: 2;
+  justify-self: start;
+  padding-inline: var(--bb-space-4);
+}
+
+.bb-station-hint__close {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--bb-target-min);
+  height: var(--bb-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--bb-radius-pill);
+  background: none;
+  color: var(--bb-color-text-muted);
+  cursor: pointer;
+}
+
+.bb-station-hint__close:hover {
+  background-color: var(--bb-color-surface-raised);
+  color: var(--bb-color-text);
+}
+
+.bb-station-hint__close svg {
+  width: var(--bb-space-4);
+  height: var(--bb-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/*
+ * The urgency key and the side-unknown note share one row under the field on a desktop. On a phone they leave the
+ * first screen so the canvas keeps its height; every ghost's label and the "Recent:" list still say the urgency
+ * and "Side unknown" in words.
+ */
+.bb-station-ghosts__foot {
+  display: none;
+  gap: var(--bb-space-3);
+}
+
+/*
+ * The empty field (ghost-first R4): "All quiet", the demo button and what it plays, centred over the canvas. Real
+ * DOM, so the keyboard reaches the button. The box takes clicks; the rest of the overlay lets them through.
+ */
+.bb-station-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--bb-space-2);
+  max-width: calc(var(--bb-space-8) * 5.5);
+  padding: var(--bb-space-4) var(--bb-space-5);
+  border-radius: var(--bb-radius-card);
+  background-color: var(--bb-color-surface);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.bb-station-empty .bb-ghost-glyph {
+  width: var(--bb-space-7);
+  height: var(--bb-space-7);
+}
+
+.bb-station-empty .bb-station-ghosts__idle-title,
+.bb-station-empty .bb-station-ghosts__idle-text {
+  padding: 0;
+  background: none;
+}
+
+/*
+ * Shimmer button (Magic UI ShimmerButton, ported): the near-black primary pill with a light that runs around its
+ * 2 px border only, never behind its label. The ring is the border box of the button's own background (no pseudo
+ * element over the text). Under reduced motion the ring is a still accent border.
+ */
+@property --bb-shimmer-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.bb-shimmer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--bb-target-min) + var(--bb-space-1));
+  min-width: var(--bb-target-min);
+  margin-block: var(--bb-space-2);
+  padding: 0 var(--bb-space-6);
+  border: 2px solid transparent;
+  border-radius: var(--bb-radius-pill);
+  background:
+    linear-gradient(var(--bb-color-pill-bg), var(--bb-color-pill-bg)) padding-box,
+    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-pill-bg) 20%, var(--bb-color-pill-bg) 80%, var(--bb-color-accent)) border-box;
+  box-shadow: 0 0 var(--bb-space-6) var(--bb-color-accent-tint);
+  color: var(--bb-color-pill-text);
+  font: inherit;
+  font-size: var(--bb-type-body-size);
+  font-weight: var(--bb-type-heading-weight);
+  cursor: pointer;
+}
+
+.bb-shimmer__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bb-space-2);
+  /* The label's own fill: the same as the pill, so contrast checks read the text against one solid colour. */
+  background-color: var(--bb-color-pill-bg);
+}
+
+.bb-shimmer__label svg {
+  width: var(--bb-space-4);
+  height: var(--bb-space-4);
+  fill: currentColor;
+}
+
+.bb-shimmer[aria-disabled="true"] {
+  cursor: progress;
+}
+
+/* Border beam (Magic UI BorderBeam, ported) on the Listen card while listening: the same border-box ring, slower. */
+.bb-station-listen[data-listening] {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box,
+    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-surface) 25%, var(--bb-color-surface)) border-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bb-ring-turn {
+    to {
+      --bb-shimmer-angle: 360deg;
+    }
+  }
+
+  .bb-shimmer {
+    animation: bb-ring-turn var(--bb-motion-shimmer) linear infinite;
+  }
+
+  .bb-station-listen[data-listening] {
+    animation: bb-ring-turn var(--bb-motion-beam) linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-shimmer {
+    background: linear-gradient(var(--bb-color-pill-bg), var(--bb-color-pill-bg)) padding-box, linear-gradient(var(--bb-color-accent), var(--bb-color-accent)) border-box;
+  }
+
+  .bb-station-listen[data-listening] {
+    background: linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box, linear-gradient(var(--bb-color-accent), var(--bb-color-accent)) border-box;
+  }
+}
+
 /* Desktop: a 12-column grid. Try a sound across the top, ghost field (7) beside the alerts and simulator (5). */
 @media (min-width: 720px) {
   .bb-station-topbar {
     display: flex;
-    padding-block: var(--bb-space-5);
+    padding-block: var(--bb-space-4);
   }
 
   .bb-station-topbar__brand {
@@ -803,12 +1033,28 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   }
 
   .bb-station-topbar__meta {
+    display: flex;
     flex-wrap: nowrap;
+    align-items: center;
     gap: var(--bb-space-3);
   }
 
+  .bb-station-topbar__label,
+  .bb-station-topbar .bb-segmented__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
   .bb-station-topbar__link {
+    gap: var(--bb-space-2);
     padding-inline: var(--bb-space-4);
+  }
+
+  .bb-station-topbar .bb-segmented__option {
+    padding: 0 var(--bb-space-4);
   }
 
   /* The side column is 5 of 12: motor titles on one line. */
@@ -831,9 +1077,8 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   }
 
   /*
-   * A hero row: the eyebrow over the display title, the lede beside it on the right, bottoms aligned. Where
-   * the two do not fit side by side (near 720px) the lede wraps under the title. Keeps the title block
-   * short so the ghost of a run is in the first view at 1440 x 900.
+   * The hero in one line (ghost-first R3): the tagline eyebrow over the display title, nothing else, so the
+   * ghost field starts high in the first view at 1440 x 900.
    */
   .bb-station-title {
     position: static;
@@ -844,10 +1089,9 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     white-space: normal;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--bb-space-2) var(--bb-space-7);
-    padding-block: var(--bb-space-5) var(--bb-space-2);
+    align-items: baseline;
+    gap: var(--bb-space-1) var(--bb-space-5);
+    padding-block: 0;
   }
 
   .bb-station-title .bb-eyebrow {
@@ -855,16 +1099,11 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     flex: 1 0 100%;
   }
 
-  .bb-station-title .bb-lede {
-    flex: 1 1 calc(var(--bb-space-8) * 5);
-    max-width: calc(var(--bb-space-8) * 7.5);
-    font-size: var(--bb-type-body-size);
-  }
-
   .bb-station-title__h1 {
     flex: none;
     font-size: var(--bb-type-display-size);
-    line-height: var(--bb-type-display-line);
+    line-height: 1;
+    letter-spacing: -0.03em;
   }
 
   .bb-station-try__head {
@@ -891,8 +1130,8 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   .bb-station-controls,
   .bb-station-controls[data-dock="collapsed"] {
     position: static;
-    grid-column: 8 / -1;
-    grid-row: 2;
+    grid-column: 9 / -1;
+    grid-row: 3;
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: var(--bb-space-5);
@@ -918,10 +1157,10 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     box-shadow: var(--bb-shadow-soft);
   }
 
+  /* Stacked in the 4-column right column: heading, the privacy sentence, then Start listening and its status. */
   .bb-station-listen {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--bb-space-5);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bb-space-4);
   }
 
   .bb-station-listen__head {
@@ -940,10 +1179,6 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 
   .bb-station-listen__short {
     display: none;
-  }
-
-  .bb-station-title .bb-lede {
-    display: block;
   }
 
   /* In the 5-column right column: heading and note, the side control, then the chips. */
@@ -996,29 +1231,80 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   }
 
   /*
-   * The field keeps its own height (a 448px canvas, a card of about 700px) instead of stretching to the
-   * right column, which grows with every row: a tall field leaves one ghost alone in empty space. It sticks
-   * while the right column scrolls past, inside its own grid row.
+   * Ghost field first (ghost-first R5, R7): 8 of 12 columns, top-aligned with the right column but never stretched
+   * by it, and as high as the first screen allows (from where it starts down to a space-4 margin above the fold,
+   * between --bb-field-min and --bb-field-max). Not sticky: it scrolls away with the page, so it can never slide
+   * over or under a card below it. No z-index on any card.
    */
   .bb-station-ghosts {
     gap: var(--bb-space-4);
-    grid-column: 1 / span 7;
-    grid-row: 2 / span 2;
+    grid-column: 1 / span 8;
+    grid-row: 3 / span 2;
     align-self: start;
-    position: sticky;
-    top: var(--bb-space-5);
-    min-height: calc(var(--bb-space-8) * 7.5);
+    height: clamp(var(--bb-field-min), calc(100svh - var(--bb-field-top, var(--bb-space-8)) - var(--bb-space-4)), var(--bb-field-max));
   }
 
   .bb-station-ghosts .bb-ghost-field__canvas {
-    flex: none;
-    height: calc(var(--bb-space-8) * 7);
+    flex: 1 1 0;
+    height: auto;
+    min-height: calc(var(--bb-space-7) * 7.5);
   }
 
   .bb-station-side-column {
-    grid-column: 8 / -1;
-    grid-row: 3;
+    grid-column: 9 / -1;
+    grid-row: 4;
     gap: var(--bb-space-5);
+  }
+
+  .bb-station-stage {
+    display: contents;
+  }
+
+  /* The ghost field's foot: the urgency key and the side-unknown note side by side, so the canvas keeps its height. */
+  .bb-station-hint {
+    display: flex;
+    align-items: center;
+    gap: var(--bb-space-3);
+  }
+
+  .bb-station-hint__how,
+  .bb-station-hint__close {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .bb-station-ghosts__foot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--bb-space-5);
+  }
+
+  .bb-station-ghosts__foot .bb-station-key__item {
+    padding: var(--bb-space-2) var(--bb-space-3);
+  }
+
+  .bb-station-hint {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  /* After the hint is gone its row goes too: everything moves up one row. */
+  .bb-station:not(:has(.bb-station-hint)) .bb-station-ghosts {
+    grid-row: 2 / span 2;
+  }
+
+  .bb-station:not(:has(.bb-station-hint)) .bb-station-controls {
+    grid-row: 2;
+  }
+
+  .bb-station:not(:has(.bb-station-hint)) .bb-station-side-column {
+    grid-row: 3;
+  }
+
+  .bb-station:not(:has(.bb-station-hint)) .bb-station-pipeline {
+    grid-row: 4;
   }
 
   .bb-station-sim .bb-sim,
@@ -1035,13 +1321,8 @@ html:not([data-offline-ready]) .bb-station-title__offline {
    * both rows, the stage tiles under them across the card. The note's row takes the spare height, so the
    * note stays right under the heading.
    */
-  /*
-   * The sticky ghost field is not held inside its grid row, so when the page scrolls to the pipeline card the
-   * card has to paint over it, not under it.
-   */
   .bb-station-pipeline {
-    position: relative;
-    z-index: 1;
+    grid-row: 5;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr) auto;
     column-gap: var(--bb-space-6);

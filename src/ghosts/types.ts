@@ -67,6 +67,15 @@ export interface GhostFieldOptions {
    * ghosts dim by age (`TRAIL_ALPHA`). The list and canvas label say "Recent:" instead of "Now:". Default false.
    */
   trail?: boolean;
+  /**
+   * Draw the atmosphere (fog, motes, ripple rings; ghost-first R9) under the ghosts. Default false, so the
+   * styleguide showcase stays still.
+   */
+  atmosphere?: boolean;
+  /** The element over the canvas (the empty-field overlay) whose box the atmosphere keeps clear while it is shown. */
+  overlay?: () => HTMLElement | null;
+  /** Seed of the motes. Default 1. */
+  seed?: number;
 }
 
 /** The mounted ghost field. */
@@ -79,4 +88,6 @@ export interface GhostField {
   destroy(): void;
   /** Copies of the layouts of the live ghosts, newest first. */
   ghosts(): GhostLayout[];
+  /** Reads the overlay's box again (after it was shown, hidden or moved) and redraws. */
+  refreshOverlay(): void;
 }

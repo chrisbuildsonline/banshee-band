@@ -211,6 +211,7 @@ test('makes no request outside the page, its modules and the clips', async ({ pa
     url.pathname === HARNESS ||
     url.pathname === '/favicon.svg' ||
     url.pathname === '/clips/manifest.json' ||
+    /^\/fonts\/[\w.-]+\.woff2$/.test(url.pathname) ||
     /^\/clips\/[\w-]+(?:\.[\w-]+)*\.wav$/.test(url.pathname) ||
     ['/src/', '/@vite/', '/@id/', '/node_modules/'].some((prefix) => url.pathname.startsWith(prefix));
 
