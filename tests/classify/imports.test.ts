@@ -43,7 +43,7 @@ describe('src/classify boundaries', () => {
         } else if (f.name === 'backend.ts') {
           expect(imp.spec, where).toBe('@tensorflow/tfjs-backend-wasm');
         } else if (f.name === 'wasm-paths.ts') {
-          expect(imp.spec, where).toMatch(/^@tensorflow\/tfjs-backend-wasm\/dist\/tfjs-backend-wasm(-simd)?\.wasm\?url$/);
+          expect(imp.spec, where).toMatch(/^@tensorflow\/tfjs-backend-wasm\/dist\/tfjs-backend-wasm(-simd|-threaded-simd)?\.wasm\?url$/);
         } else {
           expect(imp.spec, where).toBe('@tensorflow/tfjs');
         }

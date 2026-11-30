@@ -43,8 +43,8 @@ describe('selectBackend (ghost-first R8)', () => {
     expect(await selectBackend(fakeTf('cpu', (n) => (n === 'wasm' ? new Error('boom') : true)), 'wasm', async () => undefined)).toBe('cpu');
   });
 
-  it('maps the SIMD and the plain binary by file name, and not the threaded one', () => {
-    expect(Object.keys(WASM_PATHS).sort()).toEqual(['tfjs-backend-wasm-simd.wasm', 'tfjs-backend-wasm.wasm']);
+  it('maps all three binaries by file name (setWasmPaths refuses a partial map)', () => {
+    expect(Object.keys(WASM_PATHS).sort()).toEqual(['tfjs-backend-wasm-simd.wasm', 'tfjs-backend-wasm-threaded-simd.wasm', 'tfjs-backend-wasm.wasm']);
     for (const [name, url] of Object.entries(WASM_PATHS)) expect(url, name).toMatch(new RegExp(`${name.replace(/\./g, '\\.')}$`));
   });
 });
