@@ -1,0 +1,216 @@
+// The Phone band card (phone-band R7, hardened): pair a phone on the same network as the band. Pressing "Pair a
+// phone" asks the app's own server for a room; the QR code carries the room and the band's key, and the station
+// joins with its own key. Every alert is then also posted to the phone (one more output).
+import { URGENCY_BY_CLASS } from './pipeline';
+import {
+  closeRoom,
+  createPhoneBandOutput,
+  createPoster,
+  createRoom,
+  encodeQr,
+  fetchRelayInfo,
+  joinRoom,
+  phoneUrl,
+  qrToSvg,
+  savedRoom,
+  saveRoom,
+  type RelayEnv,
+  type RelayInfo,
+  type RelayMessage,
+  type StationRoom,
+} from '../relay';
+import type { HapticOutput } from '../band';
+
+/** Where the card is. */
+export type CardState =
+  | { kind: 'checking' }
+  | { kind: 'no-relay' }
+  | { kind: 'unpaired'; localOnly: boolean }
+  | { kind: 'paired'; bands: number; localOnly: boolean; hasUrl: boolean }
+  | { kind: 'lost' }
+  | { kind: 'full' }
+  | { kind: 'too-many' };
+
+/** The card's status line for a state. Pure. */
+export function cardStatusText(s: CardState): string {
+  switch (s.kind) {
+    case 'checking':
+      return 'Looking for the phone relay…';
+    case 'no-relay':
+      return 'This server has no phone relay (a static host cannot have one). Run the app with bun run dev:phone or the Docker image to use a phone as the band.';
+    case 'unpaired':
+      return s.localOnly ? 'This server listens on this computer only, so a phone cannot reach it. Run bun run dev:phone, or use the Docker image.' : 'Pair a phone to show its code.';
+    case 'paired':
+      if (s.bands > 0) return s.bands === 1 ? '1 phone band connected' : `${s.bands} phone bands connected`;
+      if (s.localOnly) return 'This server listens on this computer only, so a phone cannot reach it. Run bun run dev:phone, or use the Docker image.';
+      if (!s.hasUrl) return 'No network address found. Connect this computer to the same Wi-Fi as the phone.';
+      return 'Waiting for a phone';
+    case 'lost':
+      return 'Lost the phone relay. Reconnecting…';
+    case 'full':
+      return 'This room already has 8 devices. Press New room.';
+    case 'too-many':
+      return 'This computer already has 4 phone rooms open. Close another station tab, or try again in a minute.';
+  }
+}
+
+/** The second line: what the latest phone said about itself. Pure. */
+export function phoneLineText(hello: { vibrate: boolean; armed: boolean } | null): string {
+  if (!hello) return '';
+  if (!hello.vibrate) return 'Screen only: this phone cannot vibrate';
+  return hello.armed ? 'Ready to vibrate' : 'Waiting for the tap on the phone';
+}
+
+/** What the card needs from the page. */
+export interface PhoneCardDeps {
+  env: RelayEnv;
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Mounts the card into `card` and returns the phone-band output for the station's outputs. */
+export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output: HapticOutput } {
+  card.setAttribute('aria-labelledby', 'phone-band-title');
+  const title = el('h2', 'bb-heading', 'Phone band');
+  title.id = 'phone-band-title';
+  const intro = el('p', 'bb-station-phone__intro', 'Any phone on the same Wi-Fi can be the band: scan the code, then tap Wear the band on the phone.');
+  const status = el('p', 'bb-station-phone__status');
+  status.setAttribute('role', 'status');
+  const phoneLine = el('p', 'bb-station-phone__line');
+  const code = el('div', 'bb-station-phone__code');
+  code.hidden = true;
+  const qr = el('div', 'bb-station-phone__qr');
+  qr.setAttribute('role', 'img');
+  const url = el('p', 'bb-station-phone__url');
+  const others = el('details', 'bb-station-phone__others');
+  const othersSummary = el('summary', '', 'Other addresses');
+  const othersList = el('ul', 'bb-station-phone__other-list');
+  others.append(othersSummary, othersList);
+  code.append(qr, el('div', 'bb-station-phone__where'));
+  code.lastElementChild!.append(url, others);
+  const pair = el('button', 'bb-pill bb-pill--secondary bb-station-phone__pair', 'Pair a phone');
+  pair.type = 'button';
+  pair.hidden = true;
+  const renew = el('button', 'bb-pill bb-pill--secondary bb-station-phone__renew', 'New room');
+  renew.type = 'button';
+  renew.hidden = true;
+  const actions = el('div', 'bb-station-phone__actions');
+  actions.append(pair, renew);
+  card.append(title, intro, status, code, phoneLine, actions);
+
+  let info: RelayInfo | null = null;
+  let room: StationRoom | null = null;
+  let leave: (() => void) | null = null;
+  let post: ((m: RelayMessage) => void) | null = null;
+  let bands = 0;
+  let state: CardState = { kind: 'checking' };
+  const localOnly = () => !!info && !info.listensBeyondLocalhost && !info.publicHost;
+
+  const render = () => {
+    status.textContent = cardStatusText(state);
+    card.toggleAttribute('data-connected', state.kind === 'paired' && state.bands > 0);
+    pair.hidden = state.kind !== 'unpaired' && state.kind !== 'too-many';
+    renew.hidden = !room;
+  };
+  const set = (next: CardState) => {
+    state = next;
+    render();
+  };
+
+  function showCode(): void {
+    const link = room && info ? phoneUrl(info, room.room, room.bandToken) : null;
+    code.hidden = !link || localOnly();
+    if (!link) return;
+    const symbol = encodeQr(link);
+    qr.innerHTML = symbol ? qrToSvg(symbol) : '';
+    qr.setAttribute('aria-label', `QR code. Scan it with the phone camera to open ${link}`);
+    url.textContent = link;
+    const rest = (info?.addresses ?? []).slice(1).map((a) => phoneUrl({ ...info!, addresses: [a], publicHost: null }, room!.room, room!.bandToken)).filter(Boolean) as string[];
+    othersList.replaceChildren(...rest.map((u) => el('li', '', u)));
+    others.hidden = rest.length === 0;
+  }
+
+  function join(r: StationRoom): void {
+    leave?.();
+    room = r;
+    bands = 0;
+    phoneLine.textContent = '';
+    post = createPoster(deps.env, r.room, 'station', r.stationToken);
+    showCode();
+    set({ kind: 'paired', bands: 0, localOnly: localOnly(), hasUrl: !code.hidden || !!(info && phoneUrl(info, r.room, r.bandToken)) });
+    leave = joinRoom(deps.env, r.room, 'station', r.stationToken, {
+      onState(s) {
+        if (s === 'reconnecting') set({ kind: 'lost' });
+        else if (s === 'full') set({ kind: 'full' });
+        else if (s === 'gone') {
+          // The server forgot the room (a restart, or idle too long): pair again.
+          room = null;
+          leave = null;
+          post = null;
+          bands = 0;
+          code.hidden = true;
+          phoneLine.textContent = '';
+          set({ kind: 'unpaired', localOnly: localOnly() });
+        }
+      },
+      onPresence(c) {
+        bands = c.band;
+        if (bands === 0) phoneLine.textContent = '';
+        set({ kind: 'paired', bands, localOnly: localOnly(), hasUrl: !!(info && room && phoneUrl(info, room.room, room.bandToken)) });
+      },
+      onMessage(m) {
+        if (m.kind === 'hello') phoneLine.textContent = phoneLineText(m);
+        else if (m.kind === 'bye') phoneLine.textContent = '';
+      },
+    });
+  }
+
+  async function pairNew(): Promise<void> {
+    pair.setAttribute('aria-disabled', 'true');
+    const old = room;
+    if (old) closeRoom(deps.env, old);
+    const made = await createRoom(deps.env);
+    pair.removeAttribute('aria-disabled');
+    if (!made) {
+      leave?.();
+      room = null;
+      code.hidden = true;
+      return set({ kind: 'too-many' });
+    }
+    saveRoom(deps.storage, made);
+    join(made);
+  }
+
+  pair.addEventListener('click', () => {
+    if (pair.getAttribute('aria-disabled') !== 'true') void pairNew();
+  });
+  renew.addEventListener('click', () => void pairNew());
+  window.addEventListener('pagehide', () => {
+    post?.({ v: 1, kind: 'bye' });
+    leave?.();
+  });
+
+  render();
+  // Offline (the service worker's copy of the app) there is no relay to ask, and a failed request would only log.
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  void (online ? fetchRelayInfo(deps.env) : Promise.resolve(null)).then((found) => {
+    info = found;
+    if (!found) return set({ kind: 'no-relay' });
+    const saved = savedRoom(deps.storage);
+    if (saved) join(saved);
+    else set({ kind: 'unpaired', localOnly: localOnly() });
+  });
+
+  const output = createPhoneBandOutput({
+    post: (m) => post?.(m),
+    urgencyOf: (cls) => URGENCY_BY_CLASS[cls],
+    connected: () => bands > 0,
+  });
+  return { output };
+}

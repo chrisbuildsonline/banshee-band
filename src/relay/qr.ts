@@ -260,8 +260,8 @@ export function encodeQr(text: string, mask?: number): Qr | null {
 
 /**
  * One SVG of the symbol: a quiet zone of 4 modules, a background rectangle and one path of the dark modules,
- * crisp edges. Colours are CSS values (`var(--bb-qr-bg)` by default), never hard-coded. The caller adds
- * `role="img"` and the label.
+ * crisp edges, hidden from the accessibility tree. Colours are CSS values (`var(--bb-qr-bg)` by default), never
+ * hard-coded. The caller wraps it in an element with `role="img"` and the label.
  */
 export function qrToSvg(qr: Qr, options: { dark?: string; light?: string } = {}): string {
   const dark = options.dark ?? 'var(--bb-qr-fg)';
@@ -269,5 +269,5 @@ export function qrToSvg(qr: Qr, options: { dark?: string; light?: string } = {})
   const n = qr.size + 8;
   let d = '';
   qr.modules.forEach((row, y) => row.forEach((c, x) => c && (d += `M${x + 4} ${y + 4}h1v1h-1z`)));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" style="fill:${light}"/><path d="${d}" style="fill:${dark}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${n}" height="${n}" style="fill:${light}"/><path d="${d}" style="fill:${dark}"/></svg>`;
 }

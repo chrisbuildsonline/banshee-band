@@ -1,0 +1,111 @@
+/*
+ * The Phone band card (phone-band R7.9). Design tokens only. The QR plate keeps a light background and dark modules
+ * in both themes (--bb-qr-bg, --bb-qr-fg) so a phone camera reads it in Night. While a phone is connected the card
+ * wears the same moving border ring as the Listen card (a still accent ring under reduced motion).
+ */
+.bb-station-phone {
+  gap: var(--bb-space-3);
+}
+
+.bb-station-phone__intro,
+.bb-station-phone__line {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+}
+
+.bb-station-phone__line:empty {
+  display: none;
+}
+
+.bb-station-phone__status {
+  font-size: var(--bb-type-label-size);
+  line-height: var(--bb-type-label-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-station-phone__code {
+  display: grid;
+  grid-template-columns: calc(var(--bb-space-8) * 2.25) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--bb-space-4);
+}
+
+.bb-station-phone__code[hidden] {
+  display: none;
+}
+
+.bb-station-phone__qr {
+  overflow: hidden;
+  border-radius: var(--bb-radius-control);
+  background-color: var(--bb-qr-bg);
+  line-height: 0;
+}
+
+.bb-station-phone__qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bb-station-phone__where {
+  display: grid;
+  gap: var(--bb-space-2);
+  min-width: 0;
+}
+
+.bb-station-phone__url {
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.bb-station-phone__others summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bb-target-min);
+  color: var(--bb-color-accent);
+  font-size: var(--bb-type-label-size);
+  cursor: pointer;
+}
+
+.bb-station-phone__other-list {
+  display: grid;
+  gap: var(--bb-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--bb-type-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.bb-station-phone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bb-space-2);
+}
+
+.bb-station-phone__actions .bb-pill[hidden] {
+  display: none;
+}
+
+.bb-station-phone[data-connected] {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box,
+    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-surface) 25%, var(--bb-color-surface)) border-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bb-station-phone[data-connected] {
+    animation: bb-ring-turn var(--bb-motion-beam) linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-station-phone[data-connected] {
+    background: linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box, linear-gradient(var(--bb-color-accent), var(--bb-color-accent)) border-box;
+  }
+}

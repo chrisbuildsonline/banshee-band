@@ -104,6 +104,10 @@
   --bb-motion-beam: 6000ms;
   --bb-motion-fog: 60s;
 
+  /* QR plate: dark modules on a light plate in both themes, so a camera reads it in Night too */
+  --bb-qr-bg: #FFFFFF;
+  --bb-qr-fg: #111318;
+
   /* Ghost field card height on a desktop */
   --bb-field-min: 480px;
   --bb-field-max: 720px;

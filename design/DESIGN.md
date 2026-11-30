@@ -215,6 +215,8 @@ Ratios are WCAG 2.x, computed from the hex values in `tokens.css` by `tests/ui/t
 
 | Pair | Foreground | Background | Theme | Ratio | Threshold |
 |---|---|---|---|---|---|
+| QR modules on the QR plate | `--bb-qr-fg` | `--bb-qr-bg` | Day | 18.58 | 7 |
+| QR modules on the QR plate | `--bb-qr-fg` | `--bb-qr-bg` | Night | 18.58 | 7 |
 | Body text on canvas | `--bb-color-text` | `--bb-color-canvas` | Day | 16.29 | 4.5 |
 | Body text on card | `--bb-color-text` | `--bb-color-surface` | Day | 18.58 | 4.5 |
 | Body text on tile | `--bb-color-text` | `--bb-color-surface-raised` | Day | 17.04 | 4.5 |
@@ -705,5 +707,7 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-motion-shimmer` | `3200ms` | `same` | One loop of the light on the demo button's border |
 | `--bb-motion-beam` | `6000ms` | `same` | One loop of the border beam on the Listen card while listening |
 | `--bb-motion-fog` | `60s` | `same` | One fog drift loop in the ghost field (mirrors `FOG_LOOP_S`) |
+| `--bb-qr-bg` | `#FFFFFF` | `same` | QR code plate, light in both themes (the Phone band card) |
+| `--bb-qr-fg` | `#111318` | `same` | QR code modules, dark in both themes (18.58:1 on the plate) |
 | `--bb-field-min` | `480px` | `same` | Lowest ghost field card on a desktop |
 | `--bb-field-max` | `720px` | `same` | Highest ghost field card on a desktop |

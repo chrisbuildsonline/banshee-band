@@ -6,6 +6,8 @@ import { createGlyph, mountGhostField } from '../ghosts';
 import { DEMO_STEPS, planDemo } from './demo';
 import { mountEmptyField, type EmptyField } from './empty-field';
 import { mountHint, type Hint } from './hint';
+import { mountPhoneBand } from './phone-card';
+import { browserEnv } from '../relay';
 import { sideOf } from '../haptics';
 import { GHOST_TRAIL_MS, SIDE_UNKNOWN_NOTE } from './constants';
 import { failureText, LIVE_FAILURE_TEXT, mutedText } from './format';
@@ -27,6 +29,15 @@ const LOADING_MODEL = 'Loading the sound model';
 const LISTENING = 'Listening to the clip';
 const MODEL_FAILED = 'The sound model could not be loaded. Reload the page to try again.';
 const CAPTURE_FAILED = 'Audio could not start because of an unexpected problem. Reload the page and try again.';
+
+/** This tab's sessionStorage, or null where it is blocked. */
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
 
 function card(tag: 'section' | 'div', className: string, name: string): HTMLElement {
   const node = document.createElement(tag);
@@ -107,8 +118,9 @@ export function mountStation(root: HTMLElement): void {
   const alertsCard = card('section', 'bb-card bb-station-alerts', 'alerts');
   alertsCard.setAttribute('aria-labelledby', 'alert-title');
   const simHost = card('div', 'bb-station-sim', 'simulator');
+  const phoneCard = card('section', 'bb-card bb-station-phone', 'phone-band');
   const pipelineCard = card('section', 'bb-card bb-station-pipeline', 'pipeline');
-  side.append(alertsCard, simHost);
+  side.append(phoneCard, alertsCard, simHost);
   stage.append(ghostCard);
   root.append(controls, stage, side, pipelineCard);
 
@@ -142,7 +154,10 @@ export function mountStation(root: HTMLElement): void {
   const list = mountEventList(alertsCard);
   // The Latest alert announces each event; the simulator's line stays visible text, so nothing is said twice.
   const simulator = mountBandSimulator(simHost, { announce: false });
-  const outputsNow = (): HapticOutput[] => outputsFor(effective(), { simulator: simulator.output, phone, band: band.output });
+  // A phone paired as the band gets every alert too, whatever Buzz on says (phone-band R8.6); it plays only while
+  // a phone is in the room.
+  const phoneBand = mountPhoneBand(phoneCard, { env: browserEnv(), storage: sessionStore() });
+  const outputsNow = (): HapticOutput[] => [...outputsFor(effective(), { simulator: simulator.output, phone, band: band.output }), phoneBand.output];
   let outputs = outputsNow();
   /** The clocks both paths share: a monotonic one for stage times and the wall clock for event times. */
   const clocks = { now: () => performance.now(), epoch: () => Date.now() };
