@@ -1,0 +1,87 @@
+# kiro-cli run: mcp-banshee-log
+# date: 2026-11-30T23:34:24.107Z
+# command: kiro-cli chat --no-interactive --trust-tools=fs_read,@banshee-log "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: 862601b
+# exit code: 0  duration: 29.2 s
+
+## prompt
+Use the banshee-log MCP server of this project (configured in .kiro/settings/mcp.json) to check the sound log, and change no file.
+
+1. Call event_stats and tell me how many events the log holds per class and per side.
+2. Call recent_events for the 10 newest events.
+3. Call replay_clip for clip knock-01 from the left and for clip alarm-smoke-01 from the centre (no append), and report each result's class, label, confidence, side or bearing and the haptic decision.
+4. From what the tools returned, point out any event that looks misclassified or has an unknown side, and say in one or two sentences why the alarm's side may be unknown.
+
+Quote the numbers the tools returned; do not guess any value the tools did not give you.
+
+## stdout
+## 1. `event_stats`
+
+The log holds 36 events and `skipped` is 0. The counts per class are:
+
+| Class | Events | Mean confidence |
+|---|---|---|
+| knock | 6 | 0.67 |
+| doorbell | 6 | 0.795 |
+| alarm | 6 | 0.871 |
+| baby | 6 | 0.799 |
+| vehicle | 6 | 0.877 |
+| voice | 6 | 0.998 |
+| other | 0 | null |
+
+By urgency, 6 events are low, 18 medium and 12 high. By bearing source, 30 are `gcc-phat`, 6 are `loudness` and 0 are `none`.
+
+`event_stats` returns no count per side, so I can't give one without guessing. The 10 newest events carry a `side` field:
+
+- left: 3
+- centre: 3
+- right: 4
+
+The other 26 events' sides were not returned.
+
+## 2. `recent_events` (10 newest, newest first)
+
+| Clip | Class | Confidence | Side | Bearing | Source | Loudness (dB) |
+|---|---|---|---|---|---|---|
+| voice-speech-01 | voice | 0.9977 | right | 53.50° | gcc-phat | -22.01 |
+| voice-speech-01 | voice | 0.9977 | centre | -0.0002° | gcc-phat | -22.01 |
+| voice-speech-01 | voice | 0.9977 | left | -53.50° | gcc-phat | -22.01 |
+| vehicle-horn-01 | vehicle | 0.8775 | right | 53.50° | gcc-phat | -21.84 |
+| vehicle-horn-01 | vehicle | 0.8775 | centre | -0.0006° | gcc-phat | -21.84 |
+| vehicle-horn-01 | vehicle | 0.8775 | left | -53.50° | gcc-phat | -21.84 |
+| baby-cry-01 | baby | 0.7988 | right | 53.50° | gcc-phat | -12.38 |
+| baby-cry-01 | baby | 0.7988 | centre | -0.0001° | gcc-phat | -12.38 |
+| baby-cry-01 | baby | 0.7988 | left | -53.50° | gcc-phat | -12.38 |
+| alarm-smoke-01 | alarm | 0.8708 | right | 0 | loudness | -13.58 |
+
+## 3. `replay_clip` (no append)
+
+| | knock-01 from the left | alarm-smoke-01 from the centre |
+|---|---|---|
+| Class | knock | alarm |
+| Label | Knock | Smoke detector, smoke alarm |
+| Confidence | 0.6698 | 0.8708 |
+| Bearing | -53.48° | 0° |
+| Bearing source | gcc-phat, confidence 1 | loudness, confidence 2.92e-7 |
+| Side | left (`sideKnown` true) | unknown (`sideKnown` false) |
+| Decision | play, pattern `knock`, priority 22, 240 ms, vibrate `[70, 100, 70]` | play, pattern `alarm`, priority 36, 3800 ms, 23 vibrate entries (150/100/150/100/150/400, repeating) |
+
+Both replays used the `cpu` backend over 11 frames. The `label` stage took about 2455 ms for knock and 2575 ms for alarm. `appended` was false for both, and I changed no file.
+
+## 4. Observations
+
+- **Misclassification:** none is visible. Every clip's class matches its name, and `replay_clip` reported `expected` equal to the class for both replays. Knock has the lowest mean confidence, 0.67.
+- **Unknown or doubtful side:** the alarm event is the one to look at. Its log entry says `side: "right"`, yet its bearing is 0 and its source is `loudness`. The replay from the centre gives `side: "unknown"`, with bearing confidence 2.92e-7.
+- **Why the alarm's side may be unknown:** GCC-PHAT apparently gave no usable delay for this clip, so the code fell back to the loudness difference between the channels. That difference gave a bearing of 0 at near-zero confidence, so the side can't be trusted. The README names pure tones as GCC-PHAT's weak spot, and a smoke alarm is tone-like, but the tools didn't confirm that cause.
+- **Other loudness-sourced events:** `byBearingSource` shows 6 `loudness` events and there are 6 alarm events. That fits all alarms falling back to loudness, but the tools didn't say so, and I only saw one alarm entry.
+
+## stderr
+[tool] Running: @banshee-log/event_stats
+[tool] Running: @banshee-log/recent_events
+[tool] Running: @banshee-log/replay_clip
+[tool] Running: @banshee-log/replay_clip
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
