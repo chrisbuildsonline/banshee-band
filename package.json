@@ -14,6 +14,7 @@
     "docker:test": "docker build --target test -t banshee-band-test . && docker run --rm --ipc=host banshee-band-test",
     "typecheck": "tsc --noEmit",
     "icons": "bun run scripts/make-icons.ts",
+    "thumbnails": "bun scripts/thumbnails.ts",
     "firmware:build": "bun scripts/firmware-build.ts",
     "kiro:run": "bun scripts/kiro-run.ts",
     "kiro:hooks": "bun scripts/kiro-hooks-run.ts",

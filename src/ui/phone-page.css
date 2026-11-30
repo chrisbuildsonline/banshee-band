@@ -14,6 +14,12 @@
   padding-block: var(--bb-space-3);
 }
 
+.bb-phone-topbar .bb-brand {
+  min-height: var(--bb-target-min);
+  color: var(--bb-color-text);
+  text-decoration: none;
+}
+
 .bb-phone-topbar .bb-segmented__option {
   padding: 0;
   justify-content: center;
@@ -50,7 +56,9 @@
 
 .bb-phone__stage {
   justify-items: center;
+  align-content: center;
   gap: var(--bb-space-5);
+  min-height: 56svh;
   padding-block: var(--bb-space-6);
   text-align: center;
 }
@@ -58,7 +66,7 @@
 /* The ghost in the middle; the arrow in the left or right slot, above it for centre, around it when unknown. */
 .bb-phone__visual {
   display: grid;
-  grid-template-columns: calc(var(--bb-space-8) * 1.5) calc(var(--bb-space-8) * 2.5) calc(var(--bb-space-8) * 1.5);
+  grid-template-columns: calc(var(--bb-space-8) * 1.25) calc(var(--bb-space-8) * 2.75) calc(var(--bb-space-8) * 1.25);
   grid-template-rows: auto auto;
   align-items: center;
   justify-items: center;
@@ -67,9 +75,9 @@
 .bb-phone__visual .bb-ghost-glyph {
   grid-column: 2;
   grid-row: 2;
-  width: calc(var(--bb-space-8) * 2.25);
-  height: calc(var(--bb-space-8) * 2.25);
-  filter: drop-shadow(0 0 var(--bb-space-3) var(--bb-ghost-glow-2));
+  width: calc(var(--bb-space-8) * 2.5);
+  height: calc(var(--bb-space-8) * 2.5);
+  filter: drop-shadow(0 0 var(--bb-space-4) var(--bb-ghost-glow-2));
 }
 
 .bb-phone__visual[data-urgency="high"] .bb-ghost-glyph {
@@ -83,8 +91,8 @@
 
 .bb-phone__arrow {
   grid-row: 2;
-  width: calc(var(--bb-space-8) * 1.5);
-  height: calc(var(--bb-space-8) * 1.5);
+  width: calc(var(--bb-space-8) * 1.25);
+  height: calc(var(--bb-space-8) * 1.25);
 }
 
 .bb-phone__visual[data-side="left"] .bb-phone__arrow {
