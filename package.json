@@ -6,6 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "dev:phone": "vite --host",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "e2e": "playwright test",
@@ -15,7 +16,9 @@
     "icons": "bun run scripts/make-icons.ts",
     "firmware:build": "bun scripts/firmware-build.ts",
     "kiro:run": "bun scripts/kiro-run.ts",
+    "kiro:hooks": "bun scripts/kiro-hooks-run.ts",
     "classify:report": "bun run tests/classify/report.ts",
+    "classify:eval": "bun run tests/classify/eval.ts",
     "bearing:report": "bun run tests/bearing/report.ts",
     "bearing:mutate": "bun run tests/bearing/mutate.ts",
     "haptics:mutate": "bun run tests/haptics/mutate.ts",

@@ -45,6 +45,7 @@ Open http://localhost:5173, press a **Try a sound** chip, or **Start listening**
 | Command | What it does |
 |---|---|
 | `bun run dev` | Vite dev server on http://localhost:5173 |
+| `bun run dev:phone` | The same, listening on your network too, so a phone on the same Wi-Fi can be the band (see [Use your phone as the band](#use-your-phone-as-the-band)) |
 | `bun run typecheck` | `tsc --noEmit` (strict) |
 | `bun run test` | Vitest unit and property tests, once |
 | `bun run build` | Type check, then static build to `dist/` with the service worker |
@@ -52,6 +53,10 @@ Open http://localhost:5173, press a **Try a sound** chip, or **Start listening**
 | `bun run mcp:banshee-log` | Starts the `banshee-log` MCP server on stdio (see [MCP server](#mcp-server)) |
 | `bun run log:seed` | Replays every sample clip from the left, centre and right through the real pipeline and appends the 18 events to the sound log |
 | `bun run classify:report` | Runs YAMNet (TF.js CPU) over the six clips and rewrites `tests/classify/clip-results.json` |
+| `bun run classify:eval` | Runs YAMNet over the 37 held-out clips of `eval/clips/` and rewrites the confusion matrix in `docs/evaluation.md` and below |
+| `bun run firmware:build` | Compiles the ESP32 sketch with arduino-cli and the esp32 core 3.3.13 (downloads them once), writes `firmware/BUILD.md` |
+| `bun run kiro:run <name> <prompt file> [tools]` | Runs one `kiro-cli chat` in the repo and saves the unedited transcript to `docs/kiro-runs/<name>.txt` |
+| `bun run kiro:hooks` | Runs the command of every Kiro hook by hand and saves the output to `docs/kiro-runs/hooks.txt` |
 | `bun run bearing:report` | Runs the seeded direction cases and rewrites `tests/bearing/accuracy.json` and `docs/bearing.md` |
 | `bun run bearing:mutate`, `bun run haptics:mutate` | Break the code on purpose, one change at a time, and check that a test catches each change |
 | `bun run hooks:patterns`, `bun run hooks:spec-tests`, `bun run hooks:colour`, `bun run hooks:fixtures` | The four checks behind the Kiro hooks (see [Kiro hooks](#kiro-hooks)) |
@@ -106,6 +111,44 @@ microphone (stereo, getUserMedia, no echo cancel / noise suppression / AGC)
 - Urgency comes from the class: `alarm` and `baby` are high; `doorbell`, `knock` and `vehicle` medium; `voice` and `other` low.
 - Two microphones tell left from right, not front from back. Many laptops and phones give the same signal on both channels; then the side is "unknown", not "ahead".
 - A production build is an installable web app that works offline after one visit (see [Install and offline](#install-and-offline)).
+
+## Use your phone as the band
+
+No wristband? Any phone on the same Wi-Fi can be the band, with no app and no account.
+
+1. Run the station so the phone can reach it: `bun run dev:phone` (or the Docker image; if the card shows no usable address, add `-e BANSHEE_PUBLIC_HOST=<this computer's LAN address>:4173`).
+2. Open the station on the computer and press **Pair a phone** in the **Phone band** card.
+3. Scan the QR code with the phone camera. The phone page opens; tap **Wear the band** once (a browser only vibrates after a tap).
+4. Play a sample in **Try a sound**, press **Play the demo**, or start listening. Each alert buzzes the phone, shows the class ghost with a big arrow to the side, and flashes that edge of the screen.
+
+How it works: the app's own server (Vite in dev, `vite preview` in the image) has a tiny relay (`scripts/relay-plugin.ts`, `src/relay/`). **Pair a phone** asks it for a room; the station gets a room code and two random 128-bit keys, one per role, and the QR code carries the room and the band's key. The station posts each alert (class, side, urgency, label and the rhythm, nothing else) and the phone reads them over Server-Sent Events. The code alone lets nobody join or post, a wrong key and an unknown room get the same answer, a room ends with its station (or 30 s after it left), and one computer can hold at most 4 rooms. The QR code is drawn by our own encoder (`src/relay/qr.ts`, no library), checked against an independent decoder in the tests.
+
+Honest limits:
+
+- **One motor.** A phone has one vibration motor, so the side is a count of short ticks before the class rhythm (one tick for left, two for right, none for centre or unknown), not a left or right motor. That is the wristband's job. Ticks may be faint on some phones.
+- **Keep the screen on.** A locked phone or a background tab may not buzz. The page asks for a wake lock, which browsers only grant on HTTPS or localhost, so on the plain-HTTP network link it usually does not.
+- **iPhone Safari cannot vibrate from a web page.** It still shows each alert, and says so.
+- **Plain HTTP on the local network**, protected only by the keys in the link: for a home or a demo network. Nothing leaves the local network and nothing is stored.
+- **Tested in Playwright, not on a real phone yet**: `e2e/phone-band.spec.ts` drives a station and a phone in two browser contexts and checks the exact `navigator.vibrate` pattern (`[40, 160, 70, 100, 70]` for a knock from the left).
+
+## Evaluation on held-out recordings
+
+Six demo clips prove the pipeline runs; they say little about accuracy. So `eval/clips/` holds 37 more real recordings (CC0 or public domain, from Wikimedia Commons and Freesound, none of them the demo clips), and `bun run classify:eval` runs each through the same YAMNet model. Full table, every clip and every licence: [docs/evaluation.md](docs/evaluation.md).
+
+<!-- eval:start -->
+**Live rule** (what listening does: an alert for every window that hears a class): 30 of 37 clips heard as the right class (81.1%), 5 missed, 2 heard as a wrong class. **Whole-clip rule** (Try a sound: the most frequent class of all frames, silence included): 19 of 37 (51.4%).
+
+| Actual \ Heard as | Knock | Doorbell | Alarm | Baby | Vehicle | Voice | Other | Recall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Knock** (7) | **5** | · | · | · | · | · | 2 | 71.4% |
+| **Doorbell** (6) | · | **4** | 1 | · | · | · | 1 | 66.7% |
+| **Alarm** (6) | · | · | **5** | · | · | · | 1 | 83.3% |
+| **Baby** (6) | · | · | · | **5** | · | 1 | · | 83.3% |
+| **Vehicle** (6) | · | · | · | · | **5** | · | 1 | 83.3% |
+| **Voice** (6) | · | · | · | · | · | **6** | · | 100% |
+<!-- eval:end -->
+
+These are web recordings trimmed to the sound, not the app's microphone in a real room, and the set is small (6 or 7 per class). The whole-clip rule that Try a sound uses counts silent frames, so it scores lower than the live rule.
 
 ## Measured numbers
 
