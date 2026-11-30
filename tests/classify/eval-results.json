@@ -1,0 +1,463 @@
+{
+  "generatedBy": "classify:eval",
+  "backend": "cpu",
+  "threshold": 0.15,
+  "clips": 37,
+  "live": {
+    "correct": 30,
+    "missed": 5,
+    "wrong": 2,
+    "matrix": {
+      "knock": {
+        "knock": 5,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 0,
+        "other": 2
+      },
+      "doorbell": {
+        "knock": 0,
+        "doorbell": 4,
+        "alarm": 1,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 0,
+        "other": 1
+      },
+      "alarm": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 5,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 0,
+        "other": 1
+      },
+      "baby": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 5,
+        "vehicle": 0,
+        "voice": 1,
+        "other": 0
+      },
+      "vehicle": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 0,
+        "vehicle": 5,
+        "voice": 0,
+        "other": 1
+      },
+      "voice": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 6,
+        "other": 0
+      }
+    }
+  },
+  "wholeClip": {
+    "correct": 19,
+    "missed": 16,
+    "wrong": 2,
+    "matrix": {
+      "knock": {
+        "knock": 2,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 0,
+        "other": 5
+      },
+      "doorbell": {
+        "knock": 0,
+        "doorbell": 3,
+        "alarm": 1,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 0,
+        "other": 2
+      },
+      "alarm": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 5,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 0,
+        "other": 1
+      },
+      "baby": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 4,
+        "vehicle": 0,
+        "voice": 1,
+        "other": 1
+      },
+      "vehicle": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 0,
+        "vehicle": 2,
+        "voice": 0,
+        "other": 4
+      },
+      "voice": {
+        "knock": 0,
+        "doorbell": 0,
+        "alarm": 0,
+        "baby": 0,
+        "vehicle": 0,
+        "voice": 3,
+        "other": 3
+      }
+    }
+  },
+  "rows": [
+    {
+      "file": "knock-01.wav",
+      "expected": "knock",
+      "got": "other",
+      "live": "knock",
+      "label": "Silence",
+      "confidence": 1,
+      "frames": 6
+    },
+    {
+      "file": "knock-02.wav",
+      "expected": "knock",
+      "got": "other",
+      "live": "other",
+      "label": "Glass",
+      "confidence": 0.2,
+      "frames": 1
+    },
+    {
+      "file": "knock-03.wav",
+      "expected": "knock",
+      "got": "other",
+      "live": "other",
+      "label": "Sound effect",
+      "confidence": 0.36,
+      "frames": 11
+    },
+    {
+      "file": "doorbell-01.wav",
+      "expected": "doorbell",
+      "got": "alarm",
+      "live": "alarm",
+      "label": "Alarm clock",
+      "confidence": 0.561,
+      "frames": 7
+    },
+    {
+      "file": "doorbell-02.wav",
+      "expected": "doorbell",
+      "got": "doorbell",
+      "live": "doorbell",
+      "label": "Doorbell",
+      "confidence": 0.735,
+      "frames": 4
+    },
+    {
+      "file": "doorbell-03.wav",
+      "expected": "doorbell",
+      "got": "other",
+      "live": "doorbell",
+      "label": "Music",
+      "confidence": 0.605,
+      "frames": 11
+    },
+    {
+      "file": "doorbell-04.wav",
+      "expected": "doorbell",
+      "got": "doorbell",
+      "live": "doorbell",
+      "label": "Doorbell",
+      "confidence": 0.594,
+      "frames": 11
+    },
+    {
+      "file": "doorbell-05.wav",
+      "expected": "doorbell",
+      "got": "doorbell",
+      "live": "doorbell",
+      "label": "Doorbell",
+      "confidence": 0.823,
+      "frames": 11
+    },
+    {
+      "file": "alarm-01.wav",
+      "expected": "alarm",
+      "got": "alarm",
+      "live": "alarm",
+      "label": "Alarm",
+      "confidence": 0.994,
+      "frames": 11
+    },
+    {
+      "file": "alarm-02.wav",
+      "expected": "alarm",
+      "got": "alarm",
+      "live": "alarm",
+      "label": "Alarm",
+      "confidence": 0.724,
+      "frames": 11
+    },
+    {
+      "file": "alarm-03.wav",
+      "expected": "alarm",
+      "got": "other",
+      "live": "other",
+      "label": "Music",
+      "confidence": 0.51,
+      "frames": 11
+    },
+    {
+      "file": "alarm-04.wav",
+      "expected": "alarm",
+      "got": "alarm",
+      "live": "alarm",
+      "label": "Alarm clock",
+      "confidence": 0.856,
+      "frames": 9
+    },
+    {
+      "file": "baby-01.wav",
+      "expected": "baby",
+      "got": "baby",
+      "live": "baby",
+      "label": "Crying, sobbing",
+      "confidence": 0.953,
+      "frames": 11
+    },
+    {
+      "file": "baby-02.wav",
+      "expected": "baby",
+      "got": "baby",
+      "live": "baby",
+      "label": "Crying, sobbing",
+      "confidence": 0.818,
+      "frames": 11
+    },
+    {
+      "file": "voice-01.wav",
+      "expected": "voice",
+      "got": "voice",
+      "live": "voice",
+      "label": "Speech",
+      "confidence": 0.785,
+      "frames": 11
+    },
+    {
+      "file": "voice-02.wav",
+      "expected": "voice",
+      "got": "other",
+      "live": "voice",
+      "label": "Cheering",
+      "confidence": 0.313,
+      "frames": 11
+    },
+    {
+      "file": "voice-03.wav",
+      "expected": "voice",
+      "got": "other",
+      "live": "voice",
+      "label": "Applause",
+      "confidence": 0.832,
+      "frames": 11
+    },
+    {
+      "file": "voice-04.wav",
+      "expected": "voice",
+      "got": "other",
+      "live": "voice",
+      "label": "Applause",
+      "confidence": 0.729,
+      "frames": 11
+    },
+    {
+      "file": "voice-05.wav",
+      "expected": "voice",
+      "got": "voice",
+      "live": "voice",
+      "label": "Speech",
+      "confidence": 0.982,
+      "frames": 11
+    },
+    {
+      "file": "voice-06.wav",
+      "expected": "voice",
+      "got": "voice",
+      "live": "voice",
+      "label": "Speech",
+      "confidence": 0.986,
+      "frames": 11
+    },
+    {
+      "file": "knock-04.wav",
+      "expected": "knock",
+      "got": "other",
+      "live": "knock",
+      "label": "Silence",
+      "confidence": 0.81,
+      "frames": 5
+    },
+    {
+      "file": "knock-05.wav",
+      "expected": "knock",
+      "got": "knock",
+      "live": "knock",
+      "label": "Knock",
+      "confidence": 0.879,
+      "frames": 2
+    },
+    {
+      "file": "knock-06.wav",
+      "expected": "knock",
+      "got": "knock",
+      "live": "knock",
+      "label": "Knock",
+      "confidence": 0.826,
+      "frames": 8
+    },
+    {
+      "file": "knock-07.wav",
+      "expected": "knock",
+      "got": "other",
+      "live": "knock",
+      "label": "Inside, small room",
+      "confidence": 0.521,
+      "frames": 11
+    },
+    {
+      "file": "doorbell-06.wav",
+      "expected": "doorbell",
+      "got": "other",
+      "live": "other",
+      "label": "Glass",
+      "confidence": 0.308,
+      "frames": 10
+    },
+    {
+      "file": "alarm-05.wav",
+      "expected": "alarm",
+      "got": "alarm",
+      "live": "alarm",
+      "label": "Smoke detector, smoke alarm",
+      "confidence": 0.991,
+      "frames": 11
+    },
+    {
+      "file": "alarm-06.wav",
+      "expected": "alarm",
+      "got": "alarm",
+      "live": "alarm",
+      "label": "Smoke detector, smoke alarm",
+      "confidence": 0.73,
+      "frames": 11
+    },
+    {
+      "file": "baby-03.wav",
+      "expected": "baby",
+      "got": "voice",
+      "live": "voice",
+      "label": "Speech",
+      "confidence": 0.382,
+      "frames": 8
+    },
+    {
+      "file": "baby-04.wav",
+      "expected": "baby",
+      "got": "baby",
+      "live": "baby",
+      "label": "Crying, sobbing",
+      "confidence": 0.586,
+      "frames": 9
+    },
+    {
+      "file": "baby-05.wav",
+      "expected": "baby",
+      "got": "other",
+      "live": "baby",
+      "label": "Domestic animals, pets",
+      "confidence": 0.553,
+      "frames": 11
+    },
+    {
+      "file": "baby-06.wav",
+      "expected": "baby",
+      "got": "baby",
+      "live": "baby",
+      "label": "Crying, sobbing",
+      "confidence": 0.899,
+      "frames": 11
+    },
+    {
+      "file": "vehicle-01.wav",
+      "expected": "vehicle",
+      "got": "vehicle",
+      "live": "vehicle",
+      "label": "Vehicle horn, car horn, honking",
+      "confidence": 0.932,
+      "frames": 11
+    },
+    {
+      "file": "vehicle-02.wav",
+      "expected": "vehicle",
+      "got": "vehicle",
+      "live": "vehicle",
+      "label": "Vehicle horn, car horn, honking",
+      "confidence": 0.963,
+      "frames": 5
+    },
+    {
+      "file": "vehicle-03.wav",
+      "expected": "vehicle",
+      "got": "other",
+      "live": "vehicle",
+      "label": "Silence",
+      "confidence": 0.845,
+      "frames": 8
+    },
+    {
+      "file": "vehicle-04.wav",
+      "expected": "vehicle",
+      "got": "other",
+      "live": "vehicle",
+      "label": "Silence",
+      "confidence": 1,
+      "frames": 3
+    },
+    {
+      "file": "vehicle-05.wav",
+      "expected": "vehicle",
+      "got": "other",
+      "live": "vehicle",
+      "label": "Music",
+      "confidence": 0.244,
+      "frames": 11
+    },
+    {
+      "file": "vehicle-06.wav",
+      "expected": "vehicle",
+      "got": "other",
+      "live": "other",
+      "label": "Music",
+      "confidence": 0.98,
+      "frames": 11
+    }
+  ]
+}
