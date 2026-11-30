@@ -24,6 +24,8 @@ export const GHOST_BOX_MAX_PX = 72;
 export const GLOW_GAP_PX = 2;
 /** Height of the label line (13 px text), px. */
 export const LABEL_HEIGHT_PX = 16;
+/** Space kept between every label line and the field edge, px. */
+export const LABEL_INSET_PX = 8;
 /** Largest glow blur plus the glow gap plus the label line: the part of a block below the urgent body. */
 export const LABEL_BLOCK_PX = URGENCY_STYLE.high.glowBlur + GLOW_GAP_PX + LABEL_HEIGHT_PX;
 /** Most ghosts (and rows) the field shows at once. */

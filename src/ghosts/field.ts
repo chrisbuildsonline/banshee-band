@@ -1,4 +1,4 @@
-import { drawField, parseDurationMs, type FieldColours } from './draw';
+import { drawField, labelFont, parseDurationMs, type FieldColours } from './draw';
 import { acceptInput } from './input';
 import { layoutGhosts } from './layout';
 import { createGhostSet, resolveTtl } from './life';
@@ -107,10 +107,19 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     });
   }
 
+  /** Label widths as drawn: the canvas's own measure in the label font. */
+  function measure(text: string): number {
+    if (!ctx) return 0;
+    ctx.font = labelFont(colours.font);
+    return ctx.measureText(text).width;
+  }
+
   function relayout(): void {
-    layouts = layoutGhosts(set.items().map((g) => g.input), size);
-    list.querySelectorAll('li[data-class]').forEach((li, i) => {
-      if (layouts[i]) li.setAttribute('data-x', dataX(layouts[i].x, size.width));
+    layouts = layoutGhosts(set.items().map((g) => g.input), size, measure);
+    list.querySelectorAll<HTMLElement>('li[data-class]').forEach((li, i) => {
+      if (!layouts[i]) return;
+      li.dataset.x = dataX(layouts[i].x, size.width);
+      li.dataset.caption = layouts[i].captionLines.join('\n');
     });
   }
 
@@ -129,6 +138,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
         li.dataset.side = t.side;
         li.dataset.urgency = t.urgency;
         li.dataset.x = dataX(layouts[i].x, size.width);
+        li.dataset.caption = layouts[i].captionLines.join('\n');
         return li;
       }),
     );

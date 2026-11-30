@@ -53,18 +53,18 @@ interface Ev {
   bearingSource?: string;
 }
 
-/** Mounts a fresh 600 px test field through the dev server's module graph, as `window.__field`. */
-async function mountTestField(page: Page, options?: { ttlMs?: number; trail?: boolean }): Promise<void> {
+/** Mounts a fresh test field (600 px wide unless `width` is given) through the dev server's module graph, as `window.__field`. */
+async function mountTestField(page: Page, options?: { ttlMs?: number; trail?: boolean }, width = 600): Promise<void> {
   await page.evaluate(
-    async ({ url, options }) => {
+    async ({ url, options, width }) => {
       const { mountGhostField } = await import(url);
       const host = document.createElement('div');
       host.id = 'test-field';
-      host.style.width = '600px';
+      host.style.width = `${width}px`;
       document.body.append(host);
       (window as unknown as { __field: unknown }).__field = mountGhostField(host, options);
     },
-    { url: MODULE, options },
+    { url: MODULE, options, width },
   );
 }
 
@@ -147,6 +147,28 @@ test.describe('ghost field', () => {
     expect(g.ghost.sideText).toBe('Side unknown');
     expect(g.ghost.labelText).toBe('Baby crying · Side unknown · Urgent');
     expect(g.ghost.x).toBe(g.width / 2);
+  });
+
+  test('a long label wraps onto more lines in a 260 px field, every line inside the edges, never an ellipsis (R19.4)', async ({ page }) => {
+    await page.goto('/styleguide.html');
+    await mountTestField(page, {}, 260);
+    const label = 'Vehicle horn, car horn, honking';
+    expect(await show(page, { class: 'vehicle', label, urgency: 'high', bearingDeg: 70 }, 0.95)).toBe(true);
+    const g = await page.evaluate(() => {
+      const f = (window as unknown as { __field: { ghosts(): { captionLines: string[]; labelText: string }[] } }).__field;
+      const c = document.querySelector<HTMLCanvasElement>('#test-field canvas')!;
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = `500 13px ${getComputedStyle(c).getPropertyValue('--bb-font-family')}`;
+      const ghost = f.ghosts()[0];
+      return { ghost, width: c.clientWidth, widths: ghost.captionLines.map((l) => ctx.measureText(l).width) };
+    });
+    expect(g.width).toBe(260);
+    expect(g.ghost.labelText).toBe(`${label} · Right · Urgent`);
+    expect(g.ghost.captionLines.length).toBeGreaterThan(1);
+    expect(g.ghost.captionLines.join(' ')).not.toContain('…');
+    expect(g.ghost.captionLines.join(' ').replace(/ · /g, ' ')).toBe(g.ghost.labelText.replace(/ · /g, ' '));
+    for (const w of g.widths) expect(w).toBeLessThanOrEqual(260 - 16);
+    await expect(items(page).first()).toHaveAttribute('data-caption', g.ghost.captionLines.join('\n'));
   });
 
   test('invalid input returns false and changes nothing; show after destroy is false', async ({ page }) => {

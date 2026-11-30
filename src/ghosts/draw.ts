@@ -1,4 +1,4 @@
-import { ARC_INSET_PX, DRIFT_PX, FADE_MS } from './constants';
+import { ARC_INSET_PX, DRIFT_PX, FADE_MS, LABEL_HEIGHT_PX, LABEL_INSET_PX } from './constants';
 import { labelTop } from './layout';
 import { dashFor, pathLength, shapeParts } from './outline';
 import { SHAPE_BOX } from './shapes';
@@ -57,17 +57,9 @@ function pathOf(state: DrawState, key: string, d: string = key): Path2D {
   return p;
 }
 
-/** Cuts `text` with an ellipsis until it is at most `max` px wide (binary search on the length). */
-export function fitLabel(ctx: CanvasRenderingContext2D, text: string, max: number): string {
-  if (ctx.measureText(text).width <= max) return text;
-  let lo = 0;
-  let hi = text.length;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (ctx.measureText(`${text.slice(0, mid).trimEnd()}…`).width <= max) lo = mid;
-    else hi = mid - 1;
-  }
-  return `${text.slice(0, lo).trimEnd()}…`;
+/** The canvas font of the ghost labels (13 px, weight 500) in the token font family. Measured and drawn with the same. */
+export function labelFont(family: string): string {
+  return `500 13px ${family}`;
 }
 
 function furniture(ctx: CanvasRenderingContext2D, { size, colours }: DrawState): void {
@@ -200,14 +192,17 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   ctx.restore();
 
   ctx.globalAlpha = labelAlpha;
-  ctx.font = `500 13px ${colours.font}`;
+  ctx.font = labelFont(colours.font);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillStyle = colours.text;
-  const text = fitLabel(ctx, l.labelText, size.width - 16);
-  const w = ctx.measureText(text).width;
-  const lx = Math.min(Math.max(l.x, 8 + w / 2), size.width - 8 - w / 2);
-  ctx.fillText(text, lx, labelTop(l));
+  // The layout wrapped the label to fit; each line is centred under the ghost and kept 8 px inside the field.
+  const top = labelTop(l);
+  l.captionLines.forEach((line, i) => {
+    const w = ctx.measureText(line).width;
+    const lx = Math.min(Math.max(l.x, LABEL_INSET_PX + w / 2), size.width - LABEL_INSET_PX - w / 2);
+    ctx.fillText(line, lx, top + i * LABEL_HEIGHT_PX);
+  });
   ctx.restore();
 }
 

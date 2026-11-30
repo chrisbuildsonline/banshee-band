@@ -48,9 +48,11 @@ export interface GhostLayout {
   urgencyWord: string;
   /** The canvas label: "<event label> · <side text> · <urgency word>". */
   labelText: string;
+  /** The label as drawn, one entry per line: `labelText` wrapped to the field width (`wrapCaption`), never shortened. */
+  captionLines: string[];
 }
 
-/** The vertical extent of a ghost body, its glow gap and its label, CSS px. */
+/** The vertical extent of a ghost body, its glow gap and its label lines, CSS px. */
 export interface Block {
   top: number;
   bottom: number;

@@ -165,6 +165,64 @@ describe('layoutGhosts: rows (R5)', () => {
   });
 });
 
+describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
+  const mono = (s: string) => s.length * 7;
+  const H360 = { width: 390, height: 360 };
+  const long = (urgency: Urgency) => at(0, { label: 'Vehicle horn, car horn, honking', urgency });
+
+  it('gives every layout its caption lines: one line without a measure', () => {
+    const [l] = layoutGhosts([long('medium')], H360);
+    expect(l.captionLines).toEqual([l.labelText]);
+    expect(layoutGhost(long('medium'), H360).captionLines).toEqual([l.labelText]);
+  });
+
+  it('wraps a caption wider than the field minus 16 px, with the measure given', () => {
+    // "Vehicle horn, car horn, honking · Centre · Medium" is 49 characters = 343 px; the line is 390 - 16 = 374 px.
+    expect(layoutGhosts([long('medium')], H360, mono)[0].captionLines).toHaveLength(1);
+    const [l] = layoutGhosts([long('medium')], { width: 280, height: 360 }, mono);
+    expect(l.captionLines).toEqual(['Vehicle horn, car horn, honking', 'Centre · Medium']);
+    for (const line of l.captionLines) expect(mono(line)).toBeLessThanOrEqual(280 - 16);
+  });
+
+  it('makes room for the extra lines: the block grows by a line, the base box shrinks, the base stays in 32 to 72', () => {
+    const one = layoutGhosts([long('high')], { width: 600, height: 360 }, mono)[0];
+    const two = layoutGhosts([long('high')], { width: 280, height: 360 }, mono)[0];
+    expect(two.captionLines).toHaveLength(2);
+    expect(ghostBlock(two).bottom - labelTopOf(two)).toBe(32);
+    expect(ghostBlock(one).bottom - labelTopOf(one)).toBe(16);
+    expect(ghostBasePx(360, 1, 2)).toBe(72);
+    expect(ghostBasePx(360, 3, 2)).toBe(Math.floor((104 - 30 - 16) / 1.5));
+    expect(ghostBasePx(360, 4, 3)).toBe(32);
+    expect(ghostBasePx(1000, 1, 3)).toBe(72);
+  });
+
+  it('keeps wrapped blocks apart and between the margins while the slot holds them', () => {
+    const urgencies: Urgency[] = ['low', 'medium', 'high'];
+    for (const width of [220, 300, 390]) {
+      for (const height of [360, 448, 600]) {
+        for (let n = 1; n <= 4; n++) {
+          for (const u of urgencies) {
+            const inputs = Array.from({ length: n }, (_, i) => at(-60 + i * 40, { label: i % 2 ? 'Knock' : 'Vehicle horn, car horn, honking', urgency: u }));
+            const ls = layoutGhosts(inputs, { width, height }, mono);
+            const lines = Math.max(...ls.map((l) => l.captionLines.length));
+            const slot = (height - 48) / n;
+            if (32 * 1.5 + 30 + (lines - 1) * 16 > slot) continue; // smaller than the smallest ghost can go
+            const blocks = ls.map(ghostBlock);
+            blocks.forEach((b, i) => {
+              expect(b.top).toBeGreaterThanOrEqual(8 - 1e-9);
+              expect(b.bottom).toBeLessThanOrEqual(height - 40 + 1e-9);
+              if (i > 0) expect(b.top).toBeGreaterThanOrEqual(blocks[i - 1].bottom - 1e-9);
+            });
+          }
+        }
+      }
+    }
+  });
+});
+
+/** The top of a layout's first label line. */
+const labelTopOf = (l: ReturnType<typeof layoutGhost>) => l.y + l.boxPx / 2 + l.glowBlur + 2;
+
 describe('ghostBasePx (R5.2)', () => {
   it('follows the formula and its clamps', () => {
     expect(ghostBasePx(360, 4)).toBe(32);
