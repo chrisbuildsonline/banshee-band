@@ -68,7 +68,7 @@ Choices and where they come from:
 
 ## Typography
 
-System font stack only: `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. No web fonts, local or remote, so the app works offline and has no licence note. Numbers use `font-variant-numeric: tabular-nums` so times and levels do not jitter.
+Two bundled faces, both under the SIL Open Font License and served from the app's own origin (`public/fonts/`, Latin subsets, variable weight, about 90 KB together, precached by the service worker so they work offline; no font service is ever called). **Bricolage Grotesque** (`--bb-font-display`) sets the display title, screen titles and card headings: a grotesque with a little character, set tight (-0.03em on the display title). **Inter** (`--bb-font-family`) sets everything else. The system stack stays behind both as the fallback. Numbers use `font-variant-numeric: tabular-nums` so times and levels do not jitter.
 
 | Step | Size | Line height | Weight | Use |
 |---|---|---|---|---|
@@ -195,15 +195,32 @@ Fill, outline and every glow level keep at least 3:1 against the surface they si
 | `--bb-motion-slow` | 400ms | New alert entering the list, card reveal |
 | `--bb-motion-ghost-drift` | 6s | Ghost float loop, listening dot breathing (0.17 cycles per second) |
 
+| `--bb-motion-ripple` | 1600ms | One ripple ring around a ghost as it lands (`RIPPLE_MS`) |
+| `--bb-motion-pulse` | 2400ms | The slow pulse ring of an urgent ghost while it is the latest (`RIPPLE_PULSE_MS`) |
+| `--bb-motion-shimmer` | 3200ms | One loop of the light on the Play the demo button's border |
+| `--bb-motion-beam` | 6000ms | One loop of the border beam on the Listen card while listening, and on the Phone band card while a phone is connected |
+| `--bb-motion-fog` | 60s | One loop of the fog drifting in the ghost field (`FOG_LOOP_S`) |
+
 Components apply motion with `transition-duration: var(--bb-motion-fast)` and friends, so a zero token means no motion. Every `@keyframes` animation is declared inside `@media (prefers-reduced-motion: no-preference)`.
 
-Under `prefers-reduced-motion: reduce` all three tokens resolve to `0s`, and:
+**Atmosphere (ghost-first).** Four effects, ported from Magic UI's components into plain CSS and canvas code, each serving the meaning and never carrying it alone:
+
+- **Ripple** (Magic UI Ripple): rings spread from a ghost as it lands, 1 ring for low and medium, 3 for urgent, plus one slow pulse ring every 2.4 s while an urgent ghost is the latest. Drawn on the canvas (`src/ghosts/ripple.ts`).
+- **Fog and motes** (Magic UI Particles): three soft radial blobs of `--bb-ghost-glow-1` at alpha 0.12 or less drift on a 60 s loop, and 12 small motes drift upward and brighten with each sound's loudness for 1.2 s (`src/ghosts/atmosphere.ts`). The canvas clips them out of every label and of the empty-field overlay, and each ghost label sits on a small chip of the card surface, so nothing moves behind text.
+- **Shimmer button** (Magic UI ShimmerButton): the Play the demo button is the near-black primary pill with a light running around its 2 px border (the border box of its own background, no layer over the label).
+- **Border beam** (Magic UI BorderBeam): the same ring, slower, on the Listen card while listening and on the Phone band card while a phone is connected.
+
+The atmosphere loop draws at most 30 frames a second and sleeps when the field is off screen or the tab is hidden.
+
+Under `prefers-reduced-motion: reduce` every motion token resolves to `0s`, and:
 
 | Stops | Replaced by |
 |---|---|
 | Ghost drift and float | Ghost drawn at its bearing position, still |
 | Glow pulse and flicker | Steady glow at the urgency level; size and outline weight unchanged |
-| Fog movement | Static fog, or none |
+| Fog movement | One still fog blob; motes still at their start, no brightening |
+| Ripple rings and the urgent pulse | None: a ghost appears at once with its glow and size |
+| Shimmer and border beam | A still 2 px accent border |
 | Listening dot breathing | Static filled circle plus the word "Listening" |
 | New alert slide-in | Row appears in place; the live region text is unchanged |
 
@@ -309,7 +326,13 @@ Common rules for every screen:
 
 ### Listening station
 
-The home screen (`index.html`). It runs the whole chain live from the microphone or on recorded sample clips. The band simulator always shows each pattern; a wristband connected in Settings (Web Bluetooth, Chrome or Edge) buzzes it too. **The ghost field comes first**: on desktop it is the top left card, right under the title, with its whole canvas above the fold at 1440 x 900; on the phone it fills the first view, and the bottom dock folds out of its way after the first sound. **Primary action: Start listening**, the one near-black pill of the screen, in the Listen card first in the main content (first in the DOM and the tab order; on desktop placed at the top of the right column, beside the ghost field). While listening it is replaced by a **Stop** secondary pill, and the Listen card's own status pill says Starting, Listening, Stopped, Mic blocked or Problem (see Status pills). The microphone is asked for only after the press, and the card says in one muted sentence that the sound is processed on the device and never recorded or sent. The Try a sound card (sound chips and a side control) stays as the second way in.
+The home screen (`index.html`). It runs the whole chain live from the microphone or on recorded sample clips.
+
+**First view (ghost-first).** The hero is one line: the eyebrow "Sounds you cannot hear, felt and seen" over the display title "Listening station". No intro covers the page: a first visit shows one line under the title ("New here? Play the demo, or press Start listening to use your microphone.", a How it works secondary pill that opens the intro, and a Dismiss close button). The ghost field takes 8 of 12 columns, as high as the first screen allows (between `--bb-field-min` and `--bb-field-max`, ending a space-4 above the fold), and is not sticky: it scrolls away with the page and no card has a z-index. While it is empty it shows a faint ghost, "All quiet", the **Play the demo** shimmer button and one muted line saying what it plays. Under the first screen the Latest alert, the Phone band card and the band simulator sit side by side in three equal columns, then the pipeline card across the page. On a phone the dock starts folded, the header is one row of the brand and four 44 px icon buttons (their words kept for screen readers) over the status pill, and the ghost field card fills the space down to the dock; the urgency key and the side-unknown note leave the phone's first screen.
+
+**Phone band card.** Heading "Phone band", one muted line on what it does, the status line (a polite `role="status"`), then **Pair a phone** (secondary pill). Paired, it shows the QR code on a light plate (`--bb-qr-bg`, `--bb-qr-fg`, the same in Day and Night so a camera reads it) beside the phone URL as selectable text, "Other addresses" as a disclosure, the latest phone's own line (Ready to vibrate, Waiting for the tap on the phone, Screen only), and a **New room** pill. While a phone is connected the card wears the border beam.
+
+**Phone band page** (`phone.html`). One job: show the latest alert big. Brand and theme control on top, "Phone band" with a connection status pill (Connecting…, Station connected, Station not found, Reconnecting…, each with its own glyph), then a card with the class ghost (160 px, urgency glow) and a big accent arrow in the left or right slot (up for centre; a dashed ring with a question mark when the side is unknown), the class word in the display face and "Left · Medium urgency" under it. Below: Wear the band (the one primary pill, full width, until the first tap), the one-motor line, and the aid sentence. Each alert flashes a 16 px accent bar on the screen edge of its side for 800 ms (both edges for centre, none for unknown); under reduced motion it shows without a fade. The band simulator always shows each pattern; a wristband connected in Settings (Web Bluetooth, Chrome or Edge) buzzes it too. **The ghost field comes first**: on desktop it is the top left card, right under the title, with its whole canvas above the fold at 1440 x 900; on the phone it fills the first view, and the bottom dock folds out of its way after the first sound. **Primary action: Start listening**, the one near-black pill of the screen, in the Listen card first in the main content (first in the DOM and the tab order; on desktop placed at the top of the right column, beside the ghost field). While listening it is replaced by a **Stop** secondary pill, and the Listen card's own status pill says Starting, Listening, Stopped, Mic blocked or Problem (see Status pills). The microphone is asked for only after the press, and the card says in one muted sentence that the sound is processed on the device and never recorded or sent. The Try a sound card (sound chips and a side control) stays as the second way in.
 
 Desktop (1440px), a 12-column grid with 24px gaps:
 
@@ -317,9 +340,9 @@ Desktop (1440px), a 12-column grid with 24px gaps:
 +--------------------------------------------------------------------------------+
 | Banshee Band   [Band simulator] [⚙ Settings] [▲ Phone vibration fallback] Day|Night |
 |                                                                                |
-| Listen live or try sample clips                                                |
-| Listening station                         Start listening, or choose a sample  |
-|                                           clip, and see each sound become ...  |
+| Sounds you cannot hear, felt and seen                                          |
+| Listening station                                                              |
+| (first visit) New here? Play the demo, or press Start ...  [How it works] [x]  |
 | +------------------------------------------+ +-------------------------------+ |
 | | Ghost field                              | | Listen       [Start listening]| |
 | |   L   ( ghost )  sonar rings        R    | +-------------------------------+ |
