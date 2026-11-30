@@ -17,3 +17,8 @@ e2e/screenshots/*.png
 PLAN.md
 CLAUDE.md
 design/refs
+
+# Local build output
+thumbnail/shots
+firmware/build
+firmware/banshee-band/build
