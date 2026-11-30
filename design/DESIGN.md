@@ -173,7 +173,7 @@ Mapping is fixed: **shape = sound class, position = bearing, glow = urgency.** N
 
 Every ghost has two small oval eyes cut as holes, so the card surface shows through them; the eyes are the same on every ghost, so every difference is still in the outline. Each pair of silhouettes differs in at least 8% of the box without the eyes (a test rasterises them). The outline is stroked around the body and the Voice mouth, never around the eyes, so a heavy urgent outline does not close an eye.
 
-**Field.** The ghost field is a transparent canvas on the card surface with a "Now:" list under it that names each ghost by class, side and urgency (the text equivalent). Faint "L" and "R" labels sit at the left and right edges, and a small listener mark (a dot with a bearing arc above it) sits at the bottom centre. The bearing convention: negative is left, 0 is the middle, and the bearing maps linearly to the field width up to 90 degrees; a bearing beyond 90 degrees (behind the listener) clamps to the nearer edge. Ghosts stack in rows, newest on top, at most four at once; the oldest leaves first. Every ghost has its label drawn under it, always: the event label, the side and the urgency word ("Knock · Left · Urgent"). On the listening station the field keeps a **trail**: the latest ghost stays until a newer sound arrives, and older ghosts stay for 30 seconds after they appeared. Ages are shown by dimming, not by disappearing: the newest is drawn at full strength, the next ones at 80%, 65% and 55%, and a latest ghost older than 30 seconds drops to 55% too. Only the body, glow and outline dim; the label under each ghost stays at full strength, and even at 55% the outline keeps at least 3:1 against the card in both themes. The list under the field is headed "Recent:" on the station. The styleguide showcase keeps its four ghosts at full strength with the "Now:" heading. Under reduced motion the dimming still applies (it is a still state, not motion).
+**Field.** The ghost field is a transparent canvas on the card surface with a "Now:" list under it that names each ghost by class, side and urgency (the text equivalent). Faint "L" and "R" labels sit at the left and right edges, and a small listener mark (a dot with a bearing arc above it) sits at the bottom centre. The bearing convention: negative is left, 0 is the middle, and the bearing maps linearly to the field width up to 90 degrees; a bearing beyond 90 degrees (behind the listener) clamps to the nearer edge. Ghosts stack in rows, newest on top, at most four at once; the oldest leaves first. Every ghost has its label drawn under it, always: the event label, the side and the urgency word ("Knock · Left · Urgent"). A label wider than the field less 8px a side wraps onto more lines instead of being cut: it breaks at the " · " separators first ("Smoke detector, smoke alarm" over "Side unknown · Urgent"), then between words, and inside a word only if one word is wider than a line. It never ends in an ellipsis. Each line is centred under its ghost and kept 8px inside the field edge, and the rows make room for the extra lines by drawing every ghost a little smaller (the base size stays within 32 to 72px). On the listening station the field keeps a **trail**: the latest ghost stays until a newer sound arrives, and older ghosts stay for 30 seconds after they appeared. Ages are shown by dimming, not by disappearing: the newest is drawn at full strength, the next ones at 80%, 65% and 55%, and a latest ghost older than 30 seconds drops to 55% too. Only the body, glow and outline dim; the label under each ghost stays at full strength, and even at 55% the outline keeps at least 3:1 against the card in both themes. The list under the field is headed "Recent:" on the station. The styleguide showcase keeps its four ghosts at full strength with the "Now:" heading. Under reduced motion the dimming still applies (it is a still state, not motion).
 
 **Uncertain.** When the side is not known (a bearing that is not from the stereo estimate, or not confident enough), the ghost sits in the middle with a dashed outline (a few long dashes, about 3 to 8 around the outline and fewer as the outline gets heavier, a whole number of them so no stub is left where the outline starts; the Voice mouth stays solid), a thin double-headed arc in `--bb-color-border` runs behind it from the L side to the R side, and its label says "Side unknown". Three cues, none of them colour, the same dashed language as the unknown state of the band simulator. Under the urgency key on the station one caption line says why it happens: "Side unknown means both microphones heard the sound alike: steady tones such as an alarm, or a device that records the same sound on both channels."
 
@@ -307,7 +307,7 @@ Common rules for every screen:
 
 ### Listening station
 
-The home screen (`index.html`). It runs the whole chain live from the microphone or on recorded sample clips. The band simulator always shows each pattern; a wristband connected in Settings (Web Bluetooth, Chrome or Edge) buzzes it too. **Primary action: Start listening**, the one near-black pill of the screen, in the Listen card first in the main content. While listening it is replaced by a **Stop** secondary pill, and the Listen card's own status pill says Starting, Listening, Stopped, Mic blocked or Problem (see Status pills). The microphone is asked for only after the press, and the card says in one muted sentence that the sound is processed on the device and never recorded or sent. The Try a sound card (sound chips and a side control) stays as the second way in.
+The home screen (`index.html`). It runs the whole chain live from the microphone or on recorded sample clips. The band simulator always shows each pattern; a wristband connected in Settings (Web Bluetooth, Chrome or Edge) buzzes it too. **The ghost field comes first**: on desktop it is the top left card, right under the title, with its whole canvas above the fold at 1440 x 900; on the phone it fills the first view, and the bottom dock folds out of its way after the first sound. **Primary action: Start listening**, the one near-black pill of the screen, in the Listen card first in the main content (first in the DOM and the tab order; on desktop placed at the top of the right column, beside the ghost field). While listening it is replaced by a **Stop** secondary pill, and the Listen card's own status pill says Starting, Listening, Stopped, Mic blocked or Problem (see Status pills). The microphone is asked for only after the press, and the card says in one muted sentence that the sound is processed on the device and never recorded or sent. The Try a sound card (sound chips and a side control) stays as the second way in.
 
 Desktop (1440px), a 12-column grid with 24px gaps:
 
@@ -315,21 +315,23 @@ Desktop (1440px), a 12-column grid with 24px gaps:
 +--------------------------------------------------------------------------------+
 | Banshee Band   [Band simulator] [⚙ Settings] [▲ Phone vibration fallback] Day|Night |
 |                                                                                |
-| Try it with sample clips                                                       |
-| Listening station                         Choose a sound and see it become a   |
-|                                           ghost, a buzz and a line of text...  |
-| +----------------------------------------------------------------------------+ |
-| | Try a sound                                     [ Left | Centre | Right ]   | |
-| | The side is simulated: ...                                                  | |
-| | [Doorbell] [Knock] [Alarm] [Baby] [Vehicle] [Voice]                         | |
-| +----------------------------------------------------------------------------+ |
+| Listen live or try sample clips                                                |
+| Listening station                         Start listening, or choose a sample  |
+|                                           clip, and see each sound become ...  |
 | +------------------------------------------+ +-------------------------------+ |
-| | Ghost field                              | | Latest alert                  | |
-| |   L   ( ghost )  sonar rings        R    | | Knock                         | |
-| |              listener mark               | | Left side, medium             | |
-| | Now: Knock, left, medium                 | | Recent sounds                 | |
-| | [ Low ] [ Medium ] [ Urgent ]  (key)     | |  [g] Knock   [Medium]  13:36  | |
+| | Ghost field                              | | Listen       [Start listening]| |
+| |   L   ( ghost )  sonar rings        R    | +-------------------------------+ |
+| |      Crying, sobbing · Right · Urgent    | +-------------------------------+ |
+| |   ( ghost )                              | | Try a sound                   | |
+| |   Knock · Left · Medium                  | | The side is simulated: ...    | |
+| |              listener mark               | | [ Left | Centre | Right ]     | |
+| | Recent: Baby, right, urgent  Knock, ...  | | [Doorbell] [Knock] [Alarm]    | |
+| | [ Low ] [ Medium ] [ Urgent ]  (key)     | | [Baby] [Vehicle] [Voice]      | |
+| | Side unknown means ...                   | +-------------------------------+ |
 | +------------------------------------------+ +-------------------------------+ |
+|  ------------------------------------------- the fold at 1440 x 900 --------- |
+|                                              | Latest alert, Recent sounds   | |
+|                                              +-------------------------------+ |
 |                                              | Left motor 75 % | Right 22 %  | |
 |                                              | Pattern: Knock, left stronger | |
 |                                              +-------------------------------+ |
@@ -345,9 +347,9 @@ Desktop (1440px), a 12-column grid with 24px gaps:
 Regions in DOM order (the tab order follows it):
 1. Header: brand link, "Band simulator" secondary pill link, the "Settings" secondary pill with a gear glyph (opens the Settings sheet, see Settings), the status pill (Band connected when Buzz on is Wristband and the band is connected; Phone vibration fallback when the phone can vibrate and Buzz on is Phone vibration; otherwise Band not connected; Problem when the sound model fails), the Day/Night control.
 2. Title block: the eyebrow, `display` "Listening station" and the lede beside it on the right (under it near 720px). The lede says to start listening or choose a sample clip, that the microphone is used only after the press and the sound stays on the device, and that without a wristband the band is shown on screen.
-3. Listen card, all 12 columns: `heading` "Listen" and the muted sentence on the left; the Start listening primary pill (or Stop) and the Listen status pill on the right; a polite message line under them (the model loading, or the plain reason the microphone could not start). Then the Try a sound card, all 12 columns: heading, the muted simulated-side sentence, the Left/Centre/Right segmented control (default Centre), one secondary pill chip per clip with a 24px low ghost glyph, and a polite message line.
-4. Ghost field card, 7 columns, at least 480px: the canvas (448px on desktop) on thin `accent-tint` sonar rings around the listener mark, "All quiet" over an empty field, the "Now:" list as its DOM text equivalent, and an urgency key (the same ghost at Low, Medium and Urgent). It keeps its own height and sticks inside its grid row while the right column, which grows with every row, scrolls past.
-5. Right column, 5 columns: the Latest alert and Recent sounds card (the `aria-live` region, class in `display`, side and urgency below; up to 10 rows), then the band simulator (two motor cards and the pattern card). On the station the simulator's pattern line is plain text, not a live region, so each event is announced once, by the Latest alert.
+3. Listen card, top of the right column (columns 8 to 12, grid row 2): `heading` "Listen" and the muted sentence on the left; the Start listening primary pill (or Stop) and the Listen status pill on the right; a polite message line under them (the model loading, or the plain reason the microphone could not start). Then the Try a sound card under it in the same column: heading, the muted simulated-side sentence, the Left/Centre/Right segmented control (default Centre) across the card, one secondary pill chip per clip with a 24px low ghost glyph (three to a row, at least 128px each, fewer to a row where the column is narrower), and a polite message line. Between the two cards in the DOM sits the phone dock's "Try a sound" pill, which never shows from 720px up.
+4. Ghost field card, columns 1 to 7 over grid rows 2 and 3, so it starts right under the title block, at least 480px: the canvas (448px on desktop) on thin `accent-tint` sonar rings around the listener mark, "All quiet" over an empty field, the "Recent:" list as its DOM text equivalent, and an urgency key (the same ghost at Low, Medium and Urgent). At 1440 x 900 the top of the card and the whole canvas are in the first view. It keeps its own height and sticks inside its grid rows while the right column, which grows with every row, scrolls past.
+5. Right column under Listen and Try a sound (columns 8 to 12, grid row 3): the Latest alert and Recent sounds card (the `aria-live` region, class in `display`, side and urgency below; up to 10 rows), then the band simulator (two motor cards and the pattern card). On the station the simulator's pattern line is plain text, not a live region, so each event is announced once, by the Latest alert.
 6. Pipeline card, all 12 columns: the heading and a one-line note on the left and, on desktop, the latency figure on the right (under the heading on the phone), then five `surface-raised` stage tiles in a row (stacked on the phone), Waveform (bars), Label, Bearing (a dial), Pattern and Band, each with an accent step number, its value as text and its time ("— ms" before the first run). The four-card Pipeline view below is the later live screen.
 
    **Latency figure** (`pipeline-view.ts`): the measured time from a sound's onset to the moment its pattern is handed to the outputs. It sits on the card surface, no tile and no border: a muted `caption` label "Onset to output", the number in `display` with `tabular-nums` and its unit "ms" in muted `caption` beside it, and one muted `caption` note under it (wrapping at 384px, right aligned on desktop). The figure's text reads as one sentence, "Onset to output: 41 ms" (the colon is visually hidden), and its number follows the stage-time rules ("— ms" when there is none). It is not a live region and not focusable; the Latest alert stays the one announcement. The note says what the number means:
@@ -379,14 +381,22 @@ Phone (390px):
 | Pipeline (latency, tiles)    |
 | Footer                       |
 |+----------------------------+|
-|| Try a sound  The side ...  ||  <- bar fixed to the bottom
+|| [Start listening] Process..||  <- dock fixed to the bottom, open
+|| Try a sound  The side ...  ||     before the first sound
 || [ Left | Centre | Right ]  ||
 || [Doorbell] [Knock] [Ala..  ||  <- one row, scrolls sideways
 |+----------------------------+|
 +------------------------------+
+
+After a sound, the dock folds to one row:
+|+----------------------------+|
+|| [Start listening] [^ Try a sound] ||
+|+----------------------------+|
 ```
 
 One column in the visual order ghost field, Latest alert and Recent sounds, simulator, pipeline, footer. On the phone the title block is visually hidden (it stays in the page for screen readers, and the brand in the header names the app), so the **whole ghost field canvas sits above the bottom bar at 390 x 844** with no scrolling: every ghost of the trail and its label is in the first view. The Listen and Try a sound cards stay second in the DOM (after the title block, so keyboard users reach the action first) but are placed together as one compact bar fixed to the bottom (about 230px). Its first row is the Start listening primary pill, in thumb reach, with the caption "Processed on this device. Never recorded or sent." beside it (the status pill takes the caption's place once there is a status). Then the Try a sound part: the heading and the simulated-side sentence as one caption paragraph, the side control, then one sideways-scrolling row of chips nearest the thumb. Its chips and side control lie in the lower 45% of an 844px viewport. The page keeps the bar's measured height (`--bb-station-bar`) free below the footer, so nothing hides behind it, and the ghost field with a run's ghost and its label is in the first view. The eyebrow is left out on the phone. No horizontal scrolling at 390px.
+
+**The dock** (`src/station/dock.ts`, `data-dock` on `.bb-station-controls`). The bar is open until a sound appears on the field. Then it folds to one row, about 60px: Start listening (or Stop and the Listen status pill) on the left, and a secondary **Try a sound** pill with a small up chevron on the right. The privacy caption and the Try a sound card are hidden while it is folded, so the whole canvas, every ghost of the trail and the "Recent:" list stay in the first view at 390 x 844. The pill is a real disclosure button (`aria-expanded`, `aria-controls` on the Try a sound card) and shows only while the dock is folded; pressing it opens the dock and moves the focus to the chosen side. A Try a sound run that shows a ghost folds it again; a live sound folds it only if the user has not opened it by hand since the last fold, so a stream of live sounds never shuts it under a thumb. If the focus was on a chip as the dock folds, it moves to the pill. A muted run shows no ghost and does not fold it. Folding and opening are instant, with no transition, whatever the motion setting. From 720px up the dock is not used: the pill never shows and the Try a sound card is always there.
 
 ### Pipeline view
 
