@@ -6,8 +6,8 @@ import type { HapticCommand } from '../haptics';
  * An output never changes the command it receives.
  */
 export interface HapticOutput {
-  /** Which output this is, for naming it in text. */
-  kind: 'simulator' | 'phone' | 'band';
+  /** Which output this is, for naming it in text. `phone-band` is a phone on the network (src/relay). */
+  kind: 'simulator' | 'phone' | 'band' | 'phone-band';
   /** Whether this output can play on this device right now. */
   available(): boolean;
   /** Plays the command, replacing whatever this output was playing. */

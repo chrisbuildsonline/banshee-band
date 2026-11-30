@@ -15,14 +15,16 @@ describe('hub model property (phone-band R14.3)', () => {
   it('limits, delivery, presence and empty rooms hold after every step', () => {
     fc.assert(
       fc.property(fc.array(step, { maxLength: 60 }), (steps) => {
-        const hub = createHub({ maxListeners: 4, maxRooms: 2 });
+        const hub = createHub({ maxListeners: 4, maxRooms: 3, maxPerOwner: 3 });
+        const token = (room: string, role: RelayRole) => `${role === 'station' ? 's' : 'b'}${room}`.padEnd(22, 'x');
+        for (const room of ROOMS) hub.create(room, { station: token(room, 'station'), band: token(room, 'band') }, 'test');
         type L = { id: number; room: string; role: RelayRole; leave: () => void; got: HubEvent[]; throws: boolean; alive: boolean };
         const model: L[] = [];
         let id = 0;
         for (const s of steps) {
           if (s.op === 'join') {
             const l: L = { id: id++, room: s.room, role: s.role, leave: () => {}, got: [], throws: s.throws, alive: true };
-            const r = hub.join(s.room, s.role, (e) => {
+            const r = hub.join(s.room, s.role, token(s.room, s.role), (e) => {
               if (l.throws && e.type === 'message') throw new Error('gone');
               l.got.push(e);
             });
@@ -40,7 +42,7 @@ describe('hub model property (phone-band R14.3)', () => {
           } else {
             const targets = model.filter((l) => l.alive && l.room === s.room && l.role !== s.from);
             const before = new Map(model.map((l) => [l.id, l.got.length]));
-            const r = hub.publish(s.room, s.from, { v: 1, kind: 'stop' });
+            const r = hub.publish(s.room, s.from, token(s.room, s.from), { v: 1, kind: 'stop' });
             expect(r.delivered).toBe(targets.filter((t) => !t.throws).length);
             for (const l of model) {
               const gotMessage = l.got.slice(before.get(l.id)).some((e) => e.type === 'message');
@@ -49,9 +51,9 @@ describe('hub model property (phone-band R14.3)', () => {
             for (const t of targets) if (t.throws) t.alive = false;
           }
           const live = model.filter((l) => l.alive);
-          const rooms = new Set(live.map((l) => l.room));
-          expect(hub.size()).toEqual({ rooms: rooms.size, listeners: live.length });
-          expect(rooms.size).toBeLessThanOrEqual(2);
+          // A room is dropped when its last listener leaves (and is never created again here).
+          expect(hub.size().listeners).toBe(live.length);
+          expect(hub.size().rooms).toBeLessThanOrEqual(3);
           for (const room of ROOMS) {
             const inRoom = live.filter((l) => l.room === room);
             expect(inRoom.length).toBeLessThanOrEqual(4);

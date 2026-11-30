@@ -13,6 +13,10 @@ export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_LISTENERS_PER_ROOM = 8;
 /** Most rooms one relay holds. */
 export const MAX_ROOMS = 32;
+/** Most rooms one client address may hold at once. */
+export const MAX_ROOMS_PER_CLIENT = 4;
+/** A room with phones but no station is dropped this long after its station left, ms. */
+export const ROOM_IDLE_MS = 30_000;
 /** Longest alert label, characters. */
 export const MAX_LABEL = 40;
 /** Most steps in an alert's rhythm, the longest step and the longest whole rhythm, ms. */
@@ -58,6 +62,14 @@ export function roomIdFromBytes(bytes: ArrayLike<number>): string {
   let id = '';
   for (let i = 0; i < ROOM_LENGTH; i++) id += ROOM_ALPHABET[bytes[i] & 31];
   return id;
+}
+
+/**
+ * A room's capability token: 128 random bits in base64url (22 characters). The relay makes one per role when a
+ * station creates a room; the short room code alone lets nobody join or post.
+ */
+export function isToken(x: unknown): x is string {
+  return typeof x === 'string' && /^[A-Za-z0-9_-]{22}$/.test(x);
 }
 
 /** Which role may send which kind: a station sends alert, stop and bye; a band sends hello and bye. */

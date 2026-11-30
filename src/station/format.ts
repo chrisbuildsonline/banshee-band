@@ -4,9 +4,9 @@ import type { DropReason, Side } from '../haptics';
 import type { HapticOutput } from '../band';
 import type { RunFailure } from './types';
 
-const OUTPUT_NAMES: Readonly<Record<HapticOutput['kind'], string>> = Object.freeze({ simulator: 'Band simulator', phone: 'Phone vibration', band: 'Wristband' });
+const OUTPUT_NAMES: Readonly<Record<HapticOutput['kind'], string>> = Object.freeze({ simulator: 'Band simulator', phone: 'Phone vibration', band: 'Wristband', 'phone-band': 'Phone band' });
 
-/** The name of an output in the pipeline's Band tile: "Band simulator", "Phone vibration" or "Wristband". */
+/** The name of an output in the pipeline's Band tile: "Band simulator", "Phone vibration", "Wristband" or "Phone band". */
 export function outputName(kind: HapticOutput['kind']): string {
   return OUTPUT_NAMES[kind];
 }

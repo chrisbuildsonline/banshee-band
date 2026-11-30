@@ -3,6 +3,7 @@ import {
   allowedFrom,
   encodeMessage,
   isRoomId,
+  isToken,
   MAX_LISTENERS_PER_ROOM,
   MAX_MESSAGE_BYTES,
   MAX_ROOMS,
@@ -29,6 +30,11 @@ describe('rooms (phone-band R2.1-R2.3)', () => {
     expect(normaliseRoom('  k7qx2m ')).toBe('K7QX2M');
     expect(normaliseRoom('nope')).toBeNull();
     expect(normaliseRoom(42)).toBeNull();
+  });
+
+  it('a capability token is 22 base64url characters (128 bits)', () => {
+    expect(isToken('AbCd_-0123456789xyzQRS')).toBe(true);
+    for (const bad of ['', 'K7QX2M', 'a'.repeat(21), 'a'.repeat(23), 'a+b/'.padEnd(22, 'x'), null]) expect(isToken(bad), String(bad)).toBe(false);
   });
 
   it('makes a room from 6 bytes, and refuses another length', () => {

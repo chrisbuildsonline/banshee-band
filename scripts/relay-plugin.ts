@@ -1,13 +1,14 @@
 // The phone band relay's Node side (phone-band R4): an HTTP handler for the /relay/ paths and a Vite plugin that
 // adds it to `vite` (dev) and `vite preview` (the production server the Docker image runs). The only Node code of
 // the relay; nothing in src/ imports it. It binds nothing itself, stores nothing and logs nothing.
+import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import type { Plugin } from 'vite';
 import { isLoopback, rankAddresses } from '../src/relay/addresses';
 import { createHub, type Hub, type HubEvent } from '../src/relay/hub';
-import { allowedFrom, encodeMessage, isRoomId, MAX_MESSAGE_BYTES, RELAY_ROLES, validateMessage, type RelayRole } from '../src/relay/protocol';
+import { allowedFrom, encodeMessage, isRoomId, isToken, MAX_MESSAGE_BYTES, RELAY_ROLES, roomIdFromBytes, validateMessage, type RelayRole } from '../src/relay/protocol';
 
 /** What the handler needs: the hub, the network facts of /relay/info and the keep-alive period. */
 export interface RelayHandlerOptions {
@@ -15,6 +16,9 @@ export interface RelayHandlerOptions {
   info(): { addresses: string[]; port: number; listensBeyondLocalhost: boolean; publicHost: string | null };
   /** Keep-alive comment period on an open stream, ms (default 15000). */
   heartbeatMs?: number;
+  /** Token and room-code randomness; tests may pass fixed ones. */
+  newToken?(): string;
+  randomBytes?(n: number): Uint8Array;
 }
 
 /** A client that does not read: its stream is dropped once this much is waiting, bytes. */
@@ -28,12 +32,22 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
 
 const fail = (res: ServerResponse, status: number, error: string, headers?: Record<string, string>) => json(res, status, { ok: false, error }, headers);
 
+/** 128 random bits as base64url: a room's capability token for one role. */
+export function newToken(): string {
+  return randomBytes(16).toString('base64url');
+}
+
+/** The client address a room is counted against (the per-client room cap). */
+function clientOf(req: IncomingMessage): string {
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
 function roleOf(url: URL): RelayRole | null {
   const role = url.searchParams.get('role');
   return RELAY_ROLES.includes(role as RelayRole) ? (role as RelayRole) : null;
 }
 
-function openStream(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOptions, room: string, role: RelayRole): void {
+function openStream(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOptions, room: string, role: RelayRole, token: string): void {
   const pending: string[] = [];
   let open = false;
   let leave: (() => void) | null = null;
@@ -57,14 +71,16 @@ function openStream(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOp
   };
   const deliver = (e: HubEvent) =>
     write(e.type === 'presence' ? `event: presence\ndata: ${JSON.stringify({ station: e.station, band: e.band })}\n\n` : `event: message\ndata: ${encodeMessage(e.message)}\n\n`);
-  const joined = o.hub.join(room, role, deliver);
+  const joined = o.hub.join(room, role, token, deliver);
   if (!joined.ok) {
+    // An unknown room and a wrong token get the same answer, so a guessed code learns nothing.
+    const error = joined.error === 'room-full' ? 'room-full' : 'not-found';
     if ((req.headers.accept ?? '').includes('text/event-stream')) {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform' });
-      res.end(`event: refused\ndata: ${JSON.stringify({ error: joined.error })}\n\n`);
+      res.end(`event: refused\ndata: ${JSON.stringify({ error })}\n\n`);
       return;
     }
-    return fail(res, joined.error === 'bad-room' || joined.error === 'bad-role' ? 400 : 429, joined.error);
+    return fail(res, error === 'room-full' ? 429 : 404, error);
   }
   leave = joined.leave;
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
@@ -82,7 +98,7 @@ function openStream(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOp
   res.on('error', close);
 }
 
-function readMessage(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOptions, room: string, role: RelayRole): void {
+function readMessage(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOptions, room: string, role: RelayRole, token: string): void {
   const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
   if (type !== 'application/json') return fail(res, 400, 'bad-content-type');
   if (Number(req.headers['content-length'] ?? 0) > MAX_MESSAGE_BYTES) {
@@ -117,7 +133,9 @@ function readMessage(req: IncomingMessage, res: ServerResponse, o: RelayHandlerO
     const result = validateMessage(parsed);
     if (!result.ok) return fail(res, 400, 'bad-message');
     if (!allowedFrom(role, result.message.kind)) return fail(res, 400, 'wrong-sender');
-    json(res, 200, { ok: true, ...o.hub.publish(room, role, result.message) });
+    // The same answer whether the room exists, the token fits or anyone listens: a sender learns nothing.
+    o.hub.publish(room, role, token, result.message);
+    json(res, 200, { ok: true });
   });
 }
 
@@ -137,19 +155,36 @@ export function createRelayHandler(o: RelayHandlerOptions): (req: IncomingMessag
         if (req.method !== 'GET') return fail(res, 405, 'method-not-allowed', { Allow: 'GET' });
         return json(res, 200, { ok: true, v: 1, ...o.info() });
       }
+      // Only a station creates a room: it gets the code and one token per role (the band's goes in the QR code).
+      if (parts.length === 2 && parts[1] === 'rooms') {
+        if (req.method !== 'POST') return fail(res, 405, 'method-not-allowed', { Allow: 'POST' });
+        const tokens = { station: (o.newToken ?? newToken)(), band: (o.newToken ?? newToken)() };
+        for (let tries = 0; tries < 5; tries++) {
+          const room = roomIdFromBytes(o.randomBytes?.(6) ?? randomBytes(6));
+          const made = o.hub.create(room, tokens, clientOf(req));
+          if (made.ok) return json(res, 200, { ok: true, room, stationToken: tokens.station, bandToken: tokens.band });
+          if (made.error === 'too-many-rooms') return fail(res, 429, 'too-many-rooms');
+        }
+        return fail(res, 500, 'internal');
+      }
+      const token = url.searchParams.get('token') ?? '';
       if (parts.length === 3 && parts[2] === 'events') {
         if (req.method !== 'GET') return fail(res, 405, 'method-not-allowed', { Allow: 'GET' });
         if (!isRoomId(parts[1])) return fail(res, 400, 'bad-room');
         const role = roleOf(url);
         if (!role) return fail(res, 400, 'bad-role');
-        return openStream(req, res, o, parts[1], role);
+        return openStream(req, res, o, parts[1], role, isToken(token) ? token : '');
       }
       if (parts.length === 2) {
-        if (req.method !== 'POST') return fail(res, 405, 'method-not-allowed', { Allow: 'POST' });
+        if (req.method === 'DELETE') {
+          if (isRoomId(parts[1]) && isToken(token)) o.hub.close(parts[1], token);
+          return json(res, 200, { ok: true });
+        }
+        if (req.method !== 'POST') return fail(res, 405, 'method-not-allowed', { Allow: 'POST, DELETE' });
         if (!isRoomId(parts[1])) return fail(res, 400, 'bad-room');
         const role = roleOf(url);
         if (!role) return fail(res, 400, 'bad-role');
-        return readMessage(req, res, o, parts[1], role);
+        return readMessage(req, res, o, parts[1], role, isToken(token) ? token : '');
       }
       return fail(res, 404, 'not-found');
     } catch {
@@ -168,7 +203,7 @@ function publicHost(): string | null {
 export function relayPlugin(): Plugin {
   const attach = (server: { httpServer: { address(): string | AddressInfo | null } | null; middlewares: { use(fn: ReturnType<typeof createRelayHandler>): unknown } }) => {
     const handler = createRelayHandler({
-      hub: createHub(),
+      hub: createHub({ clock: () => Date.now() }),
       info() {
         const a = server.httpServer?.address();
         const bound = a && typeof a === 'object' ? a : null;

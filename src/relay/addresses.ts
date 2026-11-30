@@ -1,6 +1,6 @@
 // Where a phone can reach this computer (phone-band R5): LAN IPv4 addresses in a useful order, the /relay/info
 // shape, and the phone page URL for a room. Pure.
-import { isRoomId } from './protocol';
+import { isRoomId, isToken } from './protocol';
 
 /** What `GET /relay/info` answers. */
 export interface RelayInfo {
@@ -70,10 +70,13 @@ export function isRelayInfo(x: unknown): x is RelayInfo {
 
 const HOST = /^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/;
 
-/** `http://<host>/phone.html?room=<room>`: `publicHost` when set, else the first address with the port; null when neither or a bad room. */
-export function phoneUrl(info: Pick<RelayInfo, 'addresses' | 'port' | 'publicHost'>, room: string): string | null {
-  if (!isRoomId(room)) return null;
+/**
+ * `http://<host>/phone.html?room=<room>&key=<band token>`: `publicHost` when set, else the first address with the
+ * port; null when neither, or for a bad room or token. The key is what lets the phone in, not the room code.
+ */
+export function phoneUrl(info: Pick<RelayInfo, 'addresses' | 'port' | 'publicHost'>, room: string, key: string): string | null {
+  if (!isRoomId(room) || !isToken(key)) return null;
   const host = info.publicHost ? info.publicHost : info.addresses[0] ? `${info.addresses[0]}:${info.port}` : null;
   if (!host || !HOST.test(host)) return null;
-  return `http://${host}/phone.html?room=${room}`;
+  return `http://${host}/phone.html?room=${room}&key=${key}`;
 }

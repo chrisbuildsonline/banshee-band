@@ -7,7 +7,7 @@ import { createHub } from '../../src/relay/hub';
 // The relay over real HTTP (phone-band R4): a Node server on an ephemeral port with the handler.
 let server: Server;
 let base = '';
-const hub = createHub({ maxListeners: 3 });
+const hub = createHub({ maxListeners: 3, maxPerOwner: 3 });
 
 beforeAll(async () => {
   const handle = createRelayHandler({ hub, heartbeatMs: 50, info: () => ({ addresses: ['192.168.1.23'], port: 4173, listensBeyondLocalhost: true, publicHost: null }) });
@@ -24,10 +24,19 @@ afterAll(() => new Promise<void>((done) => {
   server.close(() => done());
 }));
 
+/** A new room from the relay, as a station makes it. */
+async function newRoom(): Promise<{ room: string; stationToken: string; bandToken: string }> {
+  const r = await fetch(`${base}/relay/rooms`, { method: 'POST' });
+  expect(r.status).toBe(200);
+  const body = await r.json();
+  expect(body.ok).toBe(true);
+  return body;
+}
+
 /** An SSE stream as a reader of `{ event, data }` frames; comments (pings) are skipped. */
-async function stream(room: string, role: string, accept = 'text/event-stream') {
+async function stream(room: string, role: string, token: string, accept = 'text/event-stream') {
   const ctrl = new AbortController();
-  const res = await fetch(`${base}/relay/${room}/events?role=${role}`, { signal: ctrl.signal, headers: { Accept: accept } });
+  const res = await fetch(`${base}/relay/${room}/events?role=${role}&token=${token}`, { signal: ctrl.signal, headers: { Accept: accept } });
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -57,8 +66,8 @@ async function stream(room: string, role: string, accept = 'text/event-stream') 
   };
 }
 
-const post = (room: string, role: string, body: string, type = 'application/json') =>
-  fetch(`${base}/relay/${room}?role=${role}`, { method: 'POST', body, headers: { 'Content-Type': type } });
+const post = (room: string, role: string, body: string, type = 'application/json', token = '') =>
+  fetch(`${base}/relay/${room}?role=${role}&token=${token}`, { method: 'POST', body, headers: { 'Content-Type': type } });
 
 const alert = { v: 1, kind: 'alert', class: 'knock', side: 'left', urgency: 'medium', label: 'Knock', vibrate: [70, 100, 70] };
 
@@ -70,32 +79,78 @@ describe('relay server (phone-band R4)', () => {
     expect((await fetch(`${base}/index.html`)).status).toBe(418);
   });
 
-  it('streams retry, presence and a station alert to the band, not to the sender, and rooms do not mix', async () => {
-    const station = await stream('K7QX2M', 'station');
+  it('a station creates a room with two 128-bit tokens; the band joins with its key and gets the alert', async () => {
+    const r = await newRoom();
+    expect(r.room).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    expect(r.stationToken).toMatch(/^[\w-]{22}$/);
+    expect(r.bandToken).toMatch(/^[\w-]{22}$/);
+    expect(r.bandToken).not.toBe(r.stationToken);
+    const station = await stream(r.room, 'station', r.stationToken);
     expect(station.res.headers.get('content-type')).toBe('text/event-stream');
     expect(station.res.headers.get('cache-control')).toBe('no-cache, no-transform');
     expect(station.res.headers.get('x-accel-buffering')).toBe('no');
     expect(await station.next()).toEqual({ event: 'presence', data: { station: 1, band: 0 } });
-    const band = await stream('K7QX2M', 'band');
+    const band = await stream(r.room, 'band', r.bandToken);
     expect(await band.next()).toEqual({ event: 'presence', data: { station: 1, band: 1 } });
     expect(await station.next()).toEqual({ event: 'presence', data: { station: 1, band: 1 } });
-    const elsewhere = await stream('ABCDEF', 'band');
-    expect(await elsewhere.next()).toEqual({ event: 'presence', data: { station: 0, band: 1 } });
 
-    const sent = await post('K7QX2M', 'station', JSON.stringify(alert));
-    expect(await sent.json()).toEqual({ ok: true, delivered: 1 });
+    const sent = await post(r.room, 'station', JSON.stringify(alert), 'application/json', r.stationToken);
+    expect(await sent.json()).toEqual({ ok: true });
     expect(await band.next()).toEqual({ event: 'message', data: alert });
-
-    const hello = await post('K7QX2M', 'band', JSON.stringify({ v: 1, kind: 'hello', vibrate: true, armed: true }));
-    expect(await hello.json()).toEqual({ ok: true, delivered: 1 });
+    const hello = await post(r.room, 'band', JSON.stringify({ v: 1, kind: 'hello', vibrate: true, armed: true }), 'application/json', r.bandToken);
+    expect(await hello.json()).toEqual({ ok: true });
     expect(await station.next()).toEqual({ event: 'message', data: { v: 1, kind: 'hello', vibrate: true, armed: true } });
 
     band.close();
     expect(await station.next()).toEqual({ event: 'presence', data: { station: 1, band: 0 } });
     station.close();
-    elsewhere.close();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(hub.size()).toEqual({ rooms: 0, listeners: 0 });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(hub.counts(r.room)).toEqual({ station: 0, band: 0 });
+  });
+
+  it('the room code alone does nothing: a wrong or missing key cannot join or post, and the answer never says why', async () => {
+    const r = await newRoom();
+    const band = await stream(r.room, 'band', r.bandToken);
+    await band.next();
+    // Posting as the station with the band's key, no key, or to a room that does not exist: the same {ok:true}.
+    for (const [room, token] of [[r.room, r.bandToken], [r.room, ''], ['ZZZZZZ', r.stationToken]]) {
+      const res = await post(room, 'station', JSON.stringify(alert), 'application/json', token);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+    }
+    // Nothing reached the phone: the next frame is its own leave's... so check with a real post after.
+    await post(r.room, 'station', JSON.stringify({ v: 1, kind: 'stop' }), 'application/json', r.stationToken);
+    expect(await band.next()).toEqual({ event: 'message', data: { v: 1, kind: 'stop' } });
+    // Joining with the wrong key looks exactly like joining a room that does not exist.
+    for (const [room, token] of [[r.room, r.stationToken.replace(/^./, (c) => (c === 'A' ? 'B' : 'A'))], [r.room, ''], ['ZZZZZZ', r.bandToken]]) {
+      const plain = await fetch(`${base}/relay/${room}/events?role=band&token=${token}`, { headers: { Accept: 'application/json' } });
+      expect(plain.status).toBe(404);
+      expect(await plain.json()).toEqual({ ok: false, error: 'not-found' });
+      const sse = await stream(room, 'band', token);
+      expect(await sse.next()).toEqual({ event: 'refused', data: { error: 'not-found' } });
+    }
+    band.close();
+  });
+
+  it('caps the rooms one client holds, and a station can close its own room only', async () => {
+    // This client may hold 3 rooms (an earlier test's room may still count): make rooms until the relay says no.
+    const made: { room: string; stationToken: string; bandToken: string }[] = [];
+    let over: Response | null = null;
+    for (let i = 0; i < 4 && !over; i++) {
+      const r = await fetch(`${base}/relay/rooms`, { method: 'POST' });
+      if (r.status === 200) made.push(await r.json());
+      else over = r;
+    }
+    expect(made.length).toBeGreaterThan(0);
+    expect(over?.status).toBe(429);
+    expect(await over!.json()).toEqual({ ok: false, error: 'too-many-rooms' });
+    for (const r of made) {
+      expect((await fetch(`${base}/relay/${r.room}?token=${r.bandToken}`, { method: 'DELETE' })).status).toBe(200);
+    }
+    expect((await fetch(`${base}/relay/rooms`, { method: 'POST' })).status).toBe(429);
+    for (const r of made) await fetch(`${base}/relay/${r.room}?token=${r.stationToken}`, { method: 'DELETE' });
+    const again = await newRoom();
+    await fetch(`${base}/relay/${again.room}?token=${again.stationToken}`, { method: 'DELETE' });
   });
 
   it('answers 400 with a code for each bad request, and keeps serving', async () => {
@@ -131,13 +186,15 @@ describe('relay server (phone-band R4)', () => {
   });
 
   it('a full room: 429 JSON for a plain request, a refused event for an event stream', async () => {
-    const open = [await stream('ZZZZZZ', 'band'), await stream('ZZZZZZ', 'band'), await stream('ZZZZZZ', 'band')];
-    const plain = await fetch(`${base}/relay/ZZZZZZ/events?role=band`, { headers: { Accept: 'application/json' } });
+    const r = await newRoom();
+    const open = [await stream(r.room, 'band', r.bandToken), await stream(r.room, 'band', r.bandToken), await stream(r.room, 'band', r.bandToken)];
+    const plain = await fetch(`${base}/relay/${r.room}/events?role=band&token=${r.bandToken}`, { headers: { Accept: 'application/json' } });
     expect(plain.status).toBe(429);
     expect(await plain.json()).toEqual({ ok: false, error: 'room-full' });
-    const sse = await stream('ZZZZZZ', 'band');
+    const sse = await stream(r.room, 'band', r.bandToken);
     expect(sse.res.status).toBe(200);
     expect(await sse.next()).toEqual({ event: 'refused', data: { error: 'room-full' } });
     for (const s of open) s.close();
+    await fetch(`${base}/relay/${r.room}?token=${r.stationToken}`, { method: 'DELETE' });
   });
 });
