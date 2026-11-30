@@ -265,6 +265,32 @@ Terms:
 5. `bun run typecheck`, `bun run test`, `bun run e2e` and `bun run build` SHALL all pass, and the existing e2e specs (`styleguide`, `band`, `ghosts`, `audio-capture`) SHALL still pass. The ghost and styleguide screenshots change because of Requirements 14 and 15; they are regenerated and looked at.
 6. `design/DESIGN.md` (Screens, Listening station) SHALL be updated in the same change to describe the round 1 screen (Try a sound card in place of the primary pill, Latest alert and Recent sounds, simulator in the right column, the five-stage pipeline card, the phone bar), and `.kiro/steering/structure.md` SHALL list `src/station/` and its files and say that `index.html` is the station page. THE Rules section of `structure.md` SHALL change only by one line: `src/station` sits with `ui` and nothing but `src/main.ts` imports it.
 
+### Requirement 19: Ghost field first (feature F22)
+
+**User story:** As a user, I want to see the ghost field as soon as the page opens, on a desktop and on a phone, so that a sound is on screen without scrolling and without a bar in the way.
+
+#### Acceptance criteria
+
+1. AT 720 px and wider, THE ghost field card SHALL sit at the top left of the 12-column grid, over 7 columns, right under the title block. THE Listen and Try a sound cards SHALL move to the right column, over 5 columns, above the Latest alert and Recent sounds card and the band simulator. AT 1440 x 900 at scroll 0, THE top of the ghost field card and the whole canvas SHALL be inside the viewport. THE DOM order and the tab order SHALL stay as they are: the Listen and Try a sound cards come before the ghost field. This amends Requirement 2.4.
+2. BELOW 720 px, THE fixed bottom bar SHALL be a dock.
+   - BEFORE any sound, THE dock SHALL be open, as Requirement 2.5 says.
+   - WHEN a sound is shown on the field, THE dock SHALL collapse to one row. The row holds the Listen row and a secondary pill "Try a sound". The pill SHALL be a button with `aria-expanded` and with `aria-controls` that points at the Try a sound card.
+   - WHEN the dock is collapsed at 390 x 844, THE whole ghost field canvas and the "Recent:" list SHALL be above the dock.
+   - WHEN the pill is pressed, THE dock SHALL open again.
+   - WHEN a Try a sound run shows a ghost, THE dock SHALL collapse again.
+   - WHEN a live sound shows a ghost, THE dock SHALL collapse only if the user has not opened it by hand since the last collapse.
+   - WHEN the focus was inside the Try a sound card as the dock collapses, THE focus SHALL move to the pill.
+   - AT 720 px and wider, THE pill SHALL NOT be shown and the Try a sound card SHALL never be hidden.
+3. COLLAPSING and opening the dock SHALL be instant, with no animation and no transition, with or without `prefers-reduced-motion: reduce`.
+4. WHEN a ghost label does not fit the field width minus 16 px, THE field SHALL wrap it onto more lines.
+   - THE field SHALL break at the " · " separators first, then between words, and inside a word only when one word is wider than a line.
+   - THE field SHALL NOT shorten a label with an ellipsis.
+   - THE rows SHALL make room for the extra lines by drawing the ghosts smaller. The base box SHALL stay within 32 to 72 px.
+   - EACH "Recent:" list item SHALL carry the drawn lines in a `data-caption` attribute, one line per line break.
+   - This amends `ghost-renderer` Requirement 9.4.
+5. NO element of the station SHALL use `text-overflow: ellipsis`. AT 390 px nothing SHALL scroll sideways.
+6. THE station SHALL still open in Night, the first theme. THE axe audits SHALL stay clean. THE README screenshots in `docs/screenshots` SHALL be taken again, Night first.
+
 ## Out of scope
 
 A later spec covers these. This one SHALL NOT start them, and its tests SHALL NOT depend on them.

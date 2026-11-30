@@ -45,6 +45,7 @@ src/band/       haptic outputs: one HapticOutput interface, segment player, phon
   simulator.css       simulator styles, design tokens only
   index.ts            public exports
 src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow = urgency
+  caption.ts          wrapCaption: splits a ghost label into lines that fit, at the separators, then between words; never an ellipsis (pure)
   constants.ts        sizes, margins, urgency style, class names, life and motion values
   types.ts            GhostInput, GhostLayout, FieldSize, Slot, Block, GhostField
   shapes.ts           SHAPES: one SVG path per class in a 24-unit box (data only)
@@ -60,6 +61,7 @@ src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow =
   index.ts            public exports
 src/station/    listening station (index.html): microphone or sample clip to ghost, row, pattern and pipeline view
   constants.ts        PEAK_BUCKETS, MAX_ROWS
+  dock.ts             mountDock: the phone bottom bar as a dock that collapses after a sound and opens again from its Try a sound pill
   types.ts            TrySide, StageName, StageTimes, RunnerDeps, RunFailure, RunResult (the ok run result carries `latencyMs` and `onset`, clip or live)
   wav.ts              decodePcm16kWav: 16 kHz mono 16-bit WAV to samples (pure)
   summary.ts          summariseClassifications, rmsDb, loudestRmsDb (pure)

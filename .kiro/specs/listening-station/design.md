@@ -330,6 +330,46 @@ Old: `DASH_UNITS = [3, 2]` with butt caps, gap 2 units against an outline of up 
 
 Knock meets requirement 8.3 (a); no clip ever reads the opposite side (b); every clip is at least -50 dBFS (c); DITHER_AMPLITUDE stays 1e-4. Alarm (tonal, the bearing falls back to loudness) and Vehicle (confidence 0.448, under 0.8) show "Side unknown" for Left and Right in the station, as the tonal-clip risk in this design expected; this is honest behaviour, not a bug.
 
+## Ghost field first (F22)
+
+Requirement 19. The DOM is unchanged: Listen and Try a sound (`.bb-station-controls`), then the ghost field card, then the side column, then the pipeline. Only the grid placement and the phone bar change.
+
+**Desktop (720 px and wider).** The grid places the three blocks by `grid-column` and `grid-row`, so the visual order differs from the DOM order:
+
+| Element | `grid-column` | `grid-row` |
+|---|---|---|
+| Ghost field card | `1 / span 7` | `2 / span 2` |
+| `.bb-station-controls` (Listen, Try a sound) | `8 / span 5` | 2 |
+| Side column (Latest alert, Recent sounds, band simulator) | `8 / span 5` | 3 |
+
+The title block is row 1 and the pipeline card is the last row, both across all 12 columns. The ghost field card spans rows 2 and 3, so it starts right under the title block. It stays `position: sticky` as before. The controls drop their desktop `grid-column: 1 / -1`. The Try a sound card becomes a vertical card in the 5-column column: heading and note, side control, then the chips in a grid of three. The title block stays short so the card top and the whole canvas are inside a 1440 x 900 viewport at scroll 0. Tab order is the DOM order.
+
+**Phone dock (below 720 px).** `.bb-station-controls` keeps `position: fixed` at the bottom and gets `data-dock="open"` or `data-dock="collapsed"`.
+
+- A new element, the pill, sits in the DOM between the Listen card and the Try a sound card: `<button type="button" class="bb-pill bb-pill--secondary bb-station-dock__pill" aria-expanded aria-controls="<id of the Try a sound card>">Try a sound</button>`. The Try a sound card gets that `id`.
+- `open`: the pill is hidden and the Try a sound card shows, as in Requirement 2.5.
+- `collapsed`: the Try a sound card is hidden (`display: none`) and the pill shows next to the Listen row, so the dock is one row. `--bb-station-bar` follows the new height through the existing `ResizeObserver`, so the page padding shrinks with it.
+- At 720 px and wider the pill is `display: none` and the Try a sound card ignores `data-dock`.
+- No `transition` or `animation` on any of this (Requirement 19.3).
+
+`src/station/dock.ts` exports `mountDock(controls, pill, tryCard)`. It returns `{ collapse(by), open(), isOpen() }`.
+
+- `collapse(by)` takes `'try'` or `'live'`. It does nothing when the dock is already collapsed. For `'live'` it also does nothing when the user opened the dock by hand since the last collapse (a flag set by the pill press and cleared by every collapse). A `'try'` collapse always happens. When the focus is inside the Try a sound card, it moves to the pill before the card is hidden.
+- `open()` sets `data-dock="open"`, `aria-expanded="true"` and records the hand-open flag. The pill press calls it.
+- `isOpen()` is true while `data-dock` is `open`.
+- It sets `aria-expanded` on the pill with each change and has no timers.
+
+`station.ts` creates the pill and the dock, and calls `dock.collapse('try')` after a Try a sound run that shows a ghost and `dock.collapse('live')` after a live event that shows a ghost. A muted run shows no ghost, so it does not collapse. The collapsed dock is one row, so the whole canvas and the "Recent:" list fit above it at 390 x 844.
+
+**Caption wrapping.** `src/ghosts/caption.ts` exports the pure `wrapCaption(text, max, measure)`: it returns the lines of `text` that fit `max`, where `measure(s)` gives the width of `s` in px.
+
+1. Split at " · " and keep each part whole. Join parts on one line while they fit.
+2. A part that is wider than `max` is split between words, and the words are joined greedily.
+3. A word wider than `max` is split inside the word, by characters.
+4. It never adds an ellipsis and never drops text. Joining the lines (with the separators and spaces put back) gives the input.
+
+`layoutGhosts(inputs, field, measure?)` computes `captionLines` for each layout with `max = field.width - 16`. Without `measure`, the label is one line. Each layout carries `captionLines`. The row needs `LABEL_HEIGHT_PX` per extra line, so `ghostBasePx` takes the largest line count of the layout and subtracts the extra height from the slot before it sizes the box. The base stays in 32 to 72 px. `draw.ts` draws the lines `LABEL_HEIGHT_PX` apart, each centred under the ghost and kept 8 px inside the field edge. `field.ts` builds the measure from the canvas context, with the label font, and writes `captionLines.join('\n')` as `data-caption` on each "Recent:" item, one line per line break.
+
 ## Testing strategy
 
 - Pure modules: Vitest with the literals above and `fast-check` for the pipeline module. Tests build WAV bytes with `tests/station/helpers/wav.ts` (the same RIFF layout as `tests/clips/wav.test.ts`, with an optional odd `LIST` chunk).
