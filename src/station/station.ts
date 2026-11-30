@@ -120,7 +120,7 @@ export function mountStation(root: HTMLElement): void {
   const simHost = card('div', 'bb-station-sim', 'simulator');
   const phoneCard = card('section', 'bb-card bb-station-phone', 'phone-band');
   const pipelineCard = card('section', 'bb-card bb-station-pipeline', 'pipeline');
-  side.append(phoneCard, alertsCard, simHost);
+  side.append(alertsCard, phoneCard, simHost);
   stage.append(ghostCard);
   root.append(controls, stage, side, pipelineCard);
 

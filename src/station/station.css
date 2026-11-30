@@ -1239,7 +1239,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   .bb-station-ghosts {
     gap: var(--bb-space-4);
     grid-column: 1 / span 8;
-    grid-row: 3 / span 2;
+    grid-row: 3;
     align-self: start;
     height: clamp(var(--bb-field-min), calc(100svh - var(--bb-field-top, var(--bb-space-8)) - var(--bb-space-4)), var(--bb-field-max));
   }
@@ -1250,9 +1250,16 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     min-height: calc(var(--bb-space-7) * 7.5);
   }
 
+  /*
+   * Under the first screen: the Latest alert, the Phone band card and the band simulator side by side, three equal
+   * columns across the page, so no column runs on alone beside an empty one.
+   */
   .bb-station-side-column {
-    grid-column: 9 / -1;
+    grid-column: 1 / -1;
     grid-row: 4;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
     gap: var(--bb-space-5);
   }
 
@@ -1292,7 +1299,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 
   /* After the hint is gone its row goes too: everything moves up one row. */
   .bb-station:not(:has(.bb-station-hint)) .bb-station-ghosts {
-    grid-row: 2 / span 2;
+    grid-row: 2;
   }
 
   .bb-station:not(:has(.bb-station-hint)) .bb-station-controls {

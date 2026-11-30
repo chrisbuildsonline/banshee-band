@@ -367,20 +367,25 @@ test.describe('listening station', () => {
     expect(ghosts.height).toBeGreaterThanOrEqual(480);
     expect(canvas.height).toBeGreaterThanOrEqual(360);
 
-    // Listen and Try a sound share the right column with the alerts and the simulator, top aligned with the field.
+    // Listen and Try a sound share the right column, top aligned with the field (ghost-first R5); under the first
+    // screen the Latest alert, the Phone band card and the simulator sit side by side, then the pipeline.
+    const phoneCard = await box(page, '[data-card="phone-band"]');
     expect(ghosts.x + ghosts.width).toBeLessThanOrEqual(listen.x);
     expect(ghosts.width).toBeGreaterThan(listen.width);
     expect(Math.abs(listen.y - ghosts.y)).toBeLessThanOrEqual(1);
-    for (const b of [tryCard, alerts]) {
-      expect(Math.abs(b.x - listen.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(b.width - listen.width)).toBeLessThanOrEqual(1);
-    }
+    expect(Math.abs(tryCard.x - listen.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(tryCard.width - listen.width)).toBeLessThanOrEqual(1);
     expect(tryCard.y).toBeGreaterThanOrEqual(listen.y + listen.height);
-    expect(alerts.y).toBeGreaterThanOrEqual(tryCard.y + tryCard.height);
-    expect(sim.y).toBeGreaterThanOrEqual(alerts.y + alerts.height);
-    expect(pipeline.y).toBeGreaterThanOrEqual(Math.max(ghosts.y + ghosts.height, sim.y + sim.height));
+    const row = [alerts, phoneCard, sim];
+    for (const b of row) {
+      expect(b.y).toBeGreaterThanOrEqual(Math.max(ghosts.y + ghosts.height, tryCard.y + tryCard.height));
+      expect(Math.abs(b.y - alerts.y)).toBeLessThanOrEqual(1);
+    }
+    expect(alerts.x + alerts.width).toBeLessThanOrEqual(phoneCard.x);
+    expect(phoneCard.x + phoneCard.width).toBeLessThanOrEqual(sim.x);
+    expect(pipeline.y).toBeGreaterThanOrEqual(Math.max(...row.map((b) => b.y + b.height)));
     expect(Math.abs(pipeline.x - ghosts.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(pipeline.x + pipeline.width - (alerts.x + alerts.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(pipeline.x + pipeline.width - (sim.x + sim.width))).toBeLessThanOrEqual(1);
 
     // The primary action is in the first view, every chip sits inside its card, and the dock pill is phone only.
     expect(listen.y + listen.height).toBeLessThanOrEqual(900);
