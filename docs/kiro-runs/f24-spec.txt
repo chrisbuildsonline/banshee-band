@@ -1,0 +1,99 @@
+# kiro-cli run: f24-spec
+# date: 2026-11-30T22:52:12.381Z
+# command: kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: e22bc9d
+# exit code: 0  duration: 549.1 s
+
+## prompt
+Write a new Kiro spec for feature F24, "Your phone is the band", in .kiro/specs/phone-band/ : requirements.md (user story + WHEN/SHALL acceptance criteria, numbered), design.md (architecture, message protocol, components, error handling, testing strategy with property tests) and tasks.md (numbered, unticked tasks, each naming the test file it adds or changes, with a Gate line per task group). Read .kiro/steering/*.md, .kiro/specs/haptic-outputs/ and .kiro/specs/band-ble-protocol/ first and match their style. Create only those three files; change no code, tests or other files.
+
+Why: the product promise is "felt on your wrist", but no ESP32 band has been built, so judges cannot feel anything. Almost everyone has a phone with a vibration motor in their pocket or on an armband. This feature turns any phone on the same Wi-Fi into the band, with no app install and no account.
+
+What the feature must do (put each in the requirements):
+1. A tiny local relay in the app's own server. A Vite plugin adds the same endpoints to `vite` (dev) and `vite preview` (the production server, which the Docker image runs): GET /relay/info returns the LAN IPv4 addresses, the port and whether the server listens beyond localhost; GET /relay/<room>/events?role=band|station is a Server-Sent Events stream; POST /relay/<room> with a JSON message delivers it to the other role in that room. Rooms are 6 characters from an unambiguous alphabet; messages are at most 4 KB; at most 8 listeners per room; unknown rooms are created on first use and dropped when empty; bad input gets a 400 and never crashes the server. No data leaves the local network and nothing is stored.
+2. A pure, tested relay protocol (src/relay/): room id generation and validation, message validation (kinds: hello, alert, stop, bye), and the hub (subscribe, publish to the other role, unsubscribe, limits), with no Node or DOM imports in the hub so it is unit and property tested.
+3. Station side: a "Phone band" card shows a QR code (drawn as SVG from the QR matrix) of http://<LAN address>:<port>/phone.html?room=<room>, the same URL as text, and the status: "Waiting for a phone", "1 phone band connected" (n phones), or why it cannot work (the server listens on this computer only: run `bun run dev:phone` or the Docker image; or a static host without the relay). The room id lives in sessionStorage. Every alert that reaches the band outputs is also posted to the room as an alert message (class, side, urgency, label, the vibrate pattern), as one more HapticOutput of kind 'phone-band'.
+4. Phone side: phone.html is a full-screen page, clearly labelled "Phone band". A first tap ("Wear the band") is required, because browsers only vibrate after a tap. Each alert then (a) calls navigator.vibrate with a pattern made from the class rhythm plus a side cue: one short 40 ms tick and a 160 ms gap before the rhythm for left, two ticks (40, 90, 40, 160) for right, none for centre or unknown; (b) shows the class ghost, a big arrow pointing to the side (left, right, ahead, or a dashed ring for side unknown), the class word, the side word and the urgency word; (c) flashes the screen edge on the side of the sound. Without navigator.vibrate (iPhone Safari) the page says so in one line and still shows the ghost and the arrow. It reconnects when the stream drops, and says "Station not found" for a room nobody opened.
+5. Tests: unit and property tests for the protocol and the hub (tests/relay/); a Playwright test with two browser contexts (station and phone at 390 x 844) that stubs navigator.vibrate in the phone context, plays a sample clip from the left on the station, and asserts the phone's vibrate call equals [40, 160, ...the knock rhythm] and that the phone shows the left arrow; axe clean on phone.html in Day and Night.
+6. Docs: the README says how to try it (same Wi-Fi, scan the QR) and is honest that a phone has one motor, so side is a tick count, not a left or right motor.
+
+## stdout
+I'll read the two reference specs first so I can match their style.Now I'll check the real code the spec has to build on: the patterns, the Vite config, the package scripts and the output wiring.I have what I need. Now I'll write the three spec files.Two passages in the design came out garbled, and requirement 4.6 doesn't mention the SSE "refused" behaviour yet. I'll fix all three.Now tasks.md.I wrote the three spec files in `.kiro/specs/phone-band/` and changed nothing else. I didn't run any tests or tooling, because this was spec writing only. My shell call was refused in non-interactive mode, so I checked the output with the file listing and a grep. All three files exist and no task is ticked.
+
+Before writing, I read the steering files, the `haptic-outputs` and `band-ble-protocol` specs, and the code the feature touches. The style follows those two specs: WHEN/SHALL criteria, a design with an architecture diagram, a testing table and a "Choices" list, and tasks that name their test files and end each group with a Gate line. All six points of your brief are covered.
+
+Five things in the spec go beyond your brief or differ from it. I've listed them as "Choices" in `design.md`:
+
+1. **Service worker.** The service worker's cache-first rule in `src/pwa/routes.ts` would cache `/relay/info` and the event stream. The spec makes `/relay/*` ignored and adds `/phone.html` as a page, and task 5.1 does this before the relay plugin.
+2. **Presence.** The hub sends a server-side presence event, so "1 phone band connected" and "Station not found" come from real connection state. You asked for four message kinds and I kept those. Presence is a separate event that clients can't fake.
+3. **Docker address.** In Docker the detected LAN address is the bridge network, which a phone can't reach. I added an optional `BANSHEE_PUBLIC_HOST` variable to override it, and the README task documents it.
+4. **Full rooms.** A full room returns `429`, since it isn't bad input. Browsers can't read an `EventSource` status code, so those clients get an `event: refused` instead.
+5. **No library for the QR code.** `src/relay/qr.ts` covers versions 1 to 6 at level M, which holds URLs up to 106 bytes. A decoder in `tests/relay/helpers/qr-decode.ts` checks it. That decoder shares the block tables with the encoder, so a table error would slip past it. Task 4.1 covers the tables with literal checks, and task 10.5 reads the screenshot with a real decoder if one is installed.
+
+Choices that differ from what you wrote, for you to confirm:
+
+- **"Centre" instead of "ahead".** The arrow for a centred sound points up but the word is "Centre". The README says two microphones can't tell front from back.
+- **`label` is the class label.** It is "Knock" rather than the AudioSet name, because outputs only receive the command.
+- **Buzz on is ignored for the phone.** A connected phone buzzes whatever Buzz on says, because connecting it was a deliberate act. Class switches, loudness levels and strength still apply.
+- **Steering note.** The side cue adds a counted prefix on the phone path, which `pattern-language.md` doesn't describe. Task 12 adds a sentence there.
+
+The e2e test stubs `navigator.vibrate`, so nothing in the plan proves a real phone buzzes. The README task says "not tried on a real phone" until someone has done it.
+
+## stderr
+
+[tool] Finding .kiro/specs/{haptic-outputs,band-ble-protocol}/* in banshee-band
+[tool] Finding .kiro/steering/*.md in banshee-band
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1, requirements.md:1, design.md:1, tasks.md:1, pattern-language.md:1, halloween-style.md:1
+[tool] status: Completed
+
+[tool] Reading patterns.json:1, vite.config.ts:1, package.json:1, types.ts:1, types.ts:1
+[tool] Searching for 'outputsFor|createBandLink|simulator\.output|kind:' in src
+[tool] Finding .kiro/specs/* in banshee-band
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading routes.ts:1, playwright.config.ts:1, settings.ts:101-190
+[tool] Searching for 'on\('request'|route\(|origin' in e2e
+[tool] Searching for 'export function (createGlyph|glyphSpec|alertText|outputName)' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'URGENCY_OF|urgencyOf|CLASS_URGENCY|URGENCY_BY|export cons...' in src
+[tool] Searching for 'export ' in events
+[tool] Searching for 'import|export' in glyph.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] Editing requirements.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+
+[tool] Editing design.md
+[tool] Editing design.md
+[tool] Editing requirements.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] Editing tasks.md
+[tool] Editing tasks.md
+[tool] Running: git status --short; ls .kiro/specs/phone-band; grep -c '^- \[ \]' .kiro/specs/phone-band/tasks.md; grep -c '\[x\]' .kiro/specs/phone-band/tasks.md
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: git status --short; ls .kiro/specs/phone-band; grep -c '^- \[ \]' .kiro/specs/phone-band/tasks.md; grep -c '\[x\]' .kiro/specs/phone-band/tasks.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] Finding * in phone-band
+[tool] Searching for '\[x\]' in tasks.md
+[tool] status: Completed
+[tool] status: Completed
