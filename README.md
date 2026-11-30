@@ -6,19 +6,19 @@ Built for [Kiroween 2026](https://kiroween.devpost.com/), Frankenstein category:
 
 **Banshee Band is an aid, not a safety device.** It can miss a sound or name it wrongly. Keep your smoke alarms and any certified alerting devices.
 
-![The ghost field in Night after three sample clips: a knock ghost on the left, a doorbell in the centre and an urgent crying baby on the right, with the same three in the Recent sounds list and the baby's right-stronger vibration pattern](docs/screenshots/station-1440-night.png)
+![The first view of the station in Night after three sample clips: the ghost field top left with an urgent crying baby on the right, a knock on the left and a doorbell in the centre, each labelled, and the Listen and Try a sound cards beside it](docs/screenshots/station-1440-night.png)
 
-Screenshots of the production build served by the Docker image (`docker run -p 4173:4173 banshee-band`), Chromium at 1440 px and 390 px, after pressing Doorbell (Centre), Knock (Left) and Baby (Right) in **Try a sound**.
+Chromium at 1440 x 900 and 390 x 844, after pressing Doorbell (Centre), Knock (Left) and Baby (Right) in **Try a sound**. The station shots are the first view, without scrolling, and are made by `e2e/station.spec.ts` ("README shots"); the band and pipeline shots are from the production build served by the Docker image (`docker run -p 4173:4173 banshee-band`).
 
 | | Night (the default) | Day |
 |---|---|---|
-| Ghost field | ![Ghost field in Night: the crying baby on the right at full strength, the knock on the left and the doorbell in the centre dimmed as they age](docs/screenshots/station-1440-night.png) | ![Ghost field in Day: the same three ghosts](docs/screenshots/station-1440-day.png) |
+| Ghost field | ![First view in Night: the ghost field above the fold, the crying baby on the right at full strength, the knock on the left and the doorbell in the centre dimmed as they age](docs/screenshots/station-1440-night.png) | ![First view in Day: the same three ghosts beside the Listen and Try a sound cards](docs/screenshots/station-1440-day.png) |
 | Band simulator | ![Band simulator in Night playing Knock from the left: left motor 75%, right motor 22%, and the two-pulse pattern timeline](docs/screenshots/band-1440-night.png) | ![Band simulator in Day playing Knock from the left](docs/screenshots/band-1440-day.png) |
 | Pipeline | ![Pipeline card in Night for the baby clip: waveform, label Crying, sobbing, bearing dial pointing right, pattern Baby right stronger, band simulator, and the onset-to-output time](docs/screenshots/pipeline-1440-night.png) | ![Pipeline card in Day for the same run](docs/screenshots/pipeline-1440-day.png) |
 
-Every page opens in Night; Day is one press away and the choice is remembered. Ghosts stay: the latest one stays on the field until a newer sound arrives, and older ones stay for 30 seconds, dimmer the older they are. On a 390 px phone the whole ghost field is in the first view, above the bar with Start listening and the sample chips.
+Every page opens in Night; Day is one press away and the choice is remembered. Ghosts stay: the latest one stays on the field until a newer sound arrives, and older ones stay for 30 seconds, dimmer the older they are. The ghost field comes first: on a desktop it is the top left card with its whole canvas above the fold, and Start listening and the sample chips sit beside it. On a 390 px phone the bottom dock with Start listening and the sample chips folds to one row after the first sound, so all the ghosts and the Recent list stay in view; its **Try a sound** pill opens it again. A long ghost label wraps onto a second line instead of being cut short.
 
-![The station on a 390 px phone in Night: the crying baby ghost on the right, the knock ghost on the left, and the listen and sample bar at the bottom](docs/screenshots/station-390-night.png)
+![The station on a 390 px phone in Night: the baby, knock and doorbell ghosts with their labels, the Recent list, and the folded dock with Start listening and the Try a sound pill](docs/screenshots/station-390-night.png)
 
 ## What it is
 
@@ -126,7 +126,7 @@ Every number here comes from a script or test in this repo, run on the developme
 
 **Latency** (`e2e/latency.spec.ts`, headless Chromium, TF.js `webgl` backend): onset to output median **814 ms** for Try a sound on the 6.3 s knock clip (whole-clip processing, 11 windows), and **70 ms** for listening on a fake microphone. See [Latency](#latency) for what is and is not counted.
 
-**Tests**: 1303 Vitest unit and property tests in 106 files, and 138 Playwright end-to-end tests in Chromium (one of them against the production build, offline), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
+**Tests**: 1316 Vitest unit and property tests in 107 files, and 142 Playwright end-to-end tests in Chromium (one of them against the production build, offline), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
 
 **Size**: the YAMNet model is about 16 MB; the service worker caches about 18 MB in all at the first visit.
 
