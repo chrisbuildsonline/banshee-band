@@ -30,4 +30,7 @@ FROM base AS app
 RUN bun run build
 ENV PORT=4173
 EXPOSE 4173
-CMD ["sh", "-c", "exec bunx vite preview --host 0.0.0.0 --port ${PORT:-4173} --strictPort"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 4173) + '/relay/info').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+# The phone band needs this computer's LAN address in its QR code; a container only knows its own bridge address,
+# so pass it: docker run -p 4173:4173 -e BANSHEE_PUBLIC_HOST=192.168.1.23:4173 banshee-band
+CMD ["sh", "-c", "echo \"Banshee Band on http://localhost:${PORT:-4173} (phone band: set BANSHEE_PUBLIC_HOST=<LAN address>:<port>)\" && exec bunx vite preview --host 0.0.0.0 --port ${PORT:-4173} --strictPort"]

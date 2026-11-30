@@ -23,6 +23,10 @@ describe('Dockerfile', () => {
     expect(cmd).toContain('--host 0.0.0.0');
     expect(cmd).toContain('--port ${PORT:-4173}');
     expect(cmd).toContain('--strictPort');
+    // A health check on the relay's info path (it answers only when the server, relay included, is up), and the
+    // URL printed at start.
+    expect(last.body).toMatch(/^HEALTHCHECK .+\/relay\/info/m);
+    expect(cmd).toContain('http://localhost:${PORT:-4173}');
   });
 
   it('keeps the whole gate in a stage named test that prints a verdict', () => {
