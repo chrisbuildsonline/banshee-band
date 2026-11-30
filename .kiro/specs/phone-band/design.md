@@ -11,10 +11,10 @@ The station already plays every alert on a list of `HapticOutput` objects. This 
  -----------------------------                  -----------------------------------------               ------------------
  runSound / createLive -> decision
    -> outputs[]: simulator, phone, wristband
-   -> + phone-band output ---- POST /relay/ROOM?role=station  {alert}  --> hub.publish ---- SSE event: message ---> EventSource
+   -> + phone-band output ---- POST /relay/ROOM?role=station&token=ST  {alert}  --> hub.publish ---- SSE event: message ---> EventSource
                                                                               |                                      |
- station card <---- SSE presence / hello ---- GET /relay/ROOM/events?role=station  <-- hub.join                       phoneVibration(side, rhythm)
-   QR of http://LAN:port/phone.html?room=ROOM                                                                         navigator.vibrate(...)
+ station card <---- SSE presence / hello ---- GET /relay/ROOM/events?role=station&token=ST  <-- hub.join                       phoneVibration(side, rhythm)
+   QR of http://LAN:port/phone.html?room=ROOM&key=BANDTOKEN   (after "Pair a phone": POST /relay/rooms)                                                                         navigator.vibrate(...)
    "1 phone band connected"                   GET /relay/info  -> LAN addresses, port, local-only?                    ghost + arrow + words + edge flash
 ```
 
@@ -23,6 +23,20 @@ Everything on the server is in memory. A room exists while it has a listener. No
 Why a relay inside the app server and not WebRTC or a hosted service: the station and the phone then need no signalling server, no STUN or TURN, no account and no internet. The server that serves the page is already reachable from the phone (that is how the phone got the page), so the relay needs no extra port or setup. The cost is that a static host cannot run it. The card says so (Requirement 7.3).
 
 Why Server-Sent Events plus POST and not a WebSocket: Node has no built-in WebSocket server, and a dependency is not allowed (Requirement 1.4). SSE and POST are plain HTTP, work through Vite's `connect` middleware in dev and preview, and `EventSource` reconnects by itself.
+
+## Security review: rooms and capability tokens
+
+A security review found that the room code was the only protection: anyone on the network who guessed it could join as a station and send false alerts, and a POST told a caller whether a room existed. It changed the relay as below. Where an older section of this file says otherwise (the hub signature, the routing table, "Room id", "Direction", the first Risks point, Choice 6), this section wins.
+
+- **Only a station creates a room.** `POST /relay/rooms` returns `{ ok, room, stationToken, bandToken }`: a room made on the server and two random 128-bit capability tokens in base64url (22 characters), one per role. A client never picks a room or a token. One client address may hold at most `MAX_ROOMS_PER_CLIENT` (4) rooms.
+- **A token for every act.** Joining (`GET /relay/<room>/events?role=&token=`) and posting (`POST /relay/<room>?role=&token=`) need the token of that role. The room code alone lets nobody act. `DELETE /relay/<room>?token=<station token>` closes a room.
+- **The station creates its room on a press, not on load.** The Phone band card has a "Pair a phone" pill. It calls `POST /relay/rooms` and keeps `{ room, stationToken, bandToken }` in `sessionStorage` under `banshee-band.relay-room.v2`. A **New room** pill closes the old room (`DELETE`) and makes a new one. Until the press there is no room and no QR code.
+- **The phone URL carries the band token:** `http://<host>/phone.html?room=<room>&key=<band token>`, built by `phoneUrl(info, room, key)`. The phone page joins with that key. It never sees the station token.
+- **No oracle.** A wrong token and an unknown room get the same answer: `404` `{ "ok": false, "error": "not-found" }`, or, for an event stream (`Accept: text/event-stream`), `200` and one `event: refused` with `{"error":"not-found"}`. A valid POST always answers `{ "ok": true }`, with no delivery count, whether or not the room exists, the token is right, or anyone listens.
+- **Rooms do not linger.** A room is dropped when its last listener leaves, or `ROOM_IDLE_MS` (30 s) after its station left, a room that nobody joined included. The plugin calls `hub.sweep()` on a timer. When a room is closed or dropped, the hub hands every listener `{ type: 'closed' }` and the server ends that stream, so no stream outlives its room.
+- **Hub API:** `create(room, tokens, owner)`, `join(room, role, token, deliver)`, `publish(room, from, token, message)`, `close(room, stationToken)`, `sweep()`, `counts(room)`, `size()`, with the clock passed in (`createHub({ clock })`), so the hub still holds no timer and reads no global time. `HubEvent` gains `{ type: 'closed' }`.
+- **Phone page, room gone.** When its room is gone (the station made a new one, the server restarted, or the key is wrong: the relay does not say which) the page shows "This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again." and does not retry.
+- **Still true.** Plain HTTP on a local network: anyone who can read the traffic or the link can use the tokens. The tokens stop guessing and stray posts, not an eavesdropper.
 
 ## Files
 
@@ -100,14 +114,19 @@ export function allowedFrom(role: RelayRole, kind: RelayMessage['kind']): boolea
 ```ts
 export type HubEvent =
   | { type: 'message'; message: RelayMessage }
-  | { type: 'presence'; station: number; band: number };
+  | { type: 'presence'; station: number; band: number }
+  | { type: 'closed' };                                   // security review: the room ended
 export type JoinResult =
   | { ok: true; leave(): void }
-  | { ok: false; error: 'bad-room' | 'bad-role' | 'room-full' | 'too-many-rooms' };
+  | { ok: false; error: 'bad-room' | 'bad-role' | 'not-found' | 'room-full' };   // wrong token and unknown room are both 'not-found'
 
-export function createHub(limits?: { maxListeners?: number; maxRooms?: number }): {
-  join(room: string, role: RelayRole, deliver: (e: HubEvent) => void): JoinResult;
-  publish(room: string, from: RelayRole, message: RelayMessage): { delivered: number };
+// security review: the clock is passed in; only create() makes a room; every join and publish needs the role's token
+export function createHub(options?: { clock?: () => number; maxListeners?: number; maxRooms?: number }): {
+  create(room: string, tokens: { station: string; band: string }, owner: string): { ok: boolean; error?: string };
+  join(room: string, role: RelayRole, token: string, deliver: (e: HubEvent) => void): JoinResult;
+  publish(room: string, from: RelayRole, token: string, message: RelayMessage): { delivered: number };
+  close(room: string, stationToken: string): { ok: boolean };
+  sweep(): void;                                          // drops rooms idle for ROOM_IDLE_MS after their station left
   counts(room: string): { station: number; band: number };
   size(): { rooms: number; listeners: number };
 };
@@ -142,8 +161,10 @@ export function relayPlugin(): Plugin;      // configureServer + configurePrevie
 | Request | Result |
 |---|---|
 | `GET /relay/info` | `200` JSON of Requirement 4.2 |
-| `GET /relay/<room>/events?role=…` | SSE stream (4.3), or `400` bad-room / bad-role, or `429` room-full / too-many-rooms |
-| `POST /relay/<room>?role=…` | `200 { ok, delivered }`, or a `400` code of 4.6 |
+| `POST /relay/rooms` | `200 { ok, room, stationToken, bandToken }` (security review), or a refusal when the client already holds 4 rooms |
+| `DELETE /relay/<room>?token=<station token>` | closes the room, `{ ok: true }`; a wrong token and an unknown room get the same answer |
+| `GET /relay/<room>/events?role=…&token=…` | SSE stream (4.3), or `400` bad-room / bad-role, `429` room-full, `404 not-found` (an `event: refused` for an event stream) for a wrong token or an unknown room |
+| `POST /relay/<room>?role=…&token=…` | `{ ok: true }` for a valid message, always, or a `400` code of 4.6 |
 | other path under `/relay/` | `404` `{ ok: false, error: 'not-found' }` |
 | right path, other method | `405` with `Allow` |
 | path outside `/relay` | `next()` |
@@ -194,7 +215,7 @@ export function isLoopback(address: string): boolean;
 export function rankAddresses(interfaces: Record<string, readonly { address: string; family: string | number; internal: boolean }[] | undefined>): string[];
 export interface RelayInfo { ok: true; v: 1; addresses: string[]; port: number; listensBeyondLocalhost: boolean; publicHost: string | null }
 export function isRelayInfo(x: unknown): x is RelayInfo;
-export function phoneUrl(info: Pick<RelayInfo, 'addresses' | 'port' | 'publicHost'>, room: string): string | null;
+export function phoneUrl(info: Pick<RelayInfo, 'addresses' | 'port' | 'publicHost'>, room: string, key: string): string | null;   // security review: key is the band token
 ```
 
 `family` is `'IPv4'` in older Node and `4` in newer; `rankAddresses` accepts both. Ranking is by the first match of `192.168.`, `10.`, `172.16.`–`172.31.`, else last, stable inside a group. `isRelayInfo` checks every field's type and range (`port` an integer from 1 to 65535, addresses strings that match an IPv4 pattern), so a page that answers with something else is "no relay".
@@ -425,7 +446,7 @@ The two-context Playwright test needs the real relay, so it runs against the dev
 
 ## Risks and open points
 
-- **The room id is the only protection.** Anyone on the same network who knows or guesses the room can join as `station` or `band`: as `band` to read alerts, as `station` to send false ones. 2^30 ids, 32 rooms and 8 listeners per room make a guess slow and a join visible ("2 phone bands connected" on the card), but this is not authentication. The README says to use it on a home or demo network, and not on a public Wi-Fi. A per-room secret in the URL fragment (not sent in the query) with a signed message would harden it; it is out of scope.
+- **The room code is no longer the protection (amended by the security review).** Joining and posting need a 128-bit capability token per role, and only a station creates a room (see "Security review" above). Remaining risk: the link and the traffic are plain HTTP on the local network, so anyone who can read them can use the tokens, and anyone holding the band token can read the alerts of that room. A guess of a token is not feasible, a wrong token and an unknown room look the same, and a room is dropped 30 s after its station left. This is acceptable for a home or demo network and is said in the README; it is not for a public Wi-Fi.
 - **Alert metadata is derived data.** `privacy.md` says no remote logging of derived features. The relay sends class, side, urgency and rhythm over the local network to a device the user opened on purpose, keeps nothing and never logs. This differs from "never leaves the device" and is stated in the README ("nothing leaves the local network").
 - **Plain HTTP.** The phone page is served over `http://<LAN>:<port>`, an insecure context. `navigator.vibrate` and `EventSource` work there in Chromium (vibration needs only a user activation). Wake Lock and the service worker do not, so the page can sleep, and the install and offline features do not apply to the phone page. A locked phone or a background tab may not buzz.
 - **Android power saving** can throttle timers and stop vibration in a hidden tab. Nothing to do in the page; the README says to keep the screen on.
@@ -445,6 +466,6 @@ The two-context Playwright test needs the real relay, so it runs against the dev
 3. **The phone band ignores Buzz on.** A connected phone buzzes whatever Buzz on says; the class switches, the loudness levels and the strength setting still apply. The alternative, a fourth Buzz on choice, would add an option to the Settings sheet and to the intro.
 4. **`hello` and `bye` carry the phone's state** (`armed`, `vibrate`) for one extra line on the card ("Ready to vibrate", "Screen only: …"). Presence, not these messages, gives the count.
 5. **Presence and `refused` are server events** and not message kinds, so a client cannot fake them. The four message kinds are as requested.
-6. **A `429` for a full room** (the request said "at most 8 listeners" and "bad input gets a 400", and a full room is not bad input). `EventSource` clients get the same fact as an `event: refused`, because a browser does not expose the status of a failed `EventSource`.
+6. **A `429` for a full room** (the request said "at most 8 listeners" and "bad input gets a 400", and a full room is not bad input). `EventSource` clients get the same fact as an `event: refused`, because a browser does not expose the status of a failed `EventSource`. After the security review the same holds for `not-found` (a wrong token or an unknown room).
 7. **Versions 1 to 6 of the QR code**, level M. This avoids the version-information blocks of version 7 and up, and fits any URL of up to 106 bytes.
 8. **New tokens** `--bb-qr-bg` and `--bb-qr-fg`, the same in Day and Night, for the scan plate.

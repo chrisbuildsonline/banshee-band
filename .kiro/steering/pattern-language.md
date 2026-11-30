@@ -15,3 +15,4 @@ Rules for patterns in `src/haptics/`.
 - Priority: higher urgency preempts lower. Do not queue stale alerts. Rate-limit repeats of the same class and side.
 - Patterns are data (arrays of on/off durations plus per-motor level), not code. Output must work for the band, the simulator and `navigator.vibrate`. The phone fallback has no side or intensity control, so rhythm alone must still identify the class.
 - A distinctiveness test must pass. It compares every pair of patterns by rhythm (pulse count and timing distance above a threshold) and checks the minimum gap and duration limits. Adding or changing a pattern requires that test to pass, and a property test over side and urgency to show rhythm identity does not change.
+- On the phone band (a phone with one motor) a side cue of short ticks comes before the class rhythm: one tick for left, two for right, none for centre or unknown. The rhythm itself is unchanged.

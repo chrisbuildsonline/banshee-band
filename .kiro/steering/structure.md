@@ -16,7 +16,9 @@ src/classify/   YAMNet loading and inference, label-to-class mapping
   labelmap.ts         buildLabelMap: rules and class map to a frozen LabelMap, throws on an unknown, repeated or double-claimed name (pure)
   aggregate.ts        aggregateScores: 521 scores to one Classification, max per class, threshold, priority on ties (pure)
   errors.ts           ClassifyError with a fixed plain-language message per code (pure)
-  classifier.ts       createClassifier: loads the class map and the model, warm-up, one frame at a time; the only file that imports TensorFlow.js (dynamic import)
+  classifier.ts       createClassifier: loads the class map and the model, warm-up, one frame at a time; the only file that imports `@tensorflow/tfjs` (dynamic import)
+  backend.ts          selectBackend: the WASM backend or the default, with fall back; tf passed in; the only file that imports `@tensorflow/tfjs-backend-wasm` (dynamic import)
+  wasm-paths.ts       the three TF.js WASM binaries as bundled `?url` imports, for setWasmPaths (loaded only for backend 'wasm')
   vite-env.d.ts       Vite client types for import.meta.env.BASE_URL
   index.ts            public exports
 src/bearing/    GCC-PHAT bearing estimation
@@ -53,6 +55,8 @@ src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow =
   outline.ts          shapeParts, pathLength, dashFor: outer/details/eyes split and the uncertain dash pattern (pure)
   layout.ts           layoutGhost, layoutGhosts, ghostBasePx, ghostBlock (pure, uses sideOf)
   life.ts             createGhostSet: newest first, cap 4, expiry (time passed in)
+  ripple.ts           ringsFor: ripple rings of a landing ghost (pure)
+  atmosphere.ts       fog, motes, flash strength and the text rectangles the atmosphere keeps clear (pure)
   text.ts             list item text, canvas label summary, data-x
   glyph.ts            glyphSpec and createGlyph: inline SVG list glyphs
   draw.ts             drawField: furniture, uncertain arc, ghosts, labels (canvas only)
@@ -62,6 +66,11 @@ src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow =
 src/station/    listening station (index.html): microphone or sample clip to ghost, row, pattern and pipeline view
   constants.ts        PEAK_BUCKETS, MAX_ROWS
   dock.ts             mountDock: the phone bottom bar as a dock that collapses after a sound and opens again from its Try a sound pill
+  demo.ts             DEMO_STEPS and planDemo: the three-clip demo as data and its schedule (pure)
+  empty-field.ts      mountEmptyField: the empty ghost field with the Play the demo button
+  hint.ts             mountHint: the first-visit hint; the intro now opens only from its How it works button or from Settings
+  phone-card.ts       mountPhoneBand: the Phone band card (Pair a phone, QR code, status, New room)
+  phone-card.css      Phone band card styles, design tokens only
   types.ts            TrySide, StageName, StageTimes, RunnerDeps, RunFailure, RunResult (the ok run result carries `latencyMs` and `onset`, clip or live)
   wav.ts              decodePcm16kWav: 16 kHz mono 16-bit WAV to samples (pure)
   summary.ts          summariseClassifications, rmsDb, loudestRmsDb (pure)
@@ -97,9 +106,22 @@ src/pwa/        offline install: web manifest, generated icons, service worker
   routes.ts           routeFor: request to navigate, asset or ignore (pure)
   sw.ts               service worker: precache at install, cache-first fetch, old caches removed; built to /sw.js
   register.ts         registerServiceWorker: production only, sets data-offline-ready
+src/relay/      phone band relay: a phone on the same network is the band (alert metadata only, never audio)
+  protocol.ts         room alphabet and limits, room ids, message types, validateMessage, allowedFrom (pure)
+  hub.ts              createHub: rooms, tokens, listeners, presence, publish, close, sweep, with the clock passed in (pure)
+  addresses.ts        isLoopback, rankAddresses, phoneUrl, RelayInfo (pure)
+  qr.ts               QR encoder, versions 1 to 6, level M, no library; qrToSvg (pure)
+  phone-pattern.ts    phoneVibration: the side cue of ticks before the class rhythm (pure)
+  phone-view.ts       phoneView, phoneLineText, status texts, reconnectDelayMs (pure)
+  client.ts           fetchInfo, room creation and storage, joinRoom (EventSource and reconnect), postMessage; the only file with fetch and EventSource
+  phone-band-output.ts createPhoneBandOutput: the 'phone-band' HapticOutput, deps injected
+  index.ts            public exports
+phone.html      the phone page shell, with src/ui/phone-page.ts (script) and src/ui/phone-page.css (styles)
 src/ui/         settings, controls, text alerts, layout
   theme.ts            shared Day and Night theme control
   band-page.ts        band simulator page script: status pill, Connect band card, Feel a pattern card (also plays on the wristband when it is connected)
+  phone-page.ts       phone page script (phone.html): join the room with the band key, vibrate, ghost, arrow and edge flash
+  phone-page.css      phone page styles, design tokens only
   styleguide.ts       styleguide page script: theme control, Ghosts section (field and glyph grid)
 mcp/            banshee-log MCP server over stdio (recent_events, event_stats, replay_clip), run with bun
   log.ts              logPath, parseLog, readLog, appendRecord, recentEvents, eventStats: the JSONL sound log (parse and queries pure)
@@ -110,6 +132,10 @@ firmware/       ESP32 Arduino C++ for the two-motor band
   banshee-band/banshee-band.ino  BLE service, frame parser (same rules as decodeFrame), non-blocking two-motor PWM player
   README.md           parts list, wiring table, how to flash, the byte protocol with a worked example frame
 scripts/        build-time scripts: make-icons.ts (bun run icons) writes public/icons/*.png and public/manifest.webmanifest; log-clips.ts (bun run log:seed) replays every clip through the pipeline and appends the events to the sound log
+  scripts/relay-plugin.ts        the only Node code of the relay: createRelayHandler and relayPlugin, a Vite plugin for dev and preview; nothing in src imports it
+  scripts/firmware-build.ts      bun run firmware:build: compiles the ESP32 sketch with arduino-cli, writes firmware/BUILD.md
+  scripts/kiro-run.ts            bun run kiro:run: one kiro-cli chat, transcript saved to docs/kiro-runs/
+  scripts/kiro-hooks-run.ts      bun run kiro:hooks: each hook's command run by hand, output in docs/kiro-runs/hooks.txt
   scripts/hooks/patterns.ts      bun run hooks:patterns: a pattern file (default src/haptics/patterns.json) against the pattern language limits and checkDistinctiveness
   scripts/hooks/spec-tests.ts    bun run hooks:spec-tests: every spec requirement is listed by a task that names an existing test file, or is a known gap in spec-gaps.json
   scripts/hooks/spec-gaps.json   the known requirement gaps (spec#N) with their reasons
@@ -141,16 +167,20 @@ e2e/            Playwright tests
 public/         static files served as they are
   public/clips/                six CC0 or public-domain 16 kHz mono WAV fallback clips, manifest.json, LICENSE.txt (source, author and licence per clip)
   public/models/yamnet/        YAMNet TF.js graph model (model.json, four group1-shard*of4.bin), yamnet_class_map.csv, LICENSE.txt, SHA256SUMS; unmodified, checked by tests/classify/model-files.test.ts; about 16 MB
+  public/fonts/                Inter and Bricolage Grotesque (OFL), served locally, no font service
   public/icons/                the app icons, generated by bun run icons
   public/manifest.webmanifest  the web manifest, generated by bun run icons
 vite.config.ts  banshee-pwa plugin: injects the precache list and cache name into /sw.js, fails over 40 MB or on a missing file
+eval/           held-out evaluation
+  eval/clips/         37 held-out CC0 and public-domain clips with manifest.json; tests/classify/eval.ts (bun run classify:eval) writes docs/evaluation.md
 design/DESIGN.md  UI source of truth
 Dockerfile      two targets: the default (last) stage `app` builds the app and serves it with `vite preview --host 0.0.0.0 --port ${PORT:-4173} --strictPort` (EXPOSE 4173); the `test` stage (`docker build --target test`) runs typecheck, build, test and e2e and prints GATE PASSED or GATE FAILED; package.json scripts docker:serve and docker:test run them
 docs/           written documents
   docs/bearing.md     direction accuracy report, written by bun run bearing:report
   docs/yamnet.md      YAMNet notes
   docs/devpost.md     the Devpost submission text, numbers taken from the README
-  docs/screenshots/   README screenshots of the station, band simulator and pipeline card at 1440 px Day and Night, plus one 390 px Night phone shot, captured from the production build
+  docs/screenshots/   README screenshots of the station, band simulator and pipeline card at 1440 px Day and Night, plus one 390 px Night phone shot, made by the Playwright specs against the dev server and the production build
+  docs/kiro-runs/     unedited kiro-cli transcripts (bun run kiro:run, bun run kiro:hooks)
 .kiro/hooks/     Kiro agent hooks: on save, run bun run hooks:patterns, hooks:spec-tests, hooks:colour and hooks:fixtures
 ```
 

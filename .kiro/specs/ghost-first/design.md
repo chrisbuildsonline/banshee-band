@@ -33,10 +33,15 @@ Listen state 'listening' --> data-listening on the Listen card --> border beam (
 ## Decisions already made by the owner
 
 - The intro sheet is kept as it is, and opens only on request. The first-run flag key and value do not change.
-- The hint text, the eyebrow text, the demo order (knock left, doorbell right, alarm centre), the 1200 ms gap and the 140 px limit are fixed by the owner.
+- The hint text, the eyebrow text, the demo order (knock left, doorbell right, baby centre; the third step was the alarm before building, see below), the 1200 ms gap and the 140 px limit are fixed by the owner.
 - The station runs YAMNet on WASM (`@tensorflow/tfjs-backend-wasm` 4.22.0, SIMD build, files bundled by Vite). `createClassifier` gets `backend: 'wasm'`; without it nothing changes.
 - The ghost field is not sticky.
 - Effects are ported from Magic UI (ripple, shimmer button, border beam, particles, a fog) to plain CSS and TypeScript. No React and no animation library.
+
+Decisions made while building (they amend the lines above):
+
+- The demo's third step is the baby crying from the centre (`baby-cry-01`), not the smoke alarm. A steady alarm tone sounds alike on both channels, so its honest side is "unknown", which is a confusing first ghost. `DEMO_STEPS` is `knock-01` left, `doorbell-01` right, `baby-cry-01` centre, and the caption says "a baby crying in the centre". Requirements 4.1, 4.3 and 4.4 carry the change.
+- `setWasmPaths` refuses a file map without all three binaries, so the threaded SIMD file is mapped too. Without cross-origin isolation TF.js never fetches it. Requirement 8.3 carries the change.
 
 ## Dependency position
 
@@ -118,7 +123,7 @@ The hint is visually under the title block and its buttons are in the DOM after 
 export const DEMO_STEPS = [
   { clip: 'knock-01',       side: 'left'   },
   { clip: 'doorbell-01',    side: 'right'  },
-  { clip: 'alarm-smoke-01', side: 'centre' },
+  { clip: 'baby-cry-01',    side: 'centre' },   // amended: a steady alarm tone has no honest side
 ] as const;
 export const DEMO_GAP_MS = 1200;
 
@@ -186,10 +191,11 @@ import plainUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm.wasm?
 export const WASM_PATHS: Readonly<Record<string, string>> = {
   'tfjs-backend-wasm-simd.wasm': simdUrl,
   'tfjs-backend-wasm.wasm': plainUrl,
+  'tfjs-backend-wasm-threaded-simd.wasm': threadedUrl,   // amended while building
 };
 ```
 
-`setWasmPaths(WASM_PATHS)` takes a file map, so the files are found by name and no prefix is guessed. The map names the SIMD file the owner asked for and the plain file as the browser's own fallback for a CPU without SIMD. The threaded SIMD file is not mapped: it needs cross-origin isolation, which static hosting may not give, and the browser then uses the non-threaded build. A Playwright check asserts that no request goes to a `threaded` file.
+`setWasmPaths(WASM_PATHS)` takes a file map, so the files are found by name and no prefix is guessed. The map names the SIMD file the owner asked for and the plain file as the browser's own fallback for a CPU without SIMD. Amended while building: `setWasmPaths` refuses a file map without all three binaries, so the threaded SIMD file is mapped too (`threadedUrl`, a third `?url` import). It needs cross-origin isolation, which static hosting may not give; without it TF.js never fetches the file and uses the non-threaded build. A Playwright check asserts that no request goes to a `threaded` file.
 
 If the package's `exports` map blocks the deep `dist/*.wasm` import, task 2.2 (the spike) finds out and records the working import path in `docs/yamnet.md`. Fall-back plan in that case: copy the two files with a small Vite plugin into `public/`-like assets with `emitFile`, never from a CDN.
 
@@ -297,7 +303,7 @@ The dock script gets an initial state parameter. The station passes `'collapsed'
 |---|---|
 | `tests/classify/backend.test.ts` | fake `tf` objects: wasm starts and `getBackend` says `'wasm'`; the import throws; `setBackend` returns false; `ready` rejects; each returns the default and never throws; no `wanted` leaves the default untouched. `createClassifier` in Node without `backend` reports `'cpu'` as before. `createClassifier({ backend: 'wasm' })` with an injected failing `enableWasm` classifies on `'cpu'` and `backend` says so. |
 | `tests/classify/imports.test.ts` (extended) | only `backend.ts` and `wasm-paths.ts` mention the WASM package or `.wasm?url`; only `classifier.ts` imports `backend.ts` (dynamic for `wasm-paths`). |
-| `tests/station/demo.test.ts` | `DEMO_STEPS` literals (`knock-01` left, `doorbell-01` right, `alarm-smoke-01` centre); `DEMO_GAP_MS` is 1200; every clip id is in `public/clips/manifest.json`; `planDemo` gives 0, 1200, 2400 for runs that end early and waits for a late run; never two starts before the previous end. Property: for any run durations the starts are non-decreasing and at least the gap apart or at the previous end. |
+| `tests/station/demo.test.ts` | `DEMO_STEPS` literals (`knock-01` left, `doorbell-01` right, `baby-cry-01` centre); `DEMO_GAP_MS` is 1200; every clip id is in `public/clips/manifest.json`; `planDemo` gives 0, 1200, 2400 for runs that end early and waits for a late run; never two starts before the previous end. Property: for any run durations the starts are non-decreasing and at least the gap apart or at the previous end. |
 | `tests/station/hint-styles.test.ts` | the token-only rule of `settings-styles.test.ts` applied to `hint.css`; `@keyframes` only inside `prefers-reduced-motion: no-preference`; linked from `index.html`; the new tokens exist in `tokens.css` with a `0s` form under reduced motion. |
 | `tests/ghosts/ripple.test.ts` | literal rings: urgent at age 0, 220, 440, 1600, 2000; medium and low give one ring; no rings at or after the end; a pulse ring for an urgent latest ghost at 2400 and 4800 and none when not latest; no ring starts more than 3 times in a second. |
 | `tests/ghosts/atmosphere.test.ts` | `flashStrength` at -90, -80, -45, -10, 0 and `NaN`; `particlesAt` count 12, radius at most 3, alpha at most 0.25, same output for the same seed and time, speed under 12 px/s between two times; `fogAt` at most 3 blobs and a loop of at least 40 s; token and constant agree. |

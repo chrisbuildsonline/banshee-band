@@ -2,6 +2,8 @@
 
 Each task ends in a test gate. Write the test first, see it fail for the right reason (a stub that throws `not implemented`, or a missing module), then implement. Run `bun run typecheck` and `bun run test` at every gate, and `bun run e2e` at every gate that touches a page or the server. Requirement numbers refer to `requirements.md`. Do not add dependencies. Tests use literal strings, numbers and arrays for the values the requirements fix (room alphabet, limits, status texts, vibration arrays). Do not change `src/haptics/`, `src/audio/`, `src/classify/`, `src/bearing/` or `src/events/`.
 
+Tasks 2, 5, 6, 7, 8, 9 and 10 below were written for the first design (room code only). A security review then changed the relay; task 14 records that change and its tests, and where a test or step above names the old calls (`join(room, role, deliver)`, `publish(room, from, message)`, `delivered`, `phone.html?room=`, `banshee-band.relay-room.v1`), task 14 and the amended requirements win.
+
 Before task 1 read `.kiro/steering/*.md`, `design/DESIGN.md` (Principles, Pills, Status pills, Cards, the contrast table), `src/band/` (types, labels, index, phone-output), `src/haptics/` (types, constants, patterns.json), `src/station/` (station, settings, format, pipeline, status, pipeline-view, dock), `src/ghosts/glyph.ts`, `src/ui/band-page.ts`, `src/ui/theme.ts`, `band.html`, `src/pwa/routes.ts`, `src/pwa/precache.ts`, `vite.config.ts`, `playwright.config.ts`, `tests/band/boundaries.test.ts`, `tests/pwa/`, `tests/readme.test.ts`, `tests/writeup.test.ts`, `tests/docker.test.ts`, `e2e/fixtures.ts`, `e2e/band-link.spec.ts`, `e2e/a11y.spec.ts`, `e2e/offline.spec.ts` and `e2e/station.spec.ts`. Do the tasks in order.
 
 - [ ] 1. Relay protocol and boundaries
@@ -111,3 +113,14 @@ Before task 1 read `.kiro/steering/*.md`, `design/DESIGN.md` (Principles, Pills,
   - [ ] 13.2 Write the commit summary: what is built; the tests added; that the vibration is checked only through a stub in headless Chromium and has not been felt on a real phone unless someone did it; whether a third-party decoder read the QR code; whether Docker was run; the choices listed under "Choices" in `design.md` that need a yes or no.
     - _Requirements: 15.2, 16.1_
   - **Gate:** all four commands exit 0; `dist/phone.html` is present; the summary states what was and was not verified.
+
+- [x] 14. Security review: rooms and capability tokens
+  - [x] 14.1 Hub: `create(room, tokens, owner)`, `join(room, role, token, deliver)`, `publish(room, from, token, message)`, `close(room, stationToken)`, `sweep()`, `counts(room)` and `size()`, with the clock passed in (`createHub({ clock })`). Only `create` makes a room. A wrong token and an unknown room get the same answer. A room is dropped when its last listener leaves, or `ROOM_IDLE_MS` (30 s) after its station left, a room nobody joined included. At most `MAX_ROOMS_PER_CLIENT` (4) rooms per client address. A closed or dropped room hands each listener `{ type: 'closed' }`. Proved by `tests/relay/hub.test.ts`.
+    - _Requirements: 3.1-3.9, 14.3_
+  - [x] 14.2 Server: `POST /relay/rooms` returns `{ ok, room, stationToken, bandToken }` (two random 128-bit tokens in base64url, 22 characters, one per role); joining and posting need the token of the role; `DELETE /relay/<room>?token=<station token>` closes a room; a wrong token and an unknown room get `404` `not-found` (or `event: refused` with `{"error":"not-found"}` for an event stream); a valid POST always answers `{ "ok": true }` with no delivery count; the server ends each stream of a closed or dropped room and sweeps on a timer. Proved by `tests/relay/server.test.ts` and `e2e/relay.spec.ts`.
+    - _Requirements: 4.3-4.6, 4.10, 14.6, 14.10_
+  - [x] 14.3 Client and station card: `phoneUrl(info, room, key)`; a "Pair a phone" pill makes the room on a press and not on page load; `{ room, stationToken, bandToken }` is kept in `sessionStorage` under `banshee-band.relay-room.v2`; a New room pill closes the old room and makes a new one; the station and the phone join with their own token. Proved by `tests/relay/client.test.ts` and `tests/relay/reconnect.test.ts`.
+    - _Requirements: 5.3, 7.4, 7.5, 7.7, 14.7_
+  - [x] 14.4 Phone page: the link `phone.html?room=<room>&key=<band token>`; when its room is gone (`not-found` refusal or `closed`) the page says "This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again." and does not retry. Proved by `e2e/phone-band.spec.ts`.
+    - _Requirements: 10.2, 11.1, 11.9, 14.9_
+  - **Gate:** `tests/relay/hub.test.ts`, `tests/relay/server.test.ts`, `tests/relay/client.test.ts`, `tests/relay/reconnect.test.ts`, `e2e/phone-band.spec.ts` and `e2e/relay.spec.ts` pass.

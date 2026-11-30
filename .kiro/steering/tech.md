@@ -8,12 +8,14 @@ inclusion: always
 
 - TypeScript (strict), Vite
 - Web Audio API for capture and processing
-- TensorFlow.js with the YAMNet audio classifier
+- TensorFlow.js with the YAMNet audio classifier. The station runs YAMNet on the TF.js WASM backend (`@tensorflow/tfjs-backend-wasm`, SIMD, binaries bundled by Vite and served from the app's own origin, falls back to the default backend if WASM cannot start). The Node tests and scripts run it on the CPU backend.
 - Custom GCC-PHAT stereo bearing DSP module (no DSP libraries)
 - Haptic priority engine with a vibration pattern language
 - Web Bluetooth to an optional ESP32 band (Arduino C++, two motors: left and right)
 - Software band simulator and `navigator.vibrate` fallback
 - Canvas ghost renderer
+- Two OFL fonts (Inter and Bricolage Grotesque) bundled locally in `public/fonts/`; no font service
+- Phone band relay on the app's own server (a Vite plugin for dev and preview): Server-Sent Events plus POST, no WebSocket and no new dependency
 - Node.js MCP server `banshee-log` (`mcp/`)
 - Tests: Vitest (unit and property-based with fast-check), Playwright e2e, `tsc` type check
 - Package manager and script runner: bun
