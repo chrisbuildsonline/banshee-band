@@ -4,8 +4,12 @@
 // time are passed in; listeners are plain functions.
 import { isRoomId, isToken, MAX_LISTENERS_PER_ROOM, MAX_ROOMS, MAX_ROOMS_PER_CLIENT, RELAY_ROLES, ROOM_IDLE_MS, type RelayMessage, type RelayRole } from './protocol';
 
-/** What the hub hands a listener: a message from the other role, or the room's counts after a join or leave. */
-export type HubEvent = { type: 'message'; message: RelayMessage } | { type: 'presence'; station: number; band: number };
+/**
+ * What the hub hands a listener: a message from the other role, the room's counts after a join or leave, or
+ * `closed` when the room is removed (closed by its station or dropped as idle): the stream must end then, so a
+ * removed room's listeners never outlive it and slip past the caps.
+ */
+export type HubEvent = { type: 'message'; message: RelayMessage } | { type: 'presence'; station: number; band: number } | { type: 'closed' };
 
 /** The result of `join`. `no-room` covers an unknown room and a wrong token alike, so neither is revealed. */
 export type JoinResult = { ok: true; leave(): void } | { ok: false; error: 'bad-role' | 'no-room' | 'room-full' };
@@ -103,9 +107,24 @@ export function createHub(limits: { maxListeners?: number; maxRooms?: number; ma
     send(room, { type: 'presence', ...counts(room) }, () => true);
   }
 
+  /** Removes a room and tells each of its listeners to end its stream. */
+  function drop(room: string): void {
+    const r = rooms.get(room);
+    if (!r) return;
+    rooms.delete(room);
+    for (const l of r.listeners.values()) {
+      try {
+        l.deliver({ type: 'closed' });
+      } catch {
+        // Its stream is gone already.
+      }
+    }
+    r.listeners.clear();
+  }
+
   function sweep(): void {
     const now = clock();
-    for (const [id, r] of [...rooms]) if (r.idleSince !== null && now - r.idleSince >= idleMs) rooms.delete(id);
+    for (const [id, r] of [...rooms]) if (r.idleSince !== null && now - r.idleSince >= idleMs) drop(id);
   }
 
   return {
@@ -144,14 +163,7 @@ export function createHub(limits: { maxListeners?: number; maxRooms?: number; ma
     close(room, stationToken) {
       const r = rooms.get(room);
       if (!r || !same(stationToken, r.tokens.station)) return false;
-      for (const l of r.listeners.values()) {
-        try {
-          l.deliver({ type: 'presence', station: 0, band: 0 });
-        } catch {
-          // Going anyway.
-        }
-      }
-      rooms.delete(room);
+      drop(room);
       return true;
     },
     sweep,

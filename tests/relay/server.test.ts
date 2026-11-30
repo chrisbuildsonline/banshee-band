@@ -185,6 +185,20 @@ describe('relay server (phone-band R4)', () => {
     expect((await fetch(`${base}/relay/info`)).status).toBe(200);
   });
 
+  it('closing a room ends its open streams, so they no longer hold a place', async () => {
+    const r = await newRoom();
+    const station = await stream(r.room, 'station', r.stationToken);
+    await station.next();
+    const band = await stream(r.room, 'band', r.bandToken);
+    await band.next();
+    await station.next();
+    expect((await fetch(`${base}/relay/${r.room}?token=${r.stationToken}`, { method: 'DELETE' })).status).toBe(200);
+    expect(await band.next()).toEqual({ event: 'refused', data: { error: 'not-found' } });
+    await expect(band.raw()).resolves.toBe('');
+    expect(await station.next()).toEqual({ event: 'refused', data: { error: 'not-found' } });
+    expect(hub.counts(r.room)).toEqual({ station: 0, band: 0 });
+  });
+
   it('a full room: 429 JSON for a plain request, a refused event for an event stream', async () => {
     const r = await newRoom();
     const open = [await stream(r.room, 'band', r.bandToken), await stream(r.room, 'band', r.bandToken), await stream(r.room, 'band', r.bandToken)];

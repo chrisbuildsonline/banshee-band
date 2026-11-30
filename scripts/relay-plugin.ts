@@ -69,8 +69,16 @@ function openStream(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOp
       throw new Error('slow client');
     }
   };
-  const deliver = (e: HubEvent) =>
+  const deliver = (e: HubEvent) => {
+    if (e.type === 'closed') {
+      // The room was removed: say so the way a refused join does (the client stops retrying), then end the stream.
+      leave = null;
+      if (!open) return;
+      if (!res.writableEnded && !res.destroyed) res.end(`event: refused\ndata: ${JSON.stringify({ error: 'not-found' })}\n\n`);
+      return close();
+    }
     write(e.type === 'presence' ? `event: presence\ndata: ${JSON.stringify({ station: e.station, band: e.band })}\n\n` : `event: message\ndata: ${encodeMessage(e.message)}\n\n`);
+  };
   const joined = o.hub.join(room, role, token, deliver);
   if (!joined.ok) {
     // An unknown room and a wrong token get the same answer, so a guessed code learns nothing.

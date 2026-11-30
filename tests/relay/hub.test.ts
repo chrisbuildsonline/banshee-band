@@ -96,3 +96,26 @@ describe('relay hub (phone-band R3, hardened)', () => {
     expect(hub.size().rooms).toBe(0);
   });
 });
+
+describe('a removed room ends its listeners (no stream outlives its room)', () => {
+  it('close and sweep hand every listener a closed event, and the room counts nothing after', () => {
+    let now = 0;
+    const hub = createHub({ idleMs: 1000, clock: () => now });
+    hub.create('K7QX2M', T, 'a');
+    hub.create('ABCDEF', OTHER, 'a');
+    const a = sink();
+    const b = sink();
+    const c = sink();
+    hub.join('K7QX2M', 'station', T.station, a.deliver);
+    hub.join('K7QX2M', 'band', T.band, b.deliver);
+    hub.join('ABCDEF', 'band', OTHER.band, c.deliver);
+    expect(hub.close('K7QX2M', T.station)).toBe(true);
+    expect(a.got.at(-1)).toEqual({ type: 'closed' });
+    expect(b.got.at(-1)).toEqual({ type: 'closed' });
+    // ABCDEF never had a station: idle from its creation, so the sweep drops it and ends the phone's stream.
+    now = 1000;
+    hub.sweep();
+    expect(c.got.at(-1)).toEqual({ type: 'closed' });
+    expect(hub.size()).toEqual({ rooms: 0, listeners: 0 });
+  });
+});
