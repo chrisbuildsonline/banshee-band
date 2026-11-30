@@ -1,6 +1,6 @@
 // Where a phone can reach this computer (phone-band R5): LAN IPv4 addresses in a useful order, the /relay/info
 // shape, and the phone page URL for a room. Pure.
-import { isRoomId, isToken } from './protocol';
+import { isRoomId, isToken } from './protocol.ts';
 
 /** What `GET /relay/info` answers. */
 export interface RelayInfo {

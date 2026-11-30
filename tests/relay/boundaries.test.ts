@@ -13,7 +13,7 @@ describe('relay boundaries', () => {
       for (const banned of ['document', 'window', 'navigator', 'fetch(', 'EventSource', 'sessionStorage', 'localStorage', 'console.', 'Math.random', 'Date', 'process.', 'setTimeout', 'setInterval', "from 'node:"]) {
         expect(code.includes(banned), `${f}: ${banned}`).toBe(false);
       }
-      for (const m of code.matchAll(/from '([^']+)'/g)) expect(['../events', '../haptics', './protocol'], `${f}: ${m[1]}`).toContain(m[1]);
+      for (const m of code.matchAll(/from '([^']+)'/g)) expect(['../events', '../haptics', '../events/constants.ts', '../haptics/constants.ts', './protocol', './protocol.ts'], `${f}: ${m[1]}`).toContain(m[1]);
     }
   });
 

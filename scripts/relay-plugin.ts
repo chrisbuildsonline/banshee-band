@@ -6,9 +6,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import type { Plugin } from 'vite';
-import { isLoopback, rankAddresses } from '../src/relay/addresses';
-import { createHub, type Hub, type HubEvent } from '../src/relay/hub';
-import { allowedFrom, encodeMessage, isRoomId, isToken, MAX_MESSAGE_BYTES, RELAY_ROLES, roomIdFromBytes, validateMessage, type RelayRole } from '../src/relay/protocol';
+import { isLoopback, rankAddresses } from '../src/relay/addresses.ts';
+import { createHub, type Hub, type HubEvent } from '../src/relay/hub.ts';
+import { allowedFrom, encodeMessage, isRoomId, isToken, MAX_MESSAGE_BYTES, RELAY_ROLES, roomIdFromBytes, validateMessage, type RelayRole } from '../src/relay/protocol.ts';
 
 /** What the handler needs: the hub, the network facts of /relay/info and the keep-alive period. */
 export interface RelayHandlerOptions {

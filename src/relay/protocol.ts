@@ -1,7 +1,11 @@
 // The phone band relay protocol (phone-band R2): room ids and the four messages, one exact definition for the
 // server, the station and the phone. Pure: no DOM, no Node, no clock, no randomness.
-import { URGENCY_LEVELS, type Urgency } from '../events';
-import { PATTERN_CLASSES, type HapticClass, type Side } from '../haptics';
+// Constants by file with their extension: vite.config.ts loads this module through scripts/relay-plugin.ts, and
+// Vite's native config loader wants explicit files, not directory indexes.
+import { URGENCY_LEVELS } from '../events/constants.ts';
+import type { Urgency } from '../events';
+import { PATTERN_CLASSES } from '../haptics/constants.ts';
+import type { HapticClass, Side } from '../haptics';
 
 /** Room id characters: 32 letters and digits without I, O, 0 and 1, so a code read aloud is not misread. */
 export const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

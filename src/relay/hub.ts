@@ -2,7 +2,7 @@
 // role; joining and posting need the role's token. Presence on every join and leave, delivery to the other role.
 // A room is dropped when its last listener leaves, or ROOM_IDLE_MS after its station left. Pure: tokens, owner and
 // time are passed in; listeners are plain functions.
-import { isRoomId, isToken, MAX_LISTENERS_PER_ROOM, MAX_ROOMS, MAX_ROOMS_PER_CLIENT, RELAY_ROLES, ROOM_IDLE_MS, type RelayMessage, type RelayRole } from './protocol';
+import { isRoomId, isToken, MAX_LISTENERS_PER_ROOM, MAX_ROOMS, MAX_ROOMS_PER_CLIENT, RELAY_ROLES, ROOM_IDLE_MS, type RelayMessage, type RelayRole } from './protocol.ts';
 
 /**
  * What the hub hands a listener: a message from the other role, the room's counts after a join or leave, or
