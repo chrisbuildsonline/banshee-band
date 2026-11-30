@@ -67,6 +67,13 @@ a {
   font-family: var(--bb-font-family);
 }
 
+/* Display, titles and card headings: the bundled display face. */
+.bb-display,
+.bb-title,
+.bb-heading {
+  font-family: var(--bb-font-display);
+}
+
 .bb-display {
   font-size: var(--bb-type-display-size);
   line-height: var(--bb-type-display-line);

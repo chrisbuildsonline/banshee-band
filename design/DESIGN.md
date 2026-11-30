@@ -675,7 +675,8 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-space-6` | `32px` | `same` | Space step 6 |
 | `--bb-space-7` | `48px` | `same` | Space step 7 |
 | `--bb-space-8` | `64px` | `same` | Space step 8 |
-| `--bb-font-family` | `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | `same` | System font stack |
+| `--bb-font-family` | `"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | `same` | Body and UI text: Inter, bundled, system fallback |
+| `--bb-font-display` | `"Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif` | `same` | Display, titles and card headings: Bricolage Grotesque, bundled |
 | `--bb-type-display-size` | `clamp(2.5rem, 1.75rem + 3vw, 4rem)` | `same` | Display size |
 | `--bb-type-display-line` | `1.05` | `same` | Display line height |
 | `--bb-type-display-weight` | `700` | `same` | Display weight |
@@ -699,3 +700,10 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-motion-fast` | `150ms` | `same` | Hover, press, focus, theme change |
 | `--bb-motion-slow` | `400ms` | `same` | Alert entry, card reveal |
 | `--bb-motion-ghost-drift` | `6s` | `same` | Ghost drift loop, listening dot |
+| `--bb-motion-ripple` | `1600ms` | `same` | One ripple ring around a landing ghost (mirrors `RIPPLE_MS`) |
+| `--bb-motion-pulse` | `2400ms` | `same` | Slow pulse of an urgent latest ghost (mirrors `RIPPLE_PULSE_MS`) |
+| `--bb-motion-shimmer` | `3200ms` | `same` | One loop of the light on the demo button's border |
+| `--bb-motion-beam` | `6000ms` | `same` | One loop of the border beam on the Listen card while listening |
+| `--bb-motion-fog` | `60s` | `same` | One fog drift loop in the ghost field (mirrors `FOG_LOOP_S`) |
+| `--bb-field-min` | `480px` | `same` | Lowest ghost field card on a desktop |
+| `--bb-field-max` | `720px` | `same` | Highest ghost field card on a desktop |
