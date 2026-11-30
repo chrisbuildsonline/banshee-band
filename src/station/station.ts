@@ -6,6 +6,7 @@ import { createGlyph, mountGhostField } from '../ghosts';
 import { sideOf } from '../haptics';
 import { GHOST_TRAIL_MS, SIDE_UNKNOWN_NOTE } from './constants';
 import { failureText, LIVE_FAILURE_TEXT, mutedText } from './format';
+import { mountDock } from './dock';
 import { mountEventList } from './list';
 import { mountListenCard } from './listen';
 import { createLive, type Live } from './live';
@@ -98,7 +99,20 @@ export function mountStation(root: HTMLElement): void {
   controls.className = 'bb-station-controls';
   const listenCard = card('section', 'bb-card bb-station-listen', 'listen');
   const tryCard = card('section', 'bb-card bb-station-try', 'try');
-  controls.append(listenCard, tryCard);
+  tryCard.id = 'try-sound';
+  // The phone dock's pill: shown only while the dock is collapsed, it opens the Try a sound card again.
+  const dockPill = document.createElement('button');
+  dockPill.type = 'button';
+  dockPill.className = 'bb-pill bb-pill--secondary bb-station-dock__pill';
+  const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  chevron.setAttribute('viewBox', '0 0 12 12');
+  chevron.setAttribute('aria-hidden', 'true');
+  const chevronPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  chevronPath.setAttribute('d', 'M2 8 6 4l4 4');
+  chevron.append(chevronPath);
+  dockPill.append(chevron, 'Try a sound');
+  controls.append(listenCard, dockPill, tryCard);
+  const dock = mountDock(controls, dockPill, tryCard);
   const ghostCard = card('section', 'bb-card bb-station-ghosts', 'ghosts');
   const side = document.createElement('div');
   side.className = 'bb-station-side-column';
@@ -221,7 +235,8 @@ export function mountStation(root: HTMLElement): void {
         trySound.setMessage(failureText(result.code));
         return;
       }
-      if (!show(result) && result.decision.action === 'drop') {
+      if (show(result)) dock.collapse('try');
+      else if (result.decision.action === 'drop') {
         const cls = result.event.class;
         trySound.setMessage(mutedText(cls, result.decision.reason === 'disabled-class' ? 'off' : 'too-quiet', settings.sounds[cls].minDb));
       }
@@ -259,7 +274,9 @@ export function mountStation(root: HTMLElement): void {
       live ??= createLive(
         liveDeps,
         (u) => {
-          if (u.kind === 'event') show(u.result);
+          if (u.kind === 'event') {
+            if (show(u.result)) dock.collapse('live');
+          }
           else if (u.kind === 'failure') setListen('problem', LIVE_FAILURE_TEXT);
           else if (u.state !== 'starting') setListen(u.state, u.message);
         },
@@ -322,7 +339,7 @@ export function mountStation(root: HTMLElement): void {
     () => trySound.setClipsFailed(),
   );
 
-  // Phone: Listen and Try a sound are a bar fixed to the bottom; the page keeps its height free below the content.
+  // Phone: Listen and Try a sound are a dock fixed to the bottom; the page keeps its height (open or folded) free.
   new ResizeObserver(() => {
     document.body.style.setProperty('--bb-station-bar', `${Math.ceil(controls.getBoundingClientRect().height)}px`);
   }).observe(controls);

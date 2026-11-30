@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 const SCREENSHOTS = resolve(import.meta.dirname, 'screenshots');
+/** The committed README screenshots of the station's first view. */
+const README_SHOTS = resolve(import.meta.dirname, '../docs/screenshots');
 /** The first run loads the sound model in the browser, which can take a while. */
 const MODEL_TIMEOUT = 120_000;
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]';
@@ -73,6 +75,8 @@ const ghostItems = (page: Page) => page.locator('.bb-ghost-field__items li[data-
 const message = (page: Page) => page.locator('[data-card="try"] [aria-live="polite"]');
 const stages = (page: Page) => page.locator('[data-card="pipeline"] section[data-stage]');
 const idle = (page: Page) => page.locator('[data-card="ghosts"] .bb-station-ghosts__idle');
+/** The phone dock's pill that opens the Try a sound card again (by class: it is in the page but hidden while the dock is open). */
+const dockPill = (page: Page) => page.locator('.bb-station-controls .bb-station-dock__pill');
 
 /** Checks the side radio by its label. */
 async function pickSide(page: Page, name: 'Left' | 'Centre' | 'Right'): Promise<void> {
@@ -197,6 +201,39 @@ test.describe('listening station', () => {
     await page.screenshot({ path: resolve(SCREENSHOTS, 'station-390-night.png') });
   });
 
+  test('README shots: Doorbell centre, Knock left, Baby right, first view in Night and Day at 1440 and Night at 390 (R19.6)', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const shots: [number, number, 'night' | 'day'][] = [
+      [1440, 900, 'night'],
+      [390, 844, 'night'],
+      // Last: a pressed Day is remembered for the next visit.
+      [1440, 900, 'day'],
+    ];
+    for (const [width, height, theme] of shots) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      // Night is the first theme; Day is one press away.
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+      if (theme === 'day') await page.getByRole('button', { name: 'Day', exact: true }).click();
+      for (const [name, side] of [['Doorbell', 'Centre'], ['Knock', 'Left'], ['Baby', 'Right']] as const) {
+        if (await dockPill(page).isVisible()) await dockPill(page).click();
+        await pickSide(page, side);
+        await runChip(page, name);
+      }
+      await expect(ghostItems(page)).toHaveCount(3);
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      // The first view holds the whole canvas: above the fold on desktop, above the folded dock on the phone.
+      const canvas = await box(page, '[data-card="ghosts"] canvas');
+      const bottom = width === 390 ? (await box(page, '.bb-station-controls')).y : height;
+      expect(canvas.y + canvas.height).toBeLessThanOrEqual(bottom);
+      // The README's own shots: the first view holds no clock time or measured number, so a rerun draws the same.
+      await page.screenshot({ path: resolve(README_SHOTS, `station-${width}-${theme}.png`) });
+    }
+  });
+
   test('the ghost stays: the ghost of a run is still on the field after the old 8 s life, under Recent:, with the side-unknown caption', async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     await page.goto('/');
@@ -308,29 +345,146 @@ test.describe('listening station', () => {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 
-  test('layout at 1440 px: ghost field left of the list, pipeline below both and as wide as the content', async ({ page }) => {
+  test('layout at 1440 px: the ghost field first, top left and above the fold, with Listen and Try a sound beside it (R19.1)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
-    const title = await box(page, 'h1');
+    const title = await box(page, '.bb-station-title');
+    const listen = await box(page, '[data-card="listen"]');
     const tryCard = await box(page, '[data-card="try"]');
     const ghosts = await box(page, '[data-card="ghosts"]');
+    const canvas = await box(page, '[data-card="ghosts"] canvas');
     const alerts = await box(page, '[data-card="alerts"]');
     const sim = await box(page, '[data-card="simulator"]');
     const pipeline = await box(page, '[data-card="pipeline"]');
 
-    expect(tryCard.y).toBeGreaterThan(title.y + title.height);
-    expect(ghosts.y).toBeGreaterThanOrEqual(tryCard.y + tryCard.height);
-    expect(ghosts.x + ghosts.width).toBeLessThanOrEqual(alerts.x);
-    expect(ghosts.width).toBeGreaterThan(alerts.width);
-    expect(Math.abs(ghosts.y - alerts.y)).toBeLessThanOrEqual(1);
+    // The ghost field comes right under the title block, and its whole canvas is in the first view.
+    expect(ghosts.y).toBeGreaterThanOrEqual(title.y + title.height);
+    expect(ghosts.y).toBeLessThan(900);
+    expect(canvas.y + canvas.height).toBeLessThanOrEqual(900);
     expect(ghosts.height).toBeGreaterThanOrEqual(480);
+    expect(canvas.height).toBeGreaterThanOrEqual(360);
+
+    // Listen and Try a sound share the right column with the alerts and the simulator, top aligned with the field.
+    expect(ghosts.x + ghosts.width).toBeLessThanOrEqual(listen.x);
+    expect(ghosts.width).toBeGreaterThan(listen.width);
+    expect(Math.abs(listen.y - ghosts.y)).toBeLessThanOrEqual(1);
+    for (const b of [tryCard, alerts]) {
+      expect(Math.abs(b.x - listen.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.width - listen.width)).toBeLessThanOrEqual(1);
+    }
+    expect(tryCard.y).toBeGreaterThanOrEqual(listen.y + listen.height);
+    expect(alerts.y).toBeGreaterThanOrEqual(tryCard.y + tryCard.height);
     expect(sim.y).toBeGreaterThanOrEqual(alerts.y + alerts.height);
     expect(pipeline.y).toBeGreaterThanOrEqual(Math.max(ghosts.y + ghosts.height, sim.y + sim.height));
-    expect(Math.abs(pipeline.width - tryCard.width)).toBeLessThanOrEqual(1);
-    expect(Math.abs(pipeline.x - tryCard.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(pipeline.x - ghosts.x)).toBeLessThanOrEqual(1);
-    expect(await page.locator('[data-card="ghosts"] canvas').evaluate((c) => c.clientHeight)).toBeGreaterThanOrEqual(360);
+    expect(Math.abs(pipeline.x + pipeline.width - (alerts.x + alerts.width))).toBeLessThanOrEqual(1);
+
+    // The primary action is in the first view, every chip sits inside its card, and the dock pill is phone only.
+    expect(listen.y + listen.height).toBeLessThanOrEqual(900);
+    for (const name of CHIP_NAMES) {
+      const c = (await chip(page, name).boundingBox())!;
+      expect(c.x).toBeGreaterThanOrEqual(tryCard.x);
+      expect(c.x + c.width).toBeLessThanOrEqual(tryCard.x + tryCard.width);
+    }
+    await expect(dockPill(page)).toBeHidden();
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
+
+  test('phone: the dock collapses after the first sound, opens again from its pill, and collapses after the next run (R19.2, R19.3)', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const dock = page.locator('.bb-station-controls');
+    const pill = dockPill(page);
+
+    // Open before any sound: the chips are in reach and the pill is not shown.
+    await expect(dock).toHaveAttribute('data-dock', 'open');
+    await expect(chip(page, 'Knock')).toBeVisible();
+    await expect(pill).toBeHidden();
+    const tryId = await page.locator('[data-card="try"]').getAttribute('id');
+    expect(tryId).toBeTruthy();
+    await expect(pill).toHaveAttribute('aria-controls', tryId!);
+    await expect(pill).toHaveAttribute('aria-expanded', 'true');
+
+    await pickSide(page, 'Left');
+    await runChip(page, 'Knock');
+
+    // Collapsed: one row with Start listening and the pill; the canvas and the "Recent:" list are above it.
+    await expect(dock).toHaveAttribute('data-dock', 'collapsed');
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveAttribute('aria-expanded', 'false');
+    await expect(pill).toHaveClass(/bb-pill--secondary/);
+    await expect(page.locator('.bb-station-controls').getByRole('button', { name: 'Try a sound', exact: true })).toBeVisible();
+    await expect(chip(page, 'Knock')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Start listening' })).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bar = await box(page, '.bb-station-controls');
+    expect(bar.height).toBeLessThanOrEqual(100);
+    const canvas = await box(page, '[data-card="ghosts"] canvas');
+    const recent = await box(page, '[data-card="ghosts"] .bb-ghost-field__list');
+    expect(canvas.y).toBeGreaterThanOrEqual(0);
+    expect(canvas.y + canvas.height).toBeLessThanOrEqual(bar.y);
+    expect(recent.y + recent.height).toBeLessThanOrEqual(bar.y);
+    const p = (await pill.boundingBox())!;
+    expect(p.height).toBeGreaterThanOrEqual(44);
+    expect(p.y + p.height).toBeLessThanOrEqual(844);
+
+    // The pill opens it again and the focus goes to the chosen side, inside the dock.
+    await pill.click();
+    await expect(dock).toHaveAttribute('data-dock', 'open');
+    await expect(pill).toHaveAttribute('aria-expanded', 'true');
+    await expect(chip(page, 'Baby')).toBeVisible();
+    await expect(page.getByLabel('Left', { exact: true })).toBeFocused();
+
+    // A run by keyboard collapses it again, and the focus moves from the hidden chip to the pill.
+    await chip(page, 'Baby').focus();
+    await page.keyboard.press('Enter');
+    await expect(rows(page)).toHaveCount(2, { timeout: 60_000 });
+    await expect(dock).toHaveAttribute('data-dock', 'collapsed');
+    await expect(pill).toBeFocused();
+    await expect(ghostItems(page)).toHaveCount(2);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+    // A wider window shows the Try a sound card again, and no pill.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(chip(page, 'Baby')).toBeVisible();
+    await expect(pill).toBeHidden();
+  });
+
+  test('phone: a long ghost caption wraps, with no ellipsis anywhere and nothing scrolling sideways (R19.4, R19.5)', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await pickSide(page, 'Right');
+    await runChip(page, 'Vehicle');
+    const caption = await ghostItems(page).first().getAttribute('data-caption');
+    expect(caption).toBeTruthy();
+    const lines = caption!.split('\n');
+    expect(caption).not.toContain('…');
+    expect(lines[0]).toMatch(/^Vehicle horn/);
+    expect(lines.at(-1)).toMatch(/Medium$/);
+
+    // Each drawn line fits the field less 8 px on each side; a caption too wide for one line has more than one.
+    const m = await page.locator('[data-card="ghosts"] canvas').evaluate((c, lines) => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = `500 13px ${getComputedStyle(c).getPropertyValue('--bb-font-family')}`;
+      return { max: c.clientWidth - 16, widths: lines.map((l) => ctx.measureText(l).width), whole: ctx.measureText(lines.join(' · ')).width };
+    }, lines);
+    for (const w of m.widths) expect(w).toBeLessThanOrEqual(m.max);
+    if (m.whole > m.max) expect(lines.length).toBeGreaterThan(1);
+
+    const ellipsis = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.className));
+    expect(ellipsis).toEqual([]);
+    const overflow = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth - window.innerWidth,
+      cards: [...document.querySelectorAll<HTMLElement>('main [data-card]')].filter((c) => c.scrollWidth > c.clientWidth).map((c) => `${c.dataset.card} ${c.scrollWidth - c.clientWidth}px`),
+    }));
+    expect(overflow.page).toBeLessThanOrEqual(0);
+    expect(overflow.cards).toEqual([]);
   });
 
   test('layout at 390 px: one column, no sideways scroll, chips in the lower 45%, nothing behind the bar', async ({ page }) => {

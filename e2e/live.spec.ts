@@ -81,6 +81,9 @@ test.describe('live listening', () => {
     const row = page.getByRole('list', { name: 'Recent sounds' }).getByRole('listitem').first();
     await expect(row).toContainText('Knock', { timeout: LIVE_TIMEOUT });
     await expect(row).not.toContainText('simulated');
+    // The first live sound folds the phone dock (listening-station R19.2); at 1440 the Try a sound card stays.
+    await expect(page.locator('.bb-station-controls')).toHaveAttribute('data-dock', 'collapsed');
+    await expect(page.locator('[data-card="try"]')).toBeVisible();
     const label = page.locator('[data-card="pipeline"] section[data-stage="label"]');
     await expect(label.locator('[data-backend]')).toHaveAttribute('data-backend', /^(webgl|cpu)$/);
     const ms = Number(await label.locator('[data-classify-ms]').getAttribute('data-classify-ms'));
