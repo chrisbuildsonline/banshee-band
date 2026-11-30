@@ -13,6 +13,8 @@
     "docker:test": "docker build --target test -t banshee-band-test . && docker run --rm --ipc=host banshee-band-test",
     "typecheck": "tsc --noEmit",
     "icons": "bun run scripts/make-icons.ts",
+    "firmware:build": "bun scripts/firmware-build.ts",
+    "kiro:run": "bun scripts/kiro-run.ts",
     "classify:report": "bun run tests/classify/report.ts",
     "bearing:report": "bun run tests/bearing/report.ts",
     "bearing:mutate": "bun run tests/bearing/mutate.ts",
@@ -36,6 +38,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@tensorflow/tfjs": "4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
     "zod": "^4.6.7"
   }
 }

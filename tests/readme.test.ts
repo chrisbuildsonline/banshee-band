@@ -67,7 +67,9 @@ describe('README', () => {
   });
 
   it('is honest about the firmware, the Kiro IDE and safety, and names the licence', () => {
-    expect(readme).toMatch(/never been compiled/i);
+    expect(readme).toMatch(/compiles, not flashed/i);
+    expect(readme).toContain('bun run firmware:build');
+    expect(readme).not.toMatch(/never been compiled/i);
     expect(readme).toMatch(/not a safety device/i);
     expect(readme).toMatch(/not (been )?tried (them )?inside the Kiro IDE|not run inside the Kiro IDE/i);
     expect(readme).not.toMatch(/WebGL for ghosts|canvas\/WebGL/i);

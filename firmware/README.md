@@ -7,9 +7,11 @@ and the pulses to play. The band does not listen, classify or store anything. It
 The band is an aid, not a safety device. It can miss or misread sounds, so keep your smoke alarms and other
 certified alerting devices.
 
-The sketch is `banshee-band/banshee-band.ino`. It has not been through a hardware test in CI: the browser side
-is tested against a mock, and `tests/band/firmware.test.ts` checks that the sketch and this file use the same
-constants as `src/band/protocol.ts`.
+The sketch is `banshee-band/banshee-band.ino`. **It compiles, not flashed**: `bun run firmware:build` compiles it
+for the ESP32 Dev Module with arduino-cli and the arduino-esp32 core 3.3.13 (no board needed) and writes the
+result and the sizes to [BUILD.md](BUILD.md). It has never run on a board. The browser side is tested against a
+mock, and `tests/band/firmware.test.ts` checks that the sketch and this file use the same constants as
+`src/band/protocol.ts`.
 
 ## Parts
 
@@ -36,6 +38,17 @@ Each motor is switched on its low side, so the ESP32 pin only drives the transis
 | Flyback diode | Across each motor, stripe to plus | Protects the transistor from the motor's back-voltage |
 
 The motors run with 8-bit LEDC PWM at 20 kHz, so a level byte of 0 is off and 255 is full strength.
+
+## Compile (no board needed)
+
+```sh
+bun run firmware:build
+```
+
+The script uses `arduino-cli` from your PATH, or downloads arduino-cli 1.3.1 once into `~/.cache/banshee-band/`
+(Linux x64), installs the esp32 core 3.3.13 (about 1 GB, once), compiles with all warnings on and writes
+[BUILD.md](BUILD.md). Last result: no errors, no warnings, 1,119,701 bytes of flash (85%) and 42,168 bytes of
+RAM (12%).
 
 ## Flashing
 

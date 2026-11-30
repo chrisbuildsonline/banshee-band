@@ -15,3 +15,5 @@ design/refs/
 e2e/screenshots/*.png
 test-results/
 playwright-report/
+firmware/build/
+firmware/banshee-band/build/

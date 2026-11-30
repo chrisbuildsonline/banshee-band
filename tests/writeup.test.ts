@@ -20,7 +20,9 @@ describe('write-up', () => {
     expect(devpost).toMatch(/2D canvas|canvas 2D/i);
     expect(devpost).not.toMatch(/\bfive specs\b/i);
     expect(devpost).toContain(`${specCount} specs`);
-    expect(devpost).toMatch(/never (been )?compiled/i);
+    // The sketch compiles (bun run firmware:build, firmware/BUILD.md) but has never run on a board.
+    expect(devpost).toMatch(/compiles,? but has never been flashed|compiles, not flashed/i);
+    expect(devpost).not.toMatch(/never (been )?compiled/i);
     expect(devpost).toMatch(/not a safety device/i);
   });
 

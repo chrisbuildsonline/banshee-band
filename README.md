@@ -150,7 +150,7 @@ The wristband is an ESP32 with two vibration motors, one on each side of the wri
 
 The link uses Web Bluetooth, so it works in Chrome and Edge only. Safari and Firefox do not have it; there the Wristband option is disabled and the phone or the screen is used instead.
 
-Parts, wiring, flashing and the byte protocol are in [firmware/README.md](firmware/README.md). **Honest note: the firmware has never been compiled, flashed or tried on a real band.** No ESP32 was used in this build. The browser side is tested against a mocked `navigator.bluetooth`, and a test checks that the sketch uses the same constants as `src/band/protocol.ts`.
+Parts, wiring, flashing and the byte protocol are in [firmware/README.md](firmware/README.md). **Honest note: the firmware compiles, not flashed.** `bun run firmware:build` compiles the sketch for the ESP32 with arduino-cli and the esp32 core 3.3.13 with no errors and no warnings (1.12 MB of flash, 85%; [firmware/BUILD.md](firmware/BUILD.md)), but no ESP32 was used in this build, so it has never run on a real band. The browser side is tested against a mocked `navigator.bluetooth`, and a test checks that the sketch uses the same constants as `src/band/protocol.ts`.
 
 The design system lives in `design/DESIGN.md` and `src/ui/tokens.css`.
 
@@ -246,7 +246,7 @@ The scripts are in `scripts/hooks/` and their tests are in `tests/scripts/hooks/
 
 ## Stack
 
-TypeScript (strict), Vite, Web Audio API with an AudioWorklet, TensorFlow.js 4.22.0 with YAMNet, a GCC-PHAT module written here (own FFT, no DSP library), canvas 2D for the ghosts, Web Bluetooth, a service worker, an ESP32 Arduino sketch (not compiled, see above), an MCP server on Bun over stdio, Vitest with fast-check, Playwright with axe-core.
+TypeScript (strict), Vite, Web Audio API with an AudioWorklet, TensorFlow.js 4.22.0 with YAMNet, a GCC-PHAT module written here (own FFT, no DSP library), canvas 2D for the ghosts, Web Bluetooth, a service worker, an ESP32 Arduino sketch (compiles, never flashed, see above), an MCP server on Bun over stdio, Vitest with fast-check, Playwright with axe-core.
 
 ## Credits and licences
 
