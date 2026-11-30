@@ -210,8 +210,11 @@ function publicHost(): string | null {
 /** The Vite plugin: one hub and one handler per server, for `vite` and `vite preview`. */
 export function relayPlugin(): Plugin {
   const attach = (server: { httpServer: { address(): string | AddressInfo | null } | null; middlewares: { use(fn: ReturnType<typeof createRelayHandler>): unknown } }) => {
+    const hub = createHub({ clock: () => Date.now() });
+    // Idle rooms also go on a timer, not only when a station makes a new room.
+    setInterval(() => hub.sweep(), 10_000).unref?.();
     const handler = createRelayHandler({
-      hub: createHub({ clock: () => Date.now() }),
+      hub,
       info() {
         const a = server.httpServer?.address();
         const bound = a && typeof a === 'object' ? a : null;
