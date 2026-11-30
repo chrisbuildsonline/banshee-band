@@ -3,8 +3,6 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 const SCREENSHOTS = resolve(import.meta.dirname, 'screenshots');
-/** The committed README screenshots of the station's first view. */
-const README_SHOTS = resolve(import.meta.dirname, '../docs/screenshots');
 /** The first run loads the sound model in the browser, which can take a while. */
 const MODEL_TIMEOUT = 120_000;
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]';
@@ -229,8 +227,9 @@ test.describe('listening station', () => {
       const canvas = await box(page, '[data-card="ghosts"] canvas');
       const bottom = width === 390 ? (await box(page, '.bb-station-controls')).y : height;
       expect(canvas.y + canvas.height).toBeLessThanOrEqual(bottom);
-      // The README's own shots: the first view holds no clock time or measured number, so a rerun draws the same.
-      await page.screenshot({ path: resolve(README_SHOTS, `station-${width}-${theme}.png`) });
+      // The README's shots of the first view. Written next to the other e2e shots (not committed), so a run never
+      // dirties the tree; to refresh the README, copy readme-station-*.png over docs/screenshots/station-*.png.
+      await page.screenshot({ path: resolve(SCREENSHOTS, `readme-station-${width}-${theme}.png`) });
     }
   });
 
