@@ -1,0 +1,190 @@
+// The phone band relay's Node side (phone-band R4): an HTTP handler for the /relay/ paths and a Vite plugin that
+// adds it to `vite` (dev) and `vite preview` (the production server the Docker image runs). The only Node code of
+// the relay; nothing in src/ imports it. It binds nothing itself, stores nothing and logs nothing.
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
+import type { Plugin } from 'vite';
+import { isLoopback, rankAddresses } from '../src/relay/addresses';
+import { createHub, type Hub, type HubEvent } from '../src/relay/hub';
+import { allowedFrom, encodeMessage, isRoomId, MAX_MESSAGE_BYTES, RELAY_ROLES, validateMessage, type RelayRole } from '../src/relay/protocol';
+
+/** What the handler needs: the hub, the network facts of /relay/info and the keep-alive period. */
+export interface RelayHandlerOptions {
+  hub: Hub;
+  info(): { addresses: string[]; port: number; listensBeyondLocalhost: boolean; publicHost: string | null };
+  /** Keep-alive comment period on an open stream, ms (default 15000). */
+  heartbeatMs?: number;
+}
+
+/** A client that does not read: its stream is dropped once this much is waiting, bytes. */
+const MAX_BUFFERED = 64 * 1024;
+
+function json(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+  if (res.headersSent || res.writableEnded) return;
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
+  res.end(JSON.stringify(body));
+}
+
+const fail = (res: ServerResponse, status: number, error: string, headers?: Record<string, string>) => json(res, status, { ok: false, error }, headers);
+
+function roleOf(url: URL): RelayRole | null {
+  const role = url.searchParams.get('role');
+  return RELAY_ROLES.includes(role as RelayRole) ? (role as RelayRole) : null;
+}
+
+function openStream(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOptions, room: string, role: RelayRole): void {
+  const pending: string[] = [];
+  let open = false;
+  let leave: (() => void) | null = null;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  const close = () => {
+    if (heartbeat) clearInterval(heartbeat);
+    heartbeat = undefined;
+    leave?.();
+    leave = null;
+    if (!res.writableEnded) res.end();
+  };
+  const write = (text: string) => {
+    if (!open) return void pending.push(text);
+    if (res.writableEnded || res.destroyed) throw new Error('closed');
+    res.write(text);
+    if (res.writableLength > MAX_BUFFERED) {
+      close();
+      res.destroy();
+      throw new Error('slow client');
+    }
+  };
+  const deliver = (e: HubEvent) =>
+    write(e.type === 'presence' ? `event: presence\ndata: ${JSON.stringify({ station: e.station, band: e.band })}\n\n` : `event: message\ndata: ${encodeMessage(e.message)}\n\n`);
+  const joined = o.hub.join(room, role, deliver);
+  if (!joined.ok) {
+    if ((req.headers.accept ?? '').includes('text/event-stream')) {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform' });
+      res.end(`event: refused\ndata: ${JSON.stringify({ error: joined.error })}\n\n`);
+      return;
+    }
+    return fail(res, joined.error === 'bad-room' || joined.error === 'bad-role' ? 400 : 429, joined.error);
+  }
+  leave = joined.leave;
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.write('retry: 2000\n\n');
+  open = true;
+  for (const text of pending.splice(0)) res.write(text);
+  heartbeat = setInterval(() => {
+    try {
+      write(': ping\n\n');
+    } catch {
+      close();
+    }
+  }, o.heartbeatMs ?? 15_000);
+  req.on('close', close);
+  res.on('error', close);
+}
+
+function readMessage(req: IncomingMessage, res: ServerResponse, o: RelayHandlerOptions, room: string, role: RelayRole): void {
+  const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+  if (type !== 'application/json') return fail(res, 400, 'bad-content-type');
+  if (Number(req.headers['content-length'] ?? 0) > MAX_MESSAGE_BYTES) {
+    fail(res, 400, 'too-large', { Connection: 'close' });
+    return void req.destroy();
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  const onData = (chunk: Buffer) => {
+    size += chunk.length;
+    if (size > MAX_MESSAGE_BYTES) {
+      req.off('data', onData);
+      req.pause();
+      if (!res.headersSent) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Connection: 'close' });
+        res.end(JSON.stringify({ ok: false, error: 'too-large' }), () => req.destroy());
+      }
+      return;
+    }
+    chunks.push(chunk);
+  };
+  req.on('data', onData);
+  req.on('error', () => undefined);
+  req.on('end', () => {
+    if (size > MAX_MESSAGE_BYTES || res.headersSent) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+    } catch {
+      return fail(res, 400, 'bad-json');
+    }
+    const result = validateMessage(parsed);
+    if (!result.ok) return fail(res, 400, 'bad-message');
+    if (!allowedFrom(role, result.message.kind)) return fail(res, 400, 'wrong-sender');
+    json(res, 200, { ok: true, ...o.hub.publish(room, role, result.message) });
+  });
+}
+
+/** The handler for the /relay/ paths; any other path goes to `next()` untouched. */
+export function createRelayHandler(o: RelayHandlerOptions): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
+  return (req, res, next) => {
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', 'http://relay.invalid');
+    } catch {
+      return next();
+    }
+    if (url.pathname !== '/relay' && !url.pathname.startsWith('/relay/')) return next();
+    try {
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length === 2 && parts[1] === 'info') {
+        if (req.method !== 'GET') return fail(res, 405, 'method-not-allowed', { Allow: 'GET' });
+        return json(res, 200, { ok: true, v: 1, ...o.info() });
+      }
+      if (parts.length === 3 && parts[2] === 'events') {
+        if (req.method !== 'GET') return fail(res, 405, 'method-not-allowed', { Allow: 'GET' });
+        if (!isRoomId(parts[1])) return fail(res, 400, 'bad-room');
+        const role = roleOf(url);
+        if (!role) return fail(res, 400, 'bad-role');
+        return openStream(req, res, o, parts[1], role);
+      }
+      if (parts.length === 2) {
+        if (req.method !== 'POST') return fail(res, 405, 'method-not-allowed', { Allow: 'POST' });
+        if (!isRoomId(parts[1])) return fail(res, 400, 'bad-room');
+        const role = roleOf(url);
+        if (!role) return fail(res, 400, 'bad-role');
+        return readMessage(req, res, o, parts[1], role);
+      }
+      return fail(res, 404, 'not-found');
+    } catch {
+      return fail(res, 500, 'internal');
+    }
+  };
+}
+
+/** `BANSHEE_PUBLIC_HOST` (host or host:port) when it is a plain host, else null. */
+function publicHost(): string | null {
+  const v = process.env.BANSHEE_PUBLIC_HOST?.trim();
+  return v && /^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/.test(v) ? v : null;
+}
+
+/** The Vite plugin: one hub and one handler per server, for `vite` and `vite preview`. */
+export function relayPlugin(): Plugin {
+  const attach = (server: { httpServer: { address(): string | AddressInfo | null } | null; middlewares: { use(fn: ReturnType<typeof createRelayHandler>): unknown } }) => {
+    const handler = createRelayHandler({
+      hub: createHub(),
+      info() {
+        const a = server.httpServer?.address();
+        const bound = a && typeof a === 'object' ? a : null;
+        return {
+          addresses: rankAddresses(networkInterfaces()),
+          port: bound?.port ?? 0,
+          listensBeyondLocalhost: bound ? !isLoopback(bound.address) : false,
+          publicHost: publicHost(),
+        };
+      },
+    });
+    server.middlewares.use(handler);
+  };
+  return {
+    name: 'banshee-relay',
+    configureServer: (server) => attach(server as never),
+    configurePreviewServer: (server) => attach(server as never),
+  };
+}
