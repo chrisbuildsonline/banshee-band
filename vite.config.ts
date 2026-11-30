@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { relayPlugin } from './scripts/relay-plugin.ts';
 import { buildPrecacheList, cacheNameFor } from './src/pwa/precache.ts';
 
 const root = import.meta.dirname;
@@ -49,13 +50,14 @@ function pwa(): Plugin {
 export default defineConfig({
   server: { port: 5173, strictPort: true },
   preview: { port: 5288, strictPort: true },
-  plugins: [pwa()],
+  plugins: [relayPlugin(), pwa()],
   build: {
     rolldownOptions: {
       input: {
         main: resolve(root, 'index.html'),
         styleguide: resolve(root, 'styleguide.html'),
         band: resolve(root, 'band.html'),
+        phone: resolve(root, 'phone.html'),
         sw: resolve(root, 'src/pwa/sw.ts'),
       },
       output: {

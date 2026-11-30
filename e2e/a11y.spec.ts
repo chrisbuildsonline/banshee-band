@@ -252,6 +252,7 @@ test.describe('keyboard', () => {
       'button:Vehicle',
       'button:Voice',
       'button:Play the demo',
+      'button:Pair a phone',
       'link:Styleguide',
     ]);
     expect(stops.filter((s) => !s.ring).map((s) => s.id), 'stops without a focus ring').toEqual([]);
@@ -408,6 +409,7 @@ test.describe('announcements', () => {
       'header status pill': '#station-status [role="status"]',
       'Listen status pill': '[data-card="listen"] [role="status"]',
       'Try a sound message': '.bb-station-try__message',
+      'Phone band status line': '[data-card="phone-band"] [role="status"]',
     },
     '/band.html': {
       'band simulator live line': '.bb-sim__live',

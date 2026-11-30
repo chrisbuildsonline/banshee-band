@@ -22,6 +22,7 @@ const ALLOWED_PATHS = [
   /^\/node_modules\//,
   /^\/clips\/manifest\.json$/,
   /^\/fonts\/[\w.-]+\.woff2$/,
+  /^\/relay\/info$/,
   /^\/clips\/[\w-]+\.wav$/,
   /^\/models\/yamnet\/[\w.-]+$/,
 ];
@@ -286,7 +287,7 @@ test.describe('listening station', () => {
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
     const names: string[] = [];
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 16; i++) {
       await page.keyboard.press('Tab');
       names.push(
         await page.evaluate(() => {
@@ -307,6 +308,8 @@ test.describe('listening station', () => {
       // The chips follow the manifest order (R4.1), then the empty field's demo button (ghost-first R5.4).
       ...manifest.map((c) => `button:${NAME_OF[c.class]}`),
       'button:Play the demo',
+      // The Phone band card's pair pill (phone-band R7.1: after Listen and Try a sound).
+      'button:Pair a phone',
       'a:Styleguide',
     ]);
 

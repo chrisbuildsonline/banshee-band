@@ -1,0 +1,245 @@
+/*
+ * The phone band page (phone-band R10). Design tokens only. One job: show the latest alert big. The ghost in the
+ * middle, the arrow on the side the sound came from (up for centre, a dashed ring with a question mark when the
+ * side is unknown), the words under it, and a flash of the screen edge on that side. Under reduced motion the
+ * flash is a still change for the same time, with no fade.
+ */
+.bb-phone-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.bb-phone-topbar {
+  padding-block: var(--bb-space-3);
+}
+
+.bb-phone-topbar .bb-segmented__option {
+  padding: 0;
+  justify-content: center;
+}
+
+.bb-phone-topbar .bb-segmented__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bb-phone {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: start;
+  gap: var(--bb-space-4);
+  padding-bottom: var(--bb-space-5);
+}
+
+.bb-phone__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bb-space-2) var(--bb-space-4);
+}
+
+.bb-phone__title {
+  letter-spacing: -0.02em;
+}
+
+.bb-phone__stage {
+  justify-items: center;
+  gap: var(--bb-space-5);
+  padding-block: var(--bb-space-6);
+  text-align: center;
+}
+
+/* The ghost in the middle; the arrow in the left or right slot, above it for centre, around it when unknown. */
+.bb-phone__visual {
+  display: grid;
+  grid-template-columns: calc(var(--bb-space-8) * 1.5) calc(var(--bb-space-8) * 2.5) calc(var(--bb-space-8) * 1.5);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: center;
+}
+
+.bb-phone__visual .bb-ghost-glyph {
+  grid-column: 2;
+  grid-row: 2;
+  width: calc(var(--bb-space-8) * 2.25);
+  height: calc(var(--bb-space-8) * 2.25);
+  filter: drop-shadow(0 0 var(--bb-space-3) var(--bb-ghost-glow-2));
+}
+
+.bb-phone__visual[data-urgency="high"] .bb-ghost-glyph {
+  filter: drop-shadow(0 0 var(--bb-space-5) var(--bb-ghost-glow-3));
+}
+
+.bb-phone__visual[data-idle] .bb-ghost-glyph {
+  opacity: 0.45;
+  filter: none;
+}
+
+.bb-phone__arrow {
+  grid-row: 2;
+  width: calc(var(--bb-space-8) * 1.5);
+  height: calc(var(--bb-space-8) * 1.5);
+}
+
+.bb-phone__visual[data-side="left"] .bb-phone__arrow {
+  grid-column: 1;
+}
+
+.bb-phone__visual[data-side="right"] .bb-phone__arrow {
+  grid-column: 3;
+}
+
+.bb-phone__visual[data-side="centre"] .bb-phone__arrow {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.bb-phone__visual[data-side="unknown"] .bb-phone__arrow {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: calc(var(--bb-space-8) * 3.5);
+  height: calc(var(--bb-space-8) * 3.5);
+}
+
+.bb-phone__arrow-path {
+  fill: none;
+  stroke: var(--bb-color-accent);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bb-phone__ring {
+  fill: none;
+  stroke: var(--bb-color-accent);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+}
+
+.bb-phone__question {
+  fill: var(--bb-color-accent);
+  font-family: var(--bb-font-display);
+  font-size: var(--bb-type-heading-size);
+  font-weight: var(--bb-type-display-weight);
+}
+
+.bb-phone__words {
+  display: grid;
+  gap: var(--bb-space-1);
+}
+
+.bb-phone__class {
+  font-family: var(--bb-font-display);
+  font-size: var(--bb-type-display-size);
+  line-height: var(--bb-type-display-line);
+  font-weight: var(--bb-type-display-weight);
+  letter-spacing: -0.03em;
+}
+
+.bb-phone__visual[data-idle] + .bb-phone__words .bb-phone__class {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-title-size);
+}
+
+.bb-phone__detail {
+  color: var(--bb-color-text);
+  font-size: var(--bb-type-heading-size);
+  line-height: var(--bb-type-heading-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-phone__before,
+.bb-phone__note {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-label-size);
+  line-height: var(--bb-type-label-line);
+}
+
+.bb-phone__notes {
+  display: grid;
+  gap: var(--bb-space-3);
+}
+
+.bb-phone__wear {
+  width: 100%;
+  min-height: calc(var(--bb-target-min) + var(--bb-space-3));
+  font-size: var(--bb-type-body-size);
+}
+
+.bb-phone__wear[hidden],
+.bb-phone__note[hidden],
+.bb-phone__before[hidden] {
+  display: none;
+}
+
+.bb-phone__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The edge flash: a bar on the side of the sound, both for centre, none for unknown; 800 ms, one fade out. */
+.bb-phone__edge {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: var(--bb-space-4);
+  background-color: var(--bb-color-accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--bb-motion-slow) ease-out;
+}
+
+.bb-phone__edge--left {
+  left: 0;
+}
+
+.bb-phone__edge--right {
+  right: 0;
+}
+
+[data-edge="left"] .bb-phone__edge--left,
+[data-edge="right"] .bb-phone__edge--right,
+[data-edge="both"] .bb-phone__edge {
+  opacity: 1;
+  transition: none;
+}
+
+.bb-phone-footer {
+  align-items: center;
+  padding-bottom: var(--bb-space-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-phone__edge {
+    transition: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .bb-phone {
+    max-width: calc(var(--bb-space-8) * 10);
+  }
+
+  .bb-phone-topbar .bb-segmented__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .bb-phone-topbar .bb-segmented__option {
+    padding: 0 var(--bb-space-4);
+  }
+}

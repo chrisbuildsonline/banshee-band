@@ -48,7 +48,8 @@ test('after one online visit the station opens and classifies a clip offline, wi
   expect(list.has('/models/yamnet/model.json')).toBe(true);
   const off = requests.filter((u) => new URL(u).origin !== origin);
   expect(off, 'requests that left the origin').toEqual([]);
-  const unknown = requests.map((u) => new URL(u).pathname).filter((p) => !list.has(p) && p !== '/sw.js' && p !== '/' && !p.endsWith('.html'));
+  // The phone band relay is live and never cached (phone-band R12.1); offline the card does not ask it at all.
+  const unknown = requests.map((u) => new URL(u).pathname).filter((p) => !list.has(p) && p !== '/sw.js' && p !== '/' && !p.endsWith('.html') && !p.startsWith('/relay/'));
   expect(unknown, 'requests outside the precache list').toEqual([]);
   expect(problems).toEqual([]);
 });

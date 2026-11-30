@@ -34,7 +34,7 @@ describe.runIf(built)('the built service worker (dist/sw.js)', () => {
 
   it('precaches the pages, the manifest, the icons and the model', () => {
     const list = precacheList();
-    for (const u of ['/index.html', '/band.html', '/manifest.webmanifest', '/clips/manifest.json']) expect(list).toContain(u);
+    for (const u of ['/index.html', '/band.html', '/phone.html', '/manifest.webmanifest', '/clips/manifest.json']) expect(list).toContain(u);
     expect(list.some((u) => u.startsWith('/icons/') && u.endsWith('.png'))).toBe(true);
     expect(list.some((u) => u.endsWith('model.json'))).toBe(true);
   });
