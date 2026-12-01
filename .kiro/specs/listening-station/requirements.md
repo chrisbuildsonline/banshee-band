@@ -63,7 +63,7 @@ Terms:
 #### Acceptance criteria
 
 1. THE status pill SHALL use the status pill classes of `design/DESIGN.md` and SHALL carry the state in its text and in the shape of its glyph, not in its tint.
-2. WHEN `createPhoneOutput().available()` is false, read once at load, THE pill SHALL read "Band not connected" with the open circle glyph and the neutral tint.
+2. WHEN `createPhoneOutput().available()` is false, read once at load, THE pill SHALL read "Alerts on screen" with the open circle glyph and the neutral tint.
 3. WHEN it is true, THE pill SHALL read "Phone vibration fallback" with the triangle glyph and the neutral tint.
 4. WHEN the sound model cannot be loaded, THE pill SHALL read "Problem" with the cross glyph and the strong tint, and the Try a sound card SHALL say in plain words that the model could not be loaded and that the page can be reloaded to try again. THE page SHALL NOT retry by itself. A later chip click tries to load the model again, and a successful load returns the pill to its first state and clears the message.
 5. THE pill SHALL be a polite `role="status"` element. Its text SHALL change only in the cases of criteria 2 to 4.

@@ -89,3 +89,8 @@ Each task is small and ends in a test gate. Write the test first, see it fail fo
   - [x] 11.1 Run `bun run typecheck`, `bun run test`, `bun run e2e` and `bun run build`. All four must be green, and `bun run build` must emit `dist/band.html` (check that the file exists).
     - _Requirements: 12.1, 12.2, 12.3, 12.4_
   - **Gate:** `typecheck`, `test` and `e2e` exit 0, and `bun run build` exits 0 with `dist/band.html` present.
+
+- [x] 12. Fix round 2: band page counts phone vibration only on a touch device
+  - [x] 12.1 `src/ui/band-page.ts` reads `phone.available()` together with `navigator.maxTouchPoints > 0` or `(pointer: coarse)`, once at load; a desktop browser with `navigator.vibrate` reads "No phone vibration here" and never vibrates. Proved by `e2e/band.spec.ts` ("a desktop browser with navigator.vibrate but no touch screen does not claim phone vibration").
+    - _Requirements: 7.4, 7.7_
+  - **Gate:** `e2e/band.spec.ts` is run by the reviewer with `bun run e2e`.

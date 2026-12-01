@@ -71,3 +71,10 @@ Each task is small steps that end in a test gate. Write the test first, see it f
   - [x] 6.4 Run `bun run typecheck`, `bun run test`, `bun run e2e` and `bun run build`. All four must be green. Then write the commit summary: what is built, the changed station specs and why, the measured precache size, the backend the e2e run reported, and the decisions of design.md ("Decisions for the owner") that need a yes or no, plus the Out of scope list.
     - _Requirements: 9.7_
   - **Gate:** `typecheck`, `test`, `e2e` and `build` exit 0; the diff matches 6.2.
+
+- [x] 7. Fix round 2: a microphone that sends one channel twice
+  - [x] 7.1 Write `tests/station/mono.test.ts` and the mono cases of `tests/station/live.test.ts` first, then `src/station/mono.ts` (`createChannelCheck`, `MONO_TEXT`) and the `{ kind: 'mono' }` update in `src/station/live.ts`. Proved by `tests/station/mono.test.ts` and `tests/station/live.test.ts`.
+    - _Requirements: 10.1, 10.2, 10.4, 10.5_
+  - [x] 7.2 Show `MONO_TEXT` once in the Listen card message line from `src/station/station.ts`. Proved end to end by `e2e/live.spec.ts` (the fake microphone plays a mono file).
+    - _Requirements: 10.3, 10.5_
+  - **Gate:** `tests/station/mono.test.ts` and `tests/station/live.test.ts` pass; `typecheck` passes; `e2e/live.spec.ts` is run by the reviewer.

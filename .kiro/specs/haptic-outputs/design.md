@@ -240,7 +240,7 @@ The DESIGN.md Band simulator section had Connect band in the title block. This p
 | `phone.available()` true | Phone vibration on | ▲ triangle | accent |
 | `phone.available()` false | No phone vibration here | ○ open circle | neutral |
 
-These two rows go into the Status pills table of DESIGN.md. The triangle is the existing "Fallback active" glyph and the open circle is the existing "Band not connected" glyph, so no new shape is drawn. The labels differ from those states because this page does not claim a fallback is active or a band is missing: it says what the device can do.
+These two rows go into the Status pills table of DESIGN.md. The triangle is the existing "Fallback active" glyph and the open circle is the existing "Alerts on screen" glyph, so no new shape is drawn. The labels differ from those states because this page does not claim a fallback is active or a band is missing: it says what the device can do.
 
 The page reads `phone.available()` once at load.
 

@@ -213,7 +213,7 @@ footer: aid sentence, styleguide link
 
 ## Status pill (R3)
 
-`mountStatusPill(container, vibrates)` creates the element used on the band page (`bb-status`, a 12 px glyph, `aria-hidden`) with `role="status"`. States and glyphs: `fallback` triangle neutral "Phone vibration fallback", `band-off` open circle neutral "Band not connected", `problem` cross strong "Problem". The cross glyph is a new inline SVG path (two lines) in the same 12 px box. `setProblem()` swaps it once.
+`mountStatusPill(container, vibrates)` creates the element used on the band page (`bb-status`, a 12 px glyph, `aria-hidden`) with `role="status"`. States and glyphs: `fallback` triangle neutral "Phone vibration fallback", `band-off` open circle neutral "Alerts on screen", `problem` cross strong "Problem". The cross glyph is a new inline SVG path (two lines) in the same 12 px box. `setProblem()` swaps it once.
 
 ## Try a sound card (R4)
 

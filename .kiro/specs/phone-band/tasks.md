@@ -157,3 +157,19 @@ Before task 1 read `.kiro/steering/*.md`, `design/DESIGN.md` (Principles, Pills,
   - [x] 19.1 Check the diff: only `src/relay/phone-view.ts`, `src/ui/phone-page.ts`, `src/ui/phone-page.css`, `src/ui/tokens.css`, `design/DESIGN.md`, the tests, `e2e/phone-layout.spec.ts` and the spec files changed (`.kiro/steering/structure.md` is not in this fix and does not list the new e2e file yet); no new dependency; no hex colour in `phone-page.css`.
     - _Requirements: 18.6, 18.10_
   - **Gate:** `bunx vitest run`, `bun run typecheck` and `bun run hooks:spec-tests` pass.
+
+- [x] 20. Fix round 2: hosting limits and the Render Blueprint
+  - [x] 20.1 `roomsPerClientFrom` reads `BANSHEE_ROOMS_PER_CLIENT` (a whole number from 1 to 256, else 6); the e2e servers in `playwright.config.ts` set 64. Proved by `tests/relay/server.test.ts` (the default, 64 and the rejected values).
+    - _Requirements: 17.10_
+  - [x] 20.2 `render.yaml`: one free Docker web service with the health check `/relay/info`, `BANSHEE_PUBLIC_URL` and `BANSHEE_TRUST_PROXY=1`. Proved by `tests/docker.test.ts` (the `render.yaml` block).
+    - _Requirements: 17.11_
+  - **Gate:** `tests/relay/server.test.ts` and `tests/docker.test.ts` pass.
+
+- [x] 21. Fix round 2: Pair a phone dialog and the phone page preview
+  - [x] 21.1 Preview data: `PREVIEW_ALERTS` and `PREVIEW_STEP_MS` in `src/relay/phone-preview.ts`. Proved by `tests/relay/phone-preview.test.ts`.
+    - _Requirements: 19.6, 19.8_
+  - [x] 21.2 Phone card: the modal dialog "Scan with your phone", the Show code pill, closing on join, and the "No phone? Preview the phone band" panel with its iframe. Proved by `tests/station/phone-card.test.ts`.
+    - _Requirements: 19.1-19.4, 19.8_
+  - [x] 21.3 Phone page preview mode (`?preview=1`): the Preview pill, the loop, no vibrate, no wake lock, live region off. Proved end to end by `e2e/pair-overlay.spec.ts`, which also covers the dialog at 1440 x 900 and 390 x 844.
+    - _Requirements: 19.1-19.8_
+  - **Gate:** `tests/relay/phone-preview.test.ts`, `tests/station/phone-card.test.ts` and `tests/relay/boundaries.test.ts` pass; `e2e/pair-overlay.spec.ts` is run by the reviewer with `bun run e2e`.

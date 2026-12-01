@@ -16,6 +16,7 @@ inclusion: always
 - Canvas ghost renderer
 - Two OFL fonts (Inter and Bricolage Grotesque) bundled locally in `public/fonts/`; no font service
 - Phone band relay on the app's own server (a Vite plugin for dev and preview): Server-Sent Events plus POST, no WebSocket and no new dependency
+- Hosting behind a proxy is set by environment variables read in `scripts/relay-plugin.ts`: `BANSHEE_PUBLIC_URL`, `BANSHEE_TRUST_PROXY`, `BANSHEE_TRUSTED_PROXIES`, `BANSHEE_PUBLIC_HOST` and `BANSHEE_ROOMS_PER_CLIENT` (rooms one client may hold, a whole number from 1 to 256, default 6; the e2e servers set 64). `render.yaml` is a Render Blueprint for the free Docker web service (health check `/relay/info`, `BANSHEE_PUBLIC_URL`, `BANSHEE_TRUST_PROXY=1`)
 - Node.js MCP server `banshee-log` (`mcp/`)
 - Tests: Vitest (unit and property-based with fast-check), Playwright e2e, `tsc` type check
 - Package manager and script runner: bun

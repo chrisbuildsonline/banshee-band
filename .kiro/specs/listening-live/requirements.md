@@ -12,7 +12,7 @@ The station stays an aid and not a safety device. Audio never leaves the device 
 
 Assumptions (confirm or change before building):
 
-- The Listen status pill is a second pill, inside the Listen card. The existing output pill in the header ("Band not connected" / "Phone vibration fallback" / "Problem") keeps its meaning and its rules (listening-station Requirement 3).
+- The Listen status pill is a second pill, inside the Listen card. The existing output pill in the header ("Alerts on screen" / "Phone vibration fallback" / "Problem") keeps its meaning and its rules (listening-station Requirement 3).
 - Settings (class on/off, loudness threshold) are out of scope. The live path uses fixed defaults (Requirement 3).
 - This spec amends listening-station Requirements 2.3, 2.5 and 2.7 (the page now has one primary pill, and the Listen controls join the phone bottom bar). The station tests that check those points change in the same task as the code.
 
@@ -159,6 +159,20 @@ Terms:
 5. THE existing station e2e specs that check the DOM order, the missing primary pill and the phone bar SHALL be updated for Requirement 2 in the same change, with the reason in the commit summary.
 6. THE contrast of the new pairs (primary pill on the Day and Night canvas, the Stopped and Mic blocked pills, the muted offline line) SHALL be in the contrast table and `tests/ui`.
 7. `bun run typecheck`, `bun run test`, `bun run e2e` and `bun run build` SHALL pass.
+
+### Requirement 10: A microphone that sends one channel twice (fix round 2)
+
+**User story:** As a person whose microphone gives the same sound on both channels, I want the station to tell me once that it cannot tell left from right, so that "Side unknown" does not look like a fault.
+
+This requirement adds to Requirement 3 (the live pipeline) and Requirement 2 (the Listen card).
+
+#### Acceptance criteria
+
+1. (The check.) `createChannelCheck()` in `src/station/mono.ts` SHALL watch the stereo frames of a live run. It SHALL ignore frames whose RMS is below 1e-3 (silence proves nothing) and count the sound that remains. After one second of sound (sample rate times one second of non-silent samples), it SHALL answer once: `'same'` when the energy of the difference between the channels is at most 1e-6 of the energy of the two channels (the channels differ by less than -60 dB), else `'different'`. Before that, and after the answer, it SHALL answer `null`. It is pure: no `document`, `window`, `Date` or `console`.
+2. (The update.) WHEN the check answers `'same'`, THE live loop (`src/station/live.ts`) SHALL send exactly one `{ kind: 'mono' }` update to its listener per run. It SHALL send none for `'different'`, and none for a run that never has one second of sound.
+3. (The words.) WHEN the station gets the `mono` update, THE Listen card message line SHALL say once: "This microphone sends the same sound on both channels, so it cannot tell left from right. Sounds show as Side unknown." (`MONO_TEXT`). The message SHALL stay while the run lasts, SHALL NOT make the Listen status pill change its word, and SHALL be plain text in the card's existing polite region, not `assertive`.
+4. (No change to events.) THE update SHALL NOT change the side logic: with equal channels the bearing is still "unknown" (`gcc-phat-bearing`, `loudness-side`), and every alert still goes out with side unknown.
+5. (Tests.) `tests/station/mono.test.ts` SHALL cover 10.1: one second needed, silence ignored, identical channels, channels that differ by more than and less than -60 dB, and one answer only. `tests/station/live.test.ts` SHALL cover 10.2 with a fake capture: one `mono` update for identical channels, none for a stereo pair. `e2e/live.spec.ts` SHALL cover 10.3: the fake microphone plays a mono file on both channels and the Listen card shows the sentence.
 
 ## Out of scope
 

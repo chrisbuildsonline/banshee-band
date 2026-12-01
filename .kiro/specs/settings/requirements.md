@@ -84,7 +84,7 @@ Terms:
 1. `effectiveOutput(choice, available)` SHALL return the choice when `available[choice]` is true (`simulator` always is), else `'simulator'`. The station SHALL pass `{ phone: <navigator.vibrate exists>, band: false }`.
 2. `outputsFor(effective, outputs)` SHALL return the simulator first, always, and the phone after it when `effective` is `'phone'`. `'band'` adds nothing until the Bluetooth link (F11) exists. The simulator is first because it mirrors the pattern, so the screen always shows what buzzed.
 3. THE choice SHALL route the haptic to those outputs only. Outputs that are no longer chosen SHALL be stopped at the moment of the change.
-4. THE header status pill SHALL follow the effective output: "Phone vibration fallback" when it is `'phone'`, else "Band not connected". WHEN the pill says "Problem", it keeps saying it until it is reset.
+4. THE header status pill SHALL follow the effective output: "Phone vibration fallback" when it is `'phone'`, else "Alerts on screen". WHEN the pill says "Problem", it keeps saying it until it is reset.
 5. THE saved choice SHALL NOT be rewritten when it is unavailable. WHEN the saved choice is `'phone'` and the browser cannot vibrate, or the saved choice is `'band'`, THE sheet SHALL show Screen only as the selected option and the page SHALL behave as Screen only.
 
 ### Requirement 6: Settings take effect everywhere, at once

@@ -1,0 +1,69 @@
+# kiro-cli run: sync-round2
+# date: 2026-12-01T13:05:56.657Z
+# command: kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write,execute_bash "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: 9bb1ac3
+# exit code: 0  duration: 79.2 s
+
+## prompt
+Bring the specs and steering in line with the code after the second jury fix round. You edit only files under .kiro/specs/ and .kiro/steering/. Read the code and tests named below first, and `git log --format='%h %s' e5a8d71..HEAD` for what changed. Do not change code, tests or docs. Do not commit.
+
+What changed in code that the specs and steering do not say yet (your own builder agent's runs already updated phone-band Requirement 18 and wrote the ghost-axis spec; leave those as they are):
+
+1. Pair a phone (src/station/phone-card.ts, src/station/phone-card.css, e2e/pair-overlay.spec.ts): pressing Pair a phone opens the QR code large in a centred modal dialog named "Scan with your phone" (QR at least 280 px wide, inside the viewport at 1440 x 900 and 390 x 844), with the link, a status line and a secondary Done button; Escape or Done closes it and the focus goes to a new "Show code" pill on the card, which opens it again; the dialog closes by itself when a phone joins. A details panel "No phone? Preview the phone band" on the card shows the phone page in an iframe (title "Phone band preview") only while it is open. The phone page has a preview mode, phone.html?preview=1 (src/ui/phone-page.ts, src/relay/phone-preview.ts, tests/relay/phone-preview.test.ts): no station, no relay, a "Preview" status pill with a play glyph, and a loop of example alerts (PREVIEW_ALERTS: knock left, doorbell right, alarm left urgent, voice centre) every PREVIEW_STEP_MS = 3200 ms, never vibrating, with its live region off. Add this to .kiro/specs/phone-band/ as Requirement 19 (WHEN/SHALL, numbered, saying which earlier criteria it amends) and tasks that name those test files.
+2. The e2e servers set BANSHEE_ROOMS_PER_CLIENT=64 (scripts/relay-plugin.ts roomsPerClientFrom, playwright.config.ts, tests/relay/server.test.ts): rooms per client stay 6 by default, or a whole number from 1 to 256 from that variable. And render.yaml (tests/docker.test.ts) is a Render Blueprint: one free Docker web service, health check /relay/info, BANSHEE_PUBLIC_URL and BANSHEE_TRUST_PROXY=1. Add both to phone-band Requirement 17 (hosting) as new numbered criteria, with tasks naming those tests.
+3. A microphone that sends the same sound on both channels (src/station/mono.ts, src/station/live.ts, src/station/station.ts, tests/station/mono.test.ts, tests/station/live.test.ts, e2e/live.spec.ts): after one second of sound, if the channels differ by less than -60 dB, the live loop sends one { kind: 'mono' } update and the Listen card says once: "This microphone sends the same sound on both channels, so it cannot tell left from right. Sounds show as Side unknown." Add this to the listening-live spec as a new requirement with a task.
+4. Wording: the station header pill for no wristband now says "Alerts on screen" instead of "Band not connected" (src/station/status.ts, tests/station/status.test.ts). Replace the old words in every spec and steering file that quotes them (search .kiro/ for "Band not connected"), keeping the meaning. And the band simulator page (src/ui/band-page.ts, e2e/band.spec.ts) now counts phone vibration only on a touch device, like the station, so a desktop browser that has navigator.vibrate says "No phone vibration here" and never vibrates: put that in the spec that covers the band page.
+5. Steering: .kiro/steering/structure.md must list the new files with their job: src/station/mono.ts, src/relay/phone-preview.ts, e2e/pair-overlay.spec.ts, e2e/phone-layout.spec.ts, tests/station/mono.test.ts, tests/relay/phone-preview.test.ts, tests/ghosts/draw.test.ts, tests/station/ghost-axis-styles.test.ts, render.yaml, .kiro/agents/banshee-builder.json (the custom builder agent: writes only src, tests, e2e, .kiro/specs, design and public; runs only bun run test, bun run typecheck and bun run hooks:spec-tests) and the ghost-axis spec folder. .kiro/steering/tech.md: add BANSHEE_ROOMS_PER_CLIENT and Render hosting (render.yaml) where the other hosting variables are.
+
+At the end run `bun run hooks:spec-tests` and fix the specs until it passes. End with a short list of the files you changed.
+
+## stdout
+Now the edits.The specs and steering now match the code, and `bun run hooks:spec-tests` passes (211 of 221 requirements name an existing test, with the 10 known gaps unchanged). I didn't run Vitest or Playwright. Nothing outside `.kiro/specs/` and `.kiro/steering/` was touched, and nothing is committed.
+
+The new requirements I wrote, in the order of your list:
+- **Pair a phone and preview:** phone-band Requirement 19 covers the dialog, Show code, closing on join, the preview panel and `?preview=1`. Tasks 20 and 21 in that spec name the test files.
+- **Hosting:** phone-band Requirement 17 gets criteria 10 (`BANSHEE_ROOMS_PER_CLIENT`) and 11 (`render.yaml`).
+- **Mono microphone:** listening-live has a new Requirement 10 and task 7.
+- **Wording:** every "Band not connected" under `.kiro/` now says "Alerts on screen", in 7 spec files.
+- **Band page:** haptic-outputs Requirement 7.4 and 7.7 now say phone vibration counts only on a touch device. I added task 12 to that spec.
+- **Steering:** `structure.md` lists the new files, and `tech.md` has the hosting variable and `render.yaml`.
+
+Most of the `structure.md` items on your list, and the `ghost-axis` spec folder, were already there. I checked each one appears exactly once, and `ghost-axis` appears twice because it is also in `.kiro/specs/`.
+
+Files changed:
+- `.kiro/specs/phone-band/requirements.md`
+- `.kiro/specs/phone-band/tasks.md`
+- `.kiro/specs/listening-live/requirements.md`
+- `.kiro/specs/listening-live/tasks.md`
+- `.kiro/specs/haptic-outputs/requirements.md`
+- `.kiro/specs/haptic-outputs/tasks.md`
+- `.kiro/specs/haptic-outputs/design.md`
+- `.kiro/specs/listening-station/requirements.md`
+- `.kiro/specs/listening-station/design.md`
+- `.kiro/specs/settings/requirements.md`
+- `.kiro/specs/settings/design.md`
+- `.kiro/specs/band-ble-protocol/design.md`
+- `.kiro/specs/design-system/design.md`
+- `.kiro/specs/onboarding/design.md`
+- `.kiro/steering/structure.md`
+- `.kiro/steering/tech.md`
+
+## stderr
+[tool] Running: git log --format='%h %s' e5a8d71..HEAD | head -50; git status --short | head; ls .kiro/specs; grep -rn "Band not connected" .kiro | head -30
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band; grep -rl "Band not connected" .kiro | xargs sed -i 's/Band not connected/Alerts on screen/g'; grep -n "Alerts on screen" src/stati...
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band; cat src/station/mono.ts; grep -n "roomsPerClientFrom" -A12 scripts/relay-plugin.ts | head -30; cat render.yaml; grep -n "^### Requ...
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band; grep -n "test(\|test.describe" e2e/pair-overlay.spec.ts | head -30; grep -n "mono" -B1 -A6 e2e/live.spec.ts | head -40; grep -n "t...
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band; grep -n "desktop\|maxTouch\|hasTouch\|pointer" e2e/band.spec.ts | head; ls tests/station/phone-card* tests/relay/phone-preview*; g...
+[tool] status: Completed
+
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band/.kiro && python3 - <<'EOF' import re # phone-band R17 additions + R19 p='specs/phone-band/requirements.md' s=open(p).read() s=s.rep...
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band/.kiro && python3 - <<'EOF' p='steering/structure.md' s=open(p).read() def after(anchor, new): global s i=s.index(anchor); j=s.index...
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/banshee-band/.kiro/steering; for k in "mono.ts " "phone-preview.ts" "pair-overlay" "phone-layout" "draw.test" "ghost-axis-styles" "^render.yaml"...
+[tool] status: Completed

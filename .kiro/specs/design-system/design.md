@@ -137,7 +137,7 @@ Short, tinted, rounded with `--bb-radius-pill`. Each state has a glyph (text cha
 | Listening | Listening | ● (filled circle) | accent |
 | Paused | Paused | ❚❚ (pause bars) | neutral |
 | Band connected | Band connected | ◆ (diamond) | accent |
-| Band not connected | Band not connected | ○ (open circle) | neutral |
+| Alerts on screen | Alerts on screen | ○ (open circle) | neutral |
 | Fallback active | Phone vibration fallback | ▲ (triangle) | neutral |
 | Error | Problem | ✕ (cross) | strong (near-black bg, light text) |
 

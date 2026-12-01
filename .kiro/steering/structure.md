@@ -82,10 +82,11 @@ src/station/    listening station (index.html): microphone or sample clip to gho
   runner.ts           runSound: load, classify, bearing, event, pattern, outputs, stage times; the latency is the run's first clock read (onset) to its last (after the outputs were handed the pattern)
   live-gate.ts        createLiveGate: per-class 3000 ms cooldown for live events (pure)
   live.ts             createLive: microphone windows to classify, bearing, event, pattern, outputs; newest window wins; each window's arrival time is its onset, so a wait behind a running classification is counted (deps injected, pure)
+  mono.ts             createChannelCheck and MONO_TEXT: after one second of sound, 'same' when the two channels differ by less than -60 dB, so the Listen card says once that the microphone cannot tell left from right (pure)
   latency.ts          latencyMs: onset to output in ms from two clock reads, null for a missing, non-finite or backwards value (pure)
   listen-status.ts    LISTEN_STATES and listenStateFor: capture state to Listen pill word, glyph and tint (pure)
   listen.ts           mountListenCard: Start and Stop listening, Listen status pill, note and message line
-  status.ts           mountStatusPill: output state pill; renderPill and GLYPHS shared by both pills; setOutput: the pill follows the output in use (Band connected, Phone vibration fallback or Band not connected)
+  status.ts           mountStatusPill: output state pill; renderPill and GLYPHS shared by both pills; setOutput: the pill follows the output in use (Band connected, Phone vibration fallback or Alerts on screen)
   try-sound.ts        mountTrySound: sound chips, side control, busy state, messages
   list.ts             mountEventList: Latest alert and Recent sounds
   pipeline-view.ts    mountPipelineView: five stage tiles with times; Label tile shows backend and classify ms; the latency figure ("Onset to output" number with a note on what is and is not counted, `data-latency-ms`, `data-latency-source`)
@@ -114,6 +115,7 @@ src/relay/      phone band relay: a phone on the same network is the band (alert
   qr.ts               QR encoder, versions 1 to 6, level M, no library; qrToSvg (pure)
   phone-pattern.ts    phoneVibration: the side cue of ticks before the class rhythm (pure)
   phone-view.ts       phoneView, phoneLineText, status texts, reconnectDelayMs (pure)
+  phone-preview.ts    PREVIEW_ALERTS and PREVIEW_STEP_MS (3200 ms): the example alerts the phone page loops in preview mode, phone.html?preview=1 (pure)
   client.ts           fetchInfo, room creation and storage, joinRoom (EventSource and reconnect), postMessage; the only file with fetch and EventSource
   phone-band-output.ts createPhoneBandOutput: the 'phone-band' HapticOutput, deps injected
   index.ts            public exports
@@ -144,8 +146,12 @@ scripts/        build-time scripts: make-icons.ts (bun run icons) writes public/
   scripts/hooks/fixtures.ts      bun run hooks:fixtures: reruns classify:report, bearing:report and log:seed in order
 tests/          Vitest unit and property tests
   tests/ghosts/       unit, property, shape raster, repeat.test.ts (trail merge of a repeated sound)
+  tests/ghosts/draw.test.ts canvas drawing with a fake context: lanes, rings kept inside the canvas, short class names
   tests/band/         protocol unit and property, ble-output with a fake BluetoothLike, firmware sync (sketch and README against protocol.ts)
   tests/station/      unit, property, real clip side table, settings unit, property and styles tests, onboarding unit, property and styles tests, output-options test
+  tests/station/mono.test.ts channel check: one second of sound, silence, -60 dB, one answer
+  tests/station/ghost-axis-styles.test.ts ghost field CSS for the lane axis (ghost-axis spec)
+  tests/relay/phone-preview.test.ts the four preview alerts, their order, validity and PREVIEW_STEP_MS
   tests/pwa/          manifest, icons, routes, precache, and the built dist/sw.js check (runs after bun run build)
   tests/mcp/          log unit and stdio integration tests
   tests/scripts/hooks/  the four hook scripts: unit tests and a run of each script
@@ -158,6 +164,8 @@ e2e/            Playwright tests
   e2e/a11y.spec.ts    axe audits of every screen in Day and Night, keyboard, reduced motion, announcements
   e2e/station.spec.ts listening station e2e and screenshots
   e2e/live.spec.ts    Start listening with a fake microphone: Knock row, backend, Stop, Mic blocked
+  e2e/pair-overlay.spec.ts Pair a phone dialog (named Scan with your phone, QR at least 280 px, inside the viewport at 1440 and 390), Escape and Done, Show code, closing when a phone joins, the preview panel
+  e2e/phone-layout.spec.ts phone page layout at four widths, one card height, the urgent screen and Got it, axe in Day and Night
   e2e/settings.spec.ts Settings sheet: keyboard, persistence after reload, corrupt or blocked storage, muted Try a sound and live runs, Screen only, screenshots
   e2e/offline.spec.ts offline after one visit, against a production build (vite preview on 5288)
   e2e/band.spec.ts    band simulator page e2e and screenshots
@@ -175,6 +183,7 @@ vite.config.ts  banshee-pwa plugin: injects the precache list and cache name int
 eval/           held-out evaluation
   eval/clips/         37 held-out CC0 and public-domain clips with manifest.json; tests/classify/eval.ts (bun run classify:eval) writes docs/evaluation.md
 design/DESIGN.md  UI source of truth
+render.yaml     Render Blueprint: one free Docker web service, health check /relay/info, BANSHEE_PUBLIC_URL and BANSHEE_TRUST_PROXY=1 (checked by tests/docker.test.ts)
 Dockerfile      two targets: the default (last) stage `app` builds the app and serves it with `vite preview --host 0.0.0.0 --port ${PORT:-4173} --strictPort` (EXPOSE 4173); the `test` stage (`docker build --target test`) runs typecheck, build, test and e2e and prints GATE PASSED or GATE FAILED; package.json scripts docker:serve and docker:test run them
 docs/           written documents
   docs/bearing.md     direction accuracy report, written by bun run bearing:report
@@ -184,7 +193,8 @@ docs/           written documents
   docs/screenshots/   README screenshots of the station, band simulator and pipeline card at 1440 px Day and Night, plus one 390 px Night phone shot, made by the Playwright specs against the dev server and the production build
   docs/kiro-runs/     unedited kiro-cli transcripts (bun run kiro:run, bun run kiro:hooks)
 .kiro/hooks/     Kiro agent hooks: on save, run bun run hooks:patterns, hooks:spec-tests, hooks:colour and hooks:fixtures
-.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
+.kiro/agents/banshee-builder.json  the custom builder agent (run with bun run kiro:run <name> <prompt> agent:banshee-builder): writes only src, tests, e2e, .kiro/specs, design and public; runs only bun run test, bun run typecheck and bun run hooks:spec-tests; no git, no other shell
+.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `ghost-axis` (the left, centre and right lanes of the ghost field, written by the builder agent) and `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
 ```
 
 ## Rules
