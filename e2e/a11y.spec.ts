@@ -253,6 +253,7 @@ test.describe('keyboard', () => {
       'button:Voice',
       'button:Play the demo',
       'button:Pair a phone',
+      'summary:No phone? Preview the phone band',
       'link:Styleguide',
     ]);
     expect(stops.filter((s) => !s.ring).map((s) => s.id), 'stops without a focus ring').toEqual([]);
@@ -410,6 +411,8 @@ test.describe('announcements', () => {
       'Listen status pill': '[data-card="listen"] [role="status"]',
       'Try a sound message': '.bb-station-try__message',
       'Phone band status line': '[data-card="phone-band"] [role="status"]',
+      // The same line inside the pair overlay; the page behind a modal dialog is inert, so only one of the two speaks.
+      'Pair overlay status line': '.bb-station-phone__dialog-line',
     },
     '/band.html': {
       'band simulator live line': '.bb-sim__live',
@@ -418,7 +421,7 @@ test.describe('announcements', () => {
   };
   /** The live regions that speak only when something fails (empty in normal use, by design). */
   const PROBLEMS_ONLY: Record<string, Record<string, string>> = {
-    '/': { 'Listen problem message': '.bb-station-listen__message' },
+    '/': { 'Listen message (a problem, or the one note that the microphone cannot tell sides)': '.bb-station-listen__message' },
     '/band.html': { 'pattern problem message': '.bb-feel__message' },
   };
 

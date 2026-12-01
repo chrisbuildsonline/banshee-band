@@ -287,7 +287,7 @@ test.describe('listening station', () => {
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
     const names: string[] = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 17; i++) {
       await page.keyboard.press('Tab');
       names.push(
         await page.evaluate(() => {
@@ -310,6 +310,8 @@ test.describe('listening station', () => {
       'button:Play the demo',
       // The Phone band card's pair pill (phone-band R7.1: after Listen and Try a sound).
       'button:Pair a phone',
+      // Then the preview panel's summary (fix round 2).
+      'summary:No phone? Preview the phone band',
       'a:Styleguide',
     ]);
 

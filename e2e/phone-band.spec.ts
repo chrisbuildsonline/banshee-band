@@ -128,9 +128,10 @@ test('the Phone band card shows the QR code and the address when the relay repor
   await expect(card.locator('svg path')).toHaveCount(1);
   await card.getByText('Other addresses').click();
   await expect(card.locator('.bb-station-phone__other-list li')).toHaveText([new RegExp('^http://10\\.0\\.0\\.5:5287/phone\\.html')]);
+  // The code is in the pair overlay, a modal dialog: the page behind it is inert, so the theme is set directly.
   for (const theme of ['night', 'day'] as const) {
-    if (theme === 'day') await page.getByRole('button', { name: 'Day', exact: true }).click();
-    await card.screenshot({ path: resolve(SCREENSHOTS, `phone-card-1440-${theme}.png`) });
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await card.locator('dialog').screenshot({ path: resolve(SCREENSHOTS, `phone-card-1440-${theme}.png`) });
   }
 });
 

@@ -1,6 +1,8 @@
 // The Phone band card (phone-band R7, hardened): pair a phone on the same network as the band. Pressing "Pair a
 // phone" asks the app's own server for a room; the QR code carries the room and the band's key, and the station
-// joins with its own key. Every alert is then also posted to the phone (one more output).
+// joins with its own key. Every alert is then also posted to the phone (one more output). The code opens large in a
+// centred modal dialog (it closes itself when a phone joins), and "No phone? Preview the phone band" plays the
+// phone page's preview inline.
 import { URGENCY_BY_CLASS } from './pipeline';
 import {
   closeRoom,
@@ -112,7 +114,38 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   renew.hidden = true;
   const actions = el('div', 'bb-station-phone__actions');
   actions.append(pair, renew);
-  card.append(title, intro, status, code, phoneLine, actions);
+  const show = el('button', 'bb-pill bb-pill--secondary bb-station-phone__show', 'Show code');
+  show.type = 'button';
+  show.hidden = true;
+  actions.prepend(show);
+
+  // The code in a modal dialog: large, centred, Escape or Done to close. A child of the card, so it is the card's
+  // code, shown in the top layer.
+  const dialog = el('dialog', 'bb-station-phone__dialog');
+  dialog.setAttribute('aria-labelledby', 'phone-dialog-title');
+  const dialogTitle = el('h2', 'bb-heading', 'Scan with your phone');
+  dialogTitle.id = 'phone-dialog-title';
+  const dialogIntro = el('p', 'bb-station-phone__intro', 'Open the phone camera, scan the code, then tap Wear the band on the phone.');
+  const dialogLine = el('p', 'bb-station-phone__dialog-line');
+  dialogLine.setAttribute('aria-live', 'polite');
+  const done = el('button', 'bb-pill bb-pill--secondary bb-station-phone__done', 'Done');
+  done.type = 'button';
+  done.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => show.focus());
+  dialog.append(dialogTitle, dialogIntro, code, dialogLine, done);
+
+  // No phone at hand: the phone page's own preview, in a frame, only while the panel is open.
+  const preview = el('details', 'bb-station-phone__preview');
+  const previewBox = el('div', 'bb-station-phone__frame');
+  preview.append(el('summary', '', 'No phone? Preview the phone band'), previewBox);
+  preview.addEventListener('toggle', () => {
+    if (!preview.open) return previewBox.replaceChildren();
+    const frame = el('iframe', 'bb-station-phone__iframe');
+    frame.title = 'Phone band preview';
+    frame.src = 'phone.html?preview=1';
+    previewBox.replaceChildren(frame);
+  });
+  card.append(title, intro, status, phoneLine, actions, preview, dialog);
 
   let info: RelayInfo | null = null;
   let room: StationRoom | null = null;
@@ -129,6 +162,8 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
     card.toggleAttribute('data-connected', state.kind === 'paired' && state.bands > 0);
     pair.hidden = state.kind !== 'unpaired' && state.kind !== 'too-many';
     renew.hidden = !room;
+    show.hidden = !room || code.hidden;
+    dialogLine.textContent = cardStatusText(state);
   };
   const set = (next: CardState) => {
     state = next;
@@ -175,6 +210,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
       onPresence(c) {
         bands = c.band;
         if (bands === 0) phoneLine.textContent = '';
+        else if (dialog.open) dialog.close();
         set({ kind: 'paired', bands, localOnly: localOnly(), hasUrl: !!(info && room && phoneUrl(info, room.room, room.bandToken, deps.pageOrigin)) });
       },
       onMessage(m) {
@@ -198,12 +234,14 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
     }
     saveRoom(deps.storage, made);
     join(made);
+    if (!code.hidden && !dialog.open) dialog.showModal();
   }
 
   pair.addEventListener('click', () => {
     if (pair.getAttribute('aria-disabled') !== 'true') void pairNew();
   });
   renew.addEventListener('click', () => void pairNew());
+  show.addEventListener('click', () => dialog.showModal());
   window.addEventListener('pagehide', () => {
     post?.({ v: 1, kind: 'bye' });
     leave?.();

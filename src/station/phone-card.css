@@ -24,6 +24,12 @@
     grid-row: 1;
     grid-column: 2;
   }
+
+  /* Paired: Show code and New room take their own row, so the heading keeps one line. */
+  .bb-station-phone > .bb-station-phone__actions:has(> .bb-pill:not([hidden]) ~ .bb-pill:not([hidden])) {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
 }
 
 .bb-station-phone__intro,
@@ -127,4 +133,79 @@
   .bb-station-phone[data-connected] {
     background: linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box, linear-gradient(var(--bb-color-accent), var(--bb-color-accent)) border-box;
   }
+}
+
+/* The code, large and centred in a modal dialog (fix round 2): the QR is the biggest thing on screen. */
+.bb-station-phone__dialog {
+  width: min(calc(100vw - var(--bb-space-5)), calc(var(--bb-space-8) * 7.5));
+  max-height: calc(100dvh - var(--bb-space-5));
+  padding: var(--bb-space-5);
+  border: 0;
+  border-radius: var(--bb-radius-card);
+  background-color: var(--bb-color-surface);
+  color: var(--bb-color-text);
+  box-shadow: var(--bb-shadow-soft);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bb-station-phone__dialog[open] {
+  display: grid;
+  gap: var(--bb-space-4);
+  justify-items: center;
+  text-align: center;
+}
+
+.bb-station-phone__dialog::backdrop {
+  background-color: var(--bb-color-canvas);
+  opacity: 0.8;
+}
+
+.bb-station-phone__dialog .bb-station-phone__code {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+}
+
+.bb-station-phone__dialog .bb-station-phone__qr {
+  width: min(100%, calc(var(--bb-space-8) * 5.5));
+  padding: var(--bb-space-3);
+}
+
+.bb-station-phone__dialog .bb-station-phone__where {
+  justify-items: center;
+}
+
+.bb-station-phone__dialog-line {
+  font-size: var(--bb-type-label-size);
+  line-height: var(--bb-type-label-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-station-phone__done {
+  min-width: calc(var(--bb-space-8) * 2.5);
+}
+
+/* No phone? The phone page's preview in a phone-sized frame, only while the panel is open. */
+.bb-station-phone__preview summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bb-target-min);
+  color: var(--bb-color-accent);
+  font-size: var(--bb-type-label-size);
+  font-weight: var(--bb-type-heading-weight);
+  cursor: pointer;
+}
+
+.bb-station-phone__frame {
+  display: grid;
+  justify-items: center;
+}
+
+.bb-station-phone__iframe {
+  width: min(100%, calc(var(--bb-space-8) * 5.75));
+  height: calc(var(--bb-space-8) * 10);
+  border: var(--bb-space-1) solid var(--bb-color-border);
+  border-radius: var(--bb-radius-card);
+  background-color: var(--bb-color-canvas);
 }
