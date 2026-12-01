@@ -1,8 +1,9 @@
-# Render's free tier sleeps after 15 min idle; a ping every 10 min keeps the judges' first visit fast
+# Render's free tier sleeps after 15 min idle. Ping every 10 min during US daytime (14:00-01:59 UTC, 6am-6pm PT)
+# so a judge's first visit is fast; two apps share the 750 free hours a month, so the nights are left to sleep.
 name: keep awake
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/10 14-23,0-1 * * *"
   workflow_dispatch:
 jobs:
   ping:
