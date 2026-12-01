@@ -195,7 +195,7 @@ Every number here comes from a script or test in this repo, run on the developme
 
 **Latency** (`e2e/latency.spec.ts`, headless Chromium, TF.js `wasm` backend): onset to output median **131 ms** for Try a sound on the 6.3 s knock clip (whole-clip processing, 11 windows), and **12.7 ms** for listening on a fake microphone. See [Latency](#latency) for what is and is not counted.
 
-**Tests**: 1401 Vitest unit and property tests in 129 files, and 158 Playwright end-to-end tests in Chromium (some against the production build: offline, and the relay under vite preview; one with two browser contexts as a station and a phone), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
+**Tests**: 1422 Vitest unit and property tests in 130 files, and 159 Playwright end-to-end tests in Chromium (some against the production build: offline, and the relay under vite preview; one with two browser contexts as a station and a phone), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
 
 **Size**: the YAMNet model is about 16 MB; the service worker caches about 18 MB in all at the first visit.
 
@@ -282,11 +282,23 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 
 | Run | What Kiro did |
 |---|---|
-| [f23-spec.txt](docs/kiro-runs/f23-spec.txt) | wrote the `ghost-first` spec (requirements, design, tasks) before any of its code |
+| [f23-spec.txt](docs/kiro-runs/f23-spec.txt) | wrote the `ghost-first` spec (requirements, design, tasks); see the order table below for how it lined up with the code |
 | [f24-spec.txt](docs/kiro-runs/f24-spec.txt) | wrote the `phone-band` spec, including the QR encoder and relay rules |
 | [mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt) | called the project's MCP server: `@banshee-log/event_stats`, `recent_events` and `replay_clip` twice, and reported the per-class numbers it got back |
 | [sync-steering.txt](docs/kiro-runs/sync-steering.txt) | updated `structure.md`, `tech.md`, `pattern-language.md` and both specs after the build and a security review |
+| [loudness-side-build.txt](docs/kiro-runs/loudness-side-build.txt) | **wrote code, not just a spec**: the `loudness-side` spec, then its failing tests, then the code (`src/station/stereo.ts`, `src/haptics/side.ts`), ran the tests green and ticked the tasks, with shell access (`--trust-tools=fs_read,fs_write,execute_bash`). Committed unchanged as `c1b57df` |
 | [hooks.txt](docs/kiro-runs/hooks.txt) | not a Kiro run: each agent hook's configured command run by hand (`bun run kiro:hooks`), all four exit 0 |
+
+**Spec and code, in the order they happened** (times UTC; the run times are in each transcript's header, the commit times in `git log`). Honest ordering: not every spec came strictly before its first line of code.
+
+| Spec | kiro-cli run | Spec committed | Code commits | Order |
+|---|---|---|---|---|
+| `ghost-first` (F23) | 2026-11-30 22:46-22:52 | `847a9d3` 22:57 | `a560540` (WASM backend) and `1ae1628` (demo and ripple math) 22:57, then `c6448bf` 23:20 | The WASM test and backend change were written while kiro-cli was still writing the spec, and those two code commits landed a moment before the spec commit. The rest of the feature (`c6448bf`: hint, demo button, layout) was built from the spec. `4984c5a` ("ghost field first", 2026-11-30 01:12) is the earlier F22 change from the `listening-station` spec (Requirement 19), not this one |
+| `phone-band` (F24) | 2026-11-30 22:52-23:01 | `6c27cc1` 23:21 | `e816a08` 23:21, then `a8446db` .. `6fe9169` | First drafts of the relay protocol and hub were written during the run and then rewritten to the spec's API; the code was committed after the spec |
+| `loudness-side` | 2026-12-01 00:36-00:38 | `c1b57df` 00:38 | `c1b57df` (the same commit) | kiro-cli wrote the spec, the tests and the code itself; nothing was edited by hand |
+| `sync-steering` | 2026-11-30 23:38-23:43 | `1f58a08` 23:43 | none | Steering and specs updated after the code, to match it |
+
+**Other AI tools.** Kiro (`kiro-cli`) wrote every file under `.kiro/` and, for `loudness-side`, the code and tests. Most of the rest of the code, tests, docs and screenshots was written by Claude Code (Anthropic's Claude models) working from those specs, which also found and trimmed the evaluation clips; `cursor-agent` fetched the design reference shots (not in the repo). Claude Code's own settings (`.claude/`) stay out of the repo because they hold this machine's paths, not project code.
 
 `bun run kiro:run <name> <prompt file> [tools]` makes a new one the same way.
 
