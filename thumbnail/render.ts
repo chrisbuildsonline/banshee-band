@@ -32,24 +32,6 @@ const wisp = (x: number, y: number, size: number, alpha: number) =>
 const rings = (cx: number, cy: number, radii: number[], alpha = 0.5) =>
   radii.map((r, i) => `<div style="position:absolute;left:${cx - r}px;top:${cy - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;border:${i === 0 ? 5 : 3}px solid rgba(180,156,255,${alpha - i * 0.12})"></div>`).join('');
 
-/** A pale ghostly hand holding a phone frame `w` x `h` px: palm, wrist and fingers behind it (the fingertips show past
- * its right edge), the thumb over its left edge. */
-function hand(w: number, h: number): { behind: string; front: string } {
-  const fill = 'fill="url(#hand-fill)" stroke="#b49cff" stroke-width="3" stroke-linejoin="round"';
-  const box = `viewBox="-120 0 ${w + 240} ${h + 400}" width="${w + 240}" height="${h + 400}" style="position:absolute;left:-120px;top:0;overflow:visible"`;
-  const defs = `<defs><linearGradient id="hand-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe9ff"/><stop offset="1" stop-color="#b9a6ef" stop-opacity="0.92"/></linearGradient></defs>`;
-  const step = h * 0.105;
-  let fingers = '';
-  for (let i = 0; i < 4; i++) {
-    const y0 = h * 0.44 + i * step;
-    const reach = w + 34 - i * 4;
-    fingers += ` C ${reach} ${y0 + 2} ${reach} ${y0 + step - 2} ${w + 4} ${y0 + step}`;
-  }
-  const palm = `M ${w * 0.26} ${h + 400} L ${w * 0.22} ${h + 70} C ${-6} ${h + 36} ${-40} ${h * 0.86} ${-30} ${h * 0.64} L ${w * 0.5} ${h * 0.4} L ${w + 4} ${h * 0.44}${fingers} C ${w + 14} ${h * 0.96} ${w * 0.92} ${h + 52} ${w * 0.8} ${h + 70} L ${w * 0.78} ${h + 400} Z`;
-  const thumb = `<rect x="-62" y="${h * 0.84 - 25}" width="104" height="50" rx="25" transform="rotate(-30 -62 ${h * 0.84})" ${fill}/>`;
-  return { behind: `<svg ${box}>${defs}<path d="${palm}" ${fill}/></svg>`, front: `<svg ${box}>${thumb}</svg>` };
-}
-
 /** An arched wooden door with a small knock ghost at its edge and the knock's waves, `w` px wide. */
 function door(x: number, y: number, w: number): string {
   const h = w * 1.75;
@@ -67,19 +49,16 @@ function door(x: number, y: number, w: number): string {
 }
 
 /** A phone frame of `width` px around the real phone page shot, with buzz arcs either side. */
-function phone(x: number, y: number, width: number, rotate: number, shot = 'phone.png', held = false): string {
+function phone(x: number, y: number, width: number, rotate: number, shot = 'phone.png'): string {
   const h = Math.round(((width - 28) * 844) / 390) + 28;
   const arc = (side: 'left' | 'right', i: number) => {
     const size = 130 + i * 70;
     const left = side === 'left' ? -size / 2 - 26 - i * 34 : width - size / 2 + 26 + i * 34;
     return `<div class="buzz ${side}" style="width:${size}px;height:${size}px;left:${left}px;top:${h * 0.42 - size / 2}px;opacity:${0.95 - i * 0.3}"></div>`;
   };
-  const grip = held ? hand(width, h) : { behind: '', front: '' };
   return `<div style="position:absolute;left:${x}px;top:${y}px;width:${width}px;height:${h}px;transform:rotate(${rotate}deg)">
     ${[0, 1, 2].map((i) => arc('left', i) + arc('right', i)).join('')}
-    ${grip.behind}
     <div class="phone" style="left:0;top:0;width:${width}px"><img src="/thumbnail/shots/${shot}" alt=""></div>
-    ${grip.front}
   </div>`;
 }
 
@@ -105,13 +84,13 @@ async function main(): Promise<void> {
         <div style="position:absolute;left:${px(86)}px;top:${px(120)}px;width:${px(700)}px">
           <p class="pill" style="font-size:${px(27)}px">${ghost('other', px(30))} For people who are Deaf or hard of hearing</p>
           <h1 class="display" style="margin-top:${px(34)}px;font-size:${px(164)}px;background:linear-gradient(180deg,#ffffff 30%,#cbb9ff);-webkit-background-clip:text;color:transparent;padding-bottom:${px(14)}px">Banshee<br>Band</h1>
-          <p style="margin-top:${px(22)}px;font-size:${px(43)}px;line-height:1.18;font-weight:600;color:#efe9ff">Sounds you can't hear, <span style="color:#b49cff">buzzed on your wrist</span> and shown as a ghost that points to them.</p>
+          <p style="margin-top:${px(22)}px;font-size:${px(43)}px;line-height:1.18;font-weight:600;color:#efe9ff">Sounds you can't hear, <span style="color:#b49cff">buzzed on your phone or wrist</span> and shown as a ghost that points to them.</p>
           <div style="display:flex;gap:${px(14)}px;margin-top:${px(40)}px;font-size:${px(24)}px">
             <span class="pill">Knock · Left</span><span class="pill">Doorbell · Right</span><span class="pill" style="background:rgba(255,77,141,0.16);box-shadow:inset 0 0 0 1.5px rgba(255,107,157,0.7)">Baby · Urgent</span>
           </div>
         </div>
         ${door(px(800), px(650), px(140))}
-        ${phone(px(1060), px(70), px(340), -4, 'phone.png', true)}
+        ${phone(px(1070), px(110), px(350), 6)}
       </div>`),
     );
     if (view === 'youtube') document.querySelectorAll<HTMLElement>('.phone').forEach((p) => (p.style.borderRadius = '52px'));
@@ -119,19 +98,19 @@ async function main(): Promise<void> {
   }
 
   if (view === 'g1') {
-    body.append(html(`<div>${caption('The station', 'Every sound becomes a ghost', 'Shape is the sound, place is the side it came from, glow is how urgent. The same alert buzzes and is written out in words.')}${window(250, 318, 1000, 'field.png')}</div>`));
+    body.append(html(`<div>${caption('The station', 'Every sound becomes a ghost', 'Shape is the sound, place is the side, glow is how urgent. It buzzes and is written out too.')}${window(250, 372, 1000, 'field.png')}</div>`));
   } else if (view === 'g2') {
     body.append(
-      html(`<div>${caption('No wristband needed', 'Your phone is the band', 'Pair a phone with the QR code. Each alert buzzes it: one tick for left, two for right, then the rhythm of the sound.')}
-        <div class="window" style="left:110px;top:345px;width:560px"><img src="/thumbnail/shots/phone-card.png" alt=""></div>
-        ${phone(860, 300, 330, 4)}</div>`),
+      html(`<div>${caption('No wristband needed', 'Your phone is the band', 'Scan the QR code. Each alert buzzes it: one tick for left, two for right, then the rhythm.')}
+        <div class="window" style="left:110px;top:440px;width:560px"><img src="/thumbnail/shots/phone-card.png" alt=""></div>
+        ${phone(860, 360, 330, 4)}</div>`),
     );
   } else if (view === 'g3') {
-    body.append(html(`<div>${caption('One click to try it', 'Play the demo', 'No sign-up and no microphone needed: a knock from the left, a doorbell from the right and a baby crying land on their sides.')}${window(250, 318, 1000, 'landing.png')}</div>`));
+    body.append(html(`<div>${caption('One click to try it', 'Play the demo', 'No sign-up, no microphone: a knock, a doorbell and a baby crying land on their sides.')}${window(250, 372, 1000, 'landing.png')}</div>`));
   } else if (view === 'g4') {
-    body.append(html(`<div>${caption('Under the hood', 'Every step, measured', 'Waveform, YAMNet label, GCC-PHAT side, the haptic pattern and the output, with the time each one took, in the browser.')}${window(90, 380, 1320, 'pipeline.png')}</div>`));
+    body.append(html(`<div>${caption('Under the hood', 'Every step, measured', 'Waveform, YAMNet label, GCC-PHAT side, pattern and output, each with its time.')}${window(90, 430, 1320, 'pipeline.png')}</div>`));
   } else if (view === 'g5') {
-    body.append(html(`<div>${caption('Learn the patterns', 'Six rhythms, two motors', 'Each class has its own rhythm, stronger on the side of the sound. The band simulator plays them; the ESP32 band firmware compiles.')}${window(250, 318, 1000, 'band.png', `${HOST}/band.html`)}</div>`));
+    body.append(html(`<div>${caption('Learn the patterns', 'Six rhythms, two motors', 'Each sound has its own rhythm, stronger on its side. The simulator plays them.')}${window(250, 372, 1000, 'band.png', `${HOST}/band.html`)}</div>`));
   } else if (view === 'g6') {
     const r = await (await fetch('/tests/classify/eval-results.json')).json();
     const classes = ['knock', 'doorbell', 'alarm', 'baby', 'vehicle', 'voice'];
@@ -144,22 +123,22 @@ async function main(): Promise<void> {
     };
     const pct = Math.round((r.live.correct / r.clips) * 1000) / 10;
     body.append(
-      html(`<div>${caption('Tested on held-out recordings', `${r.live.correct} of ${r.clips} heard right`, `${r.clips} real CC0 and public-domain clips, none of them the demo clips. ${pct}% with the live rule; ${r.wholeClip.correct} of ${r.clips} when a whole clip must win. Misses go to "other": no alert, not a false one.`)}
-        <table class="matrix" style="position:absolute;left:110px;top:400px">
+      html(`<div>${caption('Tested on held-out recordings', `${r.live.correct} of ${r.clips} heard right`, `${r.clips} CC0 and public-domain clips, not the demo clips: ${pct}% live; ${r.wholeClip.correct} of ${r.clips} when the whole clip must win.`)}
+        <table class="matrix" style="position:absolute;left:110px;top:440px">
           <tr><th style="text-align:left">Actual</th>${cols.map((c) => `<th>${name(c)}</th>`).join('')}</tr>
           ${classes.map((row) => `<tr><th style="text-align:left">${name(row)}</th>${cols.map((c) => cell(row, c)).join('')}</tr>`).join('')}
         </table>
-        <p style="position:absolute;left:1092px;top:412px;width:330px;font-size:24px;color:#c4bbd6;line-height:1.4">Columns: what YAMNet heard. Purple: right. Red: a wrong class. <b style="color:#fff">bun run classify:eval</b> rebuilds it.</p></div>`),
+        <p style="position:absolute;left:1092px;top:452px;width:330px;font-size:24px;color:#c4bbd6;line-height:1.4">Columns: what YAMNet heard. Purple: right. Red: a wrong class. <b style="color:#fff">bun run classify:eval</b> rebuilds it.</p></div>`),
     );
   } else if (view === 'g7') {
     const f = await (await fetch('/thumbnail/shots/facts.json')).json();
     const tile = (n: string, label: string) => `<div style="padding:22px 26px;border-radius:20px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1.5px rgba(180,156,255,0.25)"><div class="display" style="font-size:64px">${n}</div><div style="margin-top:6px;font-size:23px;color:#c4bbd6">${label}</div></div>`;
     body.append(
-      html(`<div>${caption('Built with Kiro', 'Specs, steering, hooks and an agent', 'Kiro wrote every spec, steering file and hook, and our own Kiro agent built features end to end: spec, failing tests, code. Every run is saved unedited in docs/kiro-runs.')}
-        <div class="window" style="left:110px;top:400px;width:900px;padding:28px 34px;font:23px/1.6 ui-monospace,monospace;color:#d9ccff">
+      html(`<div>${caption('Built with Kiro', 'Specs, hooks and an agent', 'kiro-cli wrote the specs and steering; our Kiro agent built features: spec, failing tests, code.')}
+        <div class="window" style="left:110px;top:440px;width:900px;padding:28px 34px;font:23px/1.6 ui-monospace,monospace;color:#d9ccff">
           ${f.lines.map((l: string) => `<div style="white-space:pre">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('')}
         </div>
-        <div style="position:absolute;left:1050px;top:400px;width:340px;display:grid;gap:18px">
+        <div style="position:absolute;left:1050px;top:440px;width:340px;display:grid;gap:18px">
           ${tile(String(f.specs), 'specs, each with requirements, design and tasks')}${tile(String(f.hooks), 'agent hooks, plus 1 custom agent')}${tile(String(f.runs), 'unedited kiro-cli runs')}
         </div></div>`),
     );

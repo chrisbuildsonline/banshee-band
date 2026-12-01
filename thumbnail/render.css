@@ -150,22 +150,23 @@ body {
 
 .caption .kicker {
   color: var(--accent);
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .caption h1 {
-  margin-top: 14px;
-  font-size: 78px;
+  margin-top: 12px;
+  font-size: 86px;
+  white-space: nowrap;
 }
 
 .caption p {
-  margin-top: 16px;
-  max-width: 1100px;
+  margin-top: 14px;
+  max-width: 1340px;
   color: var(--muted);
-  font-size: 30px;
+  font-size: 38px;
   line-height: 1.35;
 }
 
