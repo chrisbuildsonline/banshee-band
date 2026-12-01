@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { URGENCY_LEVELS, type SoundEvent } from '../../src/events';
 import { FIELD_PADDING_X, GHOST_BOX_MAX_PX, URGENCY_STYLE } from '../../src/ghosts/constants';
 import { ghostBasePx, ghostBlock, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
+import { sideOf } from '../../src/haptics';
 import type { GhostInput } from '../../src/ghosts/types';
 import { validEvent } from '../events/arbitraries';
 import { ghostInput } from './helpers/inputs';
@@ -18,25 +19,55 @@ const certainAt = (bearingDeg: number, overrides: Partial<SoundEvent> = {}): Gho
 });
 
 describe('layout properties (R14.5)', () => {
-  it('keeps x inside [72, width - 72] for any finite bearing and width', () => {
+  it('keeps x inside [FIELD_PADDING_X, width - FIELD_PADDING_X] for any finite bearing and width', () => {
     fc.assert(
       fc.property(fc.double({ min: -1000, max: 1000, noNaN: true }), width, (b, w) => {
         const { x } = layoutGhost(certainAt(b), { width: w, height: 400 });
-        return x >= 72 - 1e-9 && x <= w - 72 + 1e-9;
+        return x >= FIELD_PADDING_X && x <= w - FIELD_PADDING_X;
       }),
       RUNS,
     );
     fc.assert(
       fc.property(input, width, (i, w) => {
         const { x } = layoutGhost(i, { width: w, height: 400 });
-        return x >= 72 - 1e-9 && x <= w - 72 + 1e-9;
+        return x >= FIELD_PADDING_X && x <= w - FIELD_PADDING_X;
+      }),
+      RUNS,
+    );
+  });
+
+  it('puts every ghost in the lane of its side (ghost-axis R2.1, R6.3)', () => {
+    const certain = fc.double({ min: -180, max: 180, noNaN: true }).map((b) => certainAt(b));
+    fc.assert(
+      fc.property(fc.oneof(input, certain), width, height, (i, w, h) => {
+        const { x, side } = layoutGhost(i, { width: w, height: h });
+        const cx = w / 2;
+        const half = w / 2 - FIELD_PADDING_X;
+        const eps = 1e-9;
+        expect(side).toBe(sideOf(i.event, i.bearingConfidence));
+        if (side === 'left') return x <= cx - half / 3 + eps;
+        if (side === 'right') return x >= cx + half / 3 - eps;
+        if (side === 'centre') return Math.abs(x - cx) <= half / 3 + eps;
+        return x === cx;
+      }),
+      RUNS,
+    );
+  });
+
+  it('moves x further out for a larger angle, also across the lane edges (monotonic in the bearing)', () => {
+    fc.assert(
+      fc.property(fc.double({ min: -180, max: 180, noNaN: true }), fc.double({ min: -180, max: 180, noNaN: true }), width, (a, b, w) => {
+        const [lo, hi] = a <= b ? [a, b] : [b, a];
+        const xl = layoutGhost(certainAt(lo), { width: w, height: 400 }).x;
+        const xh = layoutGhost(certainAt(hi), { width: w, height: 400 }).x;
+        return xl <= xh + 1e-9;
       }),
       RUNS,
     );
   });
 
   it('pads at least half the largest box plus the largest glow', () => {
-    expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((GHOST_BOX_MAX_PX * 1.5) / 2 + 12);
+    expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((GHOST_BOX_MAX_PX * 2) / 2 + 18);
   });
 
   it('puts a certain ghost outside the centre zone on the side of its bearing', () => {

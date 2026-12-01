@@ -84,3 +84,22 @@ describe('field constants (R3.3, R5.2, R5.3, R7.2)', () => {
     expect(CLASS_NAMES).toEqual({ knock: 'Knock', doorbell: 'Doorbell', alarm: 'Alarm', baby: 'Baby', vehicle: 'Vehicle', voice: 'Voice', other: 'Other' });
   });
 });
+
+describe('axis constants (ghost-axis R1.3, R1.5, R2.2)', () => {
+  it('has the fixed values', async () => {
+    const c = await import('../../src/ghosts/constants');
+    expect(c.CENTRE_ZONE_DEG).toBe(15);
+    expect(c.AXIS_Y_FROM_BOTTOM_PX).toBe(28);
+    expect(c.AXIS_WORD_GAP_PX).toBe(6);
+    expect(c.DIVIDER_ALPHA).toBe(0.4);
+    expect(c.DIVIDER_DASH).toEqual([4, 6]);
+  });
+
+  it('keeps the axis inside the bottom margin and clear of the label blocks', async () => {
+    const c = await import('../../src/ghosts/constants');
+    // The axis line is above the words, both inside the 40 px margin; the lowest label block ends at the margin's top.
+    expect(c.AXIS_Y_FROM_BOTTOM_PX).toBeLessThan(FIELD_BOTTOM_PX);
+    expect(c.AXIS_Y_FROM_BOTTOM_PX - c.AXIS_WORD_GAP_PX).toBeGreaterThanOrEqual(13 + 2); // 13 px text under the axis
+    expect(c.DIVIDER_ALPHA).toBeLessThanOrEqual(0.5);
+  });
+});

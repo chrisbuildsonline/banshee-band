@@ -1,18 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { SOUND_CLASSES, type Urgency } from '../../src/events';
-import { ghostBasePx, ghostBlock, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
+import { CENTRE_DEG } from '../../src/haptics/constants';
+import { CENTRE_ZONE_DEG, CLASS_NAMES } from '../../src/ghosts/constants';
+import { ghostBasePx, ghostBlock, laneEdges, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
 import { SHAPES } from '../../src/ghosts/shapes';
 import { at, ghostInput } from './helpers/inputs';
 
 const FIELD = { width: 600, height: 400 };
 
-describe('layoutGhost: bearing and position (R3)', () => {
-  it('maps -90, -45, 0, 45, 90 linearly inside the 90 px padding', () => {
-    expect([-90, -45, 0, 45, 90].map((b) => layoutGhost(at(b), FIELD).x)).toEqual([90, 195, 300, 405, 510]);
+describe('layoutGhost: lanes and bearing (ghost-axis R2)', () => {
+  it('maps the bearing inside its lane: width 600 has half 210 and third 70', () => {
+    const xs = [-90, -45, -30, -15.5, -15, 0, 15, 45, 90].map((b) => layoutGhost(at(b), FIELD).x);
+    [90, 174, 202, 229.0667, 230, 300, 370, 426, 510].forEach((want, i) => expect(xs[i]).toBeCloseTo(want, 3));
   });
 
-  it('clamps bearings beyond 90 degrees to the nearer edge', () => {
+  it('clamps bearings beyond 90 degrees to the outer edge of the lane', () => {
     expect([91, 180, -91, -180].map((b) => layoutGhost(at(b), FIELD).x)).toEqual([510, 510, 90, 90]);
+  });
+
+  it('puts a confident left alert at -30 degrees in the left lane, at 390 and 1440 px', () => {
+    for (const width of [390, 1440]) {
+      const l = layoutGhost(at(-30, { class: 'alarm', label: 'Smoke detector, smoke alarm' }), { width, height: 480 });
+      const { left } = laneEdges(width);
+      expect(l.side).toBe('left');
+      expect(l.x).toBeLessThanOrEqual(left);
+      expect(l.x).toBeGreaterThanOrEqual(90);
+    }
+  });
+
+  it('gives the lane edges the dividers use', () => {
+    expect(laneEdges(600)).toEqual({ left: 230, right: 370 });
+    expect(laneEdges(200)).toEqual({ left: 100 - 10 / 3, right: 100 + 10 / 3 });
+  });
+
+  it('keeps CENTRE_ZONE_DEG equal to the centre zone of sideOf', () => {
+    expect(CENTRE_ZONE_DEG).toBe(CENTRE_DEG);
+    expect(CENTRE_ZONE_DEG).toBe(15);
   });
 
   it('keeps the padding on a 200 px field', () => {
@@ -55,11 +78,11 @@ describe('layoutGhost: bearing and position (R3)', () => {
     expect(layoutGhost(at(60, {}, 0.5), FIELD).sideText).toBe('Side unknown');
   });
 
-  it('keeps x linear inside the centre zone: -10 degrees is Centre and slightly left', () => {
+  it('keeps x linear inside the centre lane: -10 degrees is Centre and slightly left', () => {
     const l = layoutGhost(at(-10), FIELD);
     expect(l.sideText).toBe('Centre');
     expect(l.x).toBeLessThan(300);
-    expect(l.x).toBeCloseTo(300 - (10 / 90) * 210, 10);
+    expect(l.x).toBeCloseTo(300 - (10 / 15) * 70, 10);
   });
 });
 
@@ -75,9 +98,20 @@ describe('layoutGhost: urgency and text (R4)', () => {
     expect([low.boxPx, medium.boxPx, high.boxPx]).toEqual([72, 72 * 1.2, 144]);
   });
 
-  it('builds the label text with middle dots', () => {
+  it('builds the caption from the class name with middle dots, never from the YAMNet label', () => {
     expect(layoutGhost(at(-60, { label: 'Knock', urgency: 'high' }), FIELD).labelText).toBe('Knock · Left · Urgent');
-    expect(layoutGhost(ghostInput({ class: 'baby', label: 'Baby crying', urgency: 'high', bearingDeg: null, bearingSource: 'none' }, 0.9), FIELD).labelText).toBe('Baby crying · Side unknown · Urgent');
+    expect(layoutGhost(ghostInput({ class: 'baby', label: 'Crying, sobbing', urgency: 'high', bearingDeg: null, bearingSource: 'none' }, 0.9), FIELD).labelText).toBe('Baby · Side unknown · Urgent');
+    expect(layoutGhost(at(-30, { class: 'alarm', label: 'Smoke detector, smoke alarm', urgency: 'high' }), FIELD).labelText).toBe('Alarm · Left · Urgent');
+    for (const c of SOUND_CLASSES) {
+      const l = layoutGhost(at(0, { class: c, label: 'Some raw AudioSet name', urgency: 'low' }), FIELD);
+      expect(l.labelText).toBe(`${CLASS_NAMES[c]} · Centre · Low`);
+      expect(l.captionLines.join(' ')).not.toContain('raw AudioSet');
+    }
+    expect(['Knock', 'Doorbell', 'Alarm', 'Baby', 'Vehicle', 'Voice', 'Other']).toEqual(SOUND_CLASSES.map((c) => CLASS_NAMES[c]));
+  });
+
+  it('does not depend on the event label', () => {
+    expect(layoutGhost(at(20, { label: 'One name' }), FIELD)).toEqual(layoutGhost(at(20, { label: 'Another name' }), FIELD));
   });
 
   it('takes the shape from the class', () => {
@@ -102,20 +136,22 @@ describe('layoutGhosts: rows (R5)', () => {
   const H360 = { width: 600, height: 360 };
 
   it('gives one to four ghosts rows 0 to n-1 from the top, newest first', () => {
+    const classes = ['knock', 'doorbell', 'alarm', 'baby'] as const;
     for (let n = 1; n <= 4; n++) {
-      const inputs = Array.from({ length: n }, (_, i) => at(-60 + i * 30, { label: `G${i}` }));
+      const inputs = Array.from({ length: n }, (_, i) => at(-60 + i * 30, { class: classes[i] }));
       const ls = layoutGhosts(inputs, H360);
       expect(ls).toHaveLength(n);
-      ls.forEach((l, i) => expect(l.labelText.startsWith(`G${i} `)).toBe(true));
+      ls.forEach((l, i) => expect(l.labelText.startsWith(`${CLASS_NAMES[classes[i]]} `)).toBe(true));
       for (let i = 1; i < n; i++) expect(ls[i].y).toBeGreaterThan(ls[i - 1].y);
     }
   });
 
   it('drops the oldest beyond four', () => {
+    const classes = ['knock', 'doorbell', 'alarm', 'baby', 'vehicle', 'voice'] as const;
     for (const n of [5, 6]) {
-      const inputs = Array.from({ length: n }, (_, i) => at(0, { label: `G${i}` }));
+      const inputs = Array.from({ length: n }, (_, i) => at(0, { class: classes[i] }));
       const ls = layoutGhosts(inputs, H360);
-      expect(ls.map((l) => l.labelText.split(' ')[0])).toEqual(['G0', 'G1', 'G2', 'G3']);
+      expect(ls.map((l) => l.labelText.split(' ')[0])).toEqual(['Knock', 'Doorbell', 'Alarm', 'Baby']);
     }
   });
 
@@ -169,9 +205,9 @@ describe('layoutGhosts: rows (R5)', () => {
 });
 
 describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
-  const mono = (s: string) => s.length * 7;
+  const mono = (s: string) => s.length * 14;
   const H360 = { width: 390, height: 360 };
-  const long = (urgency: Urgency) => at(0, { label: 'Vehicle horn, car horn, honking', urgency });
+  const long = (urgency: Urgency) => at(0, { class: 'vehicle', urgency });
 
   it('gives every layout its caption lines: one line without a measure', () => {
     const [l] = layoutGhosts([long('medium')], H360);
@@ -180,10 +216,10 @@ describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
   });
 
   it('wraps a caption wider than the field minus 16 px, with the measure given', () => {
-    // "Vehicle horn, car horn, honking · Centre · Medium" is 49 characters = 343 px; the line is 390 - 16 = 374 px.
+    // "Vehicle · Centre · Medium" is 25 characters = 350 px; the line is 390 - 16 = 374 px.
     expect(layoutGhosts([long('medium')], H360, mono)[0].captionLines).toHaveLength(1);
     const [l] = layoutGhosts([long('medium')], { width: 280, height: 360 }, mono);
-    expect(l.captionLines).toEqual(['Vehicle horn, car horn, honking', 'Centre · Medium']);
+    expect(l.captionLines).toEqual(['Vehicle · Centre', 'Medium']);
     for (const line of l.captionLines) expect(mono(line)).toBeLessThanOrEqual(280 - 16);
   });
 
@@ -205,7 +241,7 @@ describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
       for (const height of [360, 448, 600]) {
         for (let n = 1; n <= 4; n++) {
           for (const u of urgencies) {
-            const inputs = Array.from({ length: n }, (_, i) => at(-60 + i * 40, { label: i % 2 ? 'Knock' : 'Vehicle horn, car horn, honking', urgency: u }));
+            const inputs = Array.from({ length: n }, (_, i) => at(-60 + i * 40, { class: i % 2 ? 'knock' : 'vehicle', urgency: u }));
             const ls = layoutGhosts(inputs, { width, height }, mono);
             const lines = Math.max(...ls.map((l) => l.captionLines.length));
             const slot = (height - 48) / n;

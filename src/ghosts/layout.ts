@@ -1,6 +1,8 @@
 import { sideOf, type Side } from '../haptics';
 import {
   BEARING_RANGE_DEG,
+  CENTRE_ZONE_DEG,
+  CLASS_NAMES,
   FIELD_BOTTOM_PX,
   FIELD_PADDING_X,
   FIELD_TOP_PX,
@@ -45,9 +47,39 @@ export function ghostBlock(l: GhostLayout): Block {
 const lineMax = (width: number) => width - 2 * LABEL_INSET_PX;
 
 /**
- * Lays out one ghost. Pure: x follows the bearing (negative is left, clamped at 90 degrees, inside a
- * 90 px padding), or the centre when the side is unknown; y follows the row slot; size, outline and glow
- * follow the urgency. Nothing else of the event changes the result. With `measure` the label wraps into
+ * The x of the two lane dividers in a field `width` px wide: the edges of the centre lane, `half / 3` either side
+ * of the middle, where `half` is the inner half-width. The drawing and the layout share this one definition.
+ */
+export function laneEdges(width: number): { left: number; right: number } {
+  const third = (width / 2 - FIELD_PADDING_X) / 3;
+  return { left: width / 2 - third, right: width / 2 + third };
+}
+
+/**
+ * The x of a ghost in a field `width` px wide: the side picks the lane, the bearing places it inside the lane, further
+ * out for a larger angle. Left is at or left of the left divider, right at or right of the right one, centre between
+ * them (the centre zone of `sideOf` maps across the middle lane), unknown at the middle. Clamped to the field's
+ * padding, so a ghost never leaves the field.
+ */
+export function laneX(side: Side, bearingDeg: number, width: number): number {
+  const cx = width / 2;
+  if (side === 'unknown') return cx;
+  const half = cx - FIELD_PADDING_X;
+  const third = half / 3;
+  const b = clamp(-BEARING_RANGE_DEG, bearingDeg, BEARING_RANGE_DEG);
+  const outer = (BEARING_RANGE_DEG - CENTRE_ZONE_DEG);
+  let x: number;
+  if (side === 'centre') x = cx + clamp(-1, b / CENTRE_ZONE_DEG, 1) * third;
+  else if (side === 'left') x = cx - third - clamp(0, (-b - CENTRE_ZONE_DEG) / outer, 1) * (half - third);
+  else x = cx + third + clamp(0, (b - CENTRE_ZONE_DEG) / outer, 1) * (half - third);
+  return width >= 2 * FIELD_PADDING_X ? clamp(FIELD_PADDING_X, x, width - FIELD_PADDING_X) : x;
+}
+
+/**
+ * Lays out one ghost. Pure: x follows the side first (left, centre and right are three lanes of the field) and the
+ * bearing inside the lane (negative is left, clamped at 90 degrees, inside a 90 px padding), or the middle when the
+ * side is unknown; y follows the row slot; size, outline and glow follow the urgency. The label is the short class
+ * name, the side and the urgency. Nothing else of the event changes the result. With `measure` the label wraps into
  * `captionLines` that fit the field less 8 px a side (else it is one line); `rowLines`, the most lines of any
  * ghost on the field, sizes the box so every ghost keeps the same base size.
  */
@@ -55,14 +87,12 @@ export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { 
   const { event } = input;
   const side = sideOf(event, input.bearingConfidence);
   const uncertain = side === 'unknown';
-  const half = field.width / 2 - FIELD_PADDING_X;
-  const bearing = uncertain || event.bearingDeg === null ? 0 : clamp(-BEARING_RANGE_DEG, event.bearingDeg, BEARING_RANGE_DEG);
-  const x = uncertain ? field.width / 2 : field.width / 2 + (bearing / BEARING_RANGE_DEG) * half;
+  const x = laneX(side, event.bearingDeg ?? 0, field.width);
 
   const u = URGENCY_STYLE[event.urgency];
   const sideText = SIDE_TEXT[side];
   const repeats = input.count !== undefined && input.count > 1 ? ` · x${input.count}` : '';
-  const labelText = `${event.label} · ${sideText} · ${u.word}${repeats}`;
+  const labelText = `${CLASS_NAMES[event.class]} · ${sideText} · ${u.word}${repeats}`;
   const captionLines = measure ? wrapCaption(labelText, lineMax(field.width), measure) : [labelText];
   const slotH = (field.height - FIELD_TOP_PX - FIELD_BOTTOM_PX) / slot.rows;
   // The box is the base size times the urgency scale, but never more than the slot holds with the glow and the

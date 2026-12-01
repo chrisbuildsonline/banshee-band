@@ -48,7 +48,7 @@ export interface GhostLayout {
   sideText: string;
   /** "Low", "Medium" or "Urgent". */
   urgencyWord: string;
-  /** The canvas label: "<event label> · <side text> · <urgency word>". */
+  /** The canvas label: "<class name> · <side text> · <urgency word>", for example "Alarm · Left · Urgent". Never the YAMNet label. */
   labelText: string;
   /** The label as drawn, one entry per line: `labelText` wrapped to the field width (`wrapCaption`), never shortened. */
   captionLines: string[];

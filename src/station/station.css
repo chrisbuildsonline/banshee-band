@@ -415,10 +415,9 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 }
 
 /*
- * The field's backdrop: thin sonar rings in accent-tint around the listener mark (drawn by the canvas at
- * 10 px above the bottom centre). Static, behind the transparent canvas, so the ghosts and their labels draw
- * on top. No filled glow: the uncertain arc (border) would fall under 3:1 on accent-tint in Night. The
- * labels and ghost fill that cross a ring are in the Contrast table ("on field ring").
+ * The field's canvas has no backdrop: the transparent canvas shows the card surface, and the canvas itself draws a
+ * straight left-right axis with the words Left, Centre and Right, and two faint dashed dividers that split the field
+ * into three lanes (ghost-axis). The same drawing serves the styleguide.
  */
 .bb-station-ghosts .bb-ghost-field {
   position: relative;
@@ -426,14 +425,9 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 
 .bb-station-ghosts .bb-ghost-field__canvas {
   border-radius: var(--bb-radius-control);
-  background-image: repeating-radial-gradient(
-    circle at 50% calc(100% - var(--bb-space-2) - 2px),
-    transparent 0 calc(var(--bb-space-8) * 1.5 - 2px),
-    var(--bb-color-accent-tint) calc(var(--bb-space-8) * 1.5 - 2px) calc(var(--bb-space-8) * 1.5)
-  );
 }
 
-/* Over the canvas, centred above the listener mark; hidden while a ghost is shown. */
+/* Over the canvas, centred above the axis; hidden while a ghost is shown. */
 .bb-station-ghosts__idle {
   position: absolute;
   inset: 0 0 calc(var(--bb-space-8) + var(--bb-space-4));

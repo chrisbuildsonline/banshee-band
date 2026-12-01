@@ -43,7 +43,7 @@ export const DRIFT_PX = 4;
 export const FIELD_PADDING_X = 90;
 /** Top margin of the field, px. */
 export const FIELD_TOP_PX = 8;
-/** Bottom margin of the field, px; holds the listener mark. */
+/** Bottom margin of the field, px; holds the axis and the words under it. */
 export const FIELD_BOTTOM_PX = 40;
 /** Narrowest field the layout promises to handle, px. */
 export const FIELD_MIN_WIDTH_PX = 200;
@@ -51,6 +51,19 @@ export const FIELD_MIN_WIDTH_PX = 200;
 export const FIELD_MIN_HEIGHT_PX = 360;
 /** Bearing (degrees) mapped to the field edge; anything beyond clamps. */
 export const BEARING_RANGE_DEG = 90;
+/**
+ * Half width of the centre zone, degrees: the same number as `CENTRE_DEG` of `src/haptics` (`sideOf` calls a
+ * bearing within it "centre"). It is the bearing where a ghost crosses a lane divider. A test keeps the two equal.
+ */
+export const CENTRE_ZONE_DEG = 15;
+/** Distance of the axis line from the bottom edge of the field, px (inside the bottom margin). */
+export const AXIS_Y_FROM_BOTTOM_PX = 28;
+/** Gap between the axis line and the top of the words under it, px. */
+export const AXIS_WORD_GAP_PX = 6;
+/** Alpha of the two lane dividers (faint). */
+export const DIVIDER_ALPHA = 0.4;
+/** Dash pattern of the lane dividers, px: dash then gap. */
+export const DIVIDER_DASH: readonly number[] = Object.freeze([4, 6]);
 /** Inset of the uncertain arc ends from each field edge, px. */
 export const ARC_INSET_PX = 24;
 /** Uncertain outline: one dash period per this many outline widths, so the gap (a third of it) is about 2 widths. */

@@ -1,0 +1,210 @@
+# kiro-cli run: ghost-axis-build
+# date: 2026-12-01T12:44:23.279Z
+# command: kiro-cli chat --no-interactive --agent banshee-builder "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: 13b6478
+# exit code: 0  duration: 647.0 s
+
+## prompt
+Build one fix to the ghost field end to end, spec first and test first, as a new spec named ghost-axis. Read first: .kiro/specs/ghost-renderer/requirements.md, .kiro/specs/ghost-first/requirements.md (Requirements 9 and 12) and tasks.md, src/ghosts/layout.ts, src/ghosts/constants.ts, src/ghosts/draw.ts, src/ghosts/ripple.ts, src/ghosts/text.ts, src/ghosts/types.ts, src/ghosts/field.ts, the ".bb-station-ghosts .bb-ghost-field__canvas" rule in src/station/station.css, tests/ghosts/ (layout, draw and ripple tests and their property tests) and design/DESIGN.md (the ghost field and atmosphere sections).
+
+A juror looked at the station after the demo and Try a sound on a 1440 x 900 desktop and found three faults:
+1. Left and right do not read. The canvas sits on concentric "sonar" rings around a listener mark at the bottom centre, so the field reads as a radar seen from above, where the top centre means "straight ahead". But a ghost's row is only its age (newest at the top) and its x is the bearing scaled from the centre: a smoke alarm played from the left (bearing about -30 degrees) lands 90 px left of the centre at the top, which reads as "ahead", not "left". Same for a knock from the left in the second row.
+2. The ripple rings and the breathing halo of an urgent ghost in the top row are cut off by the top edge of the canvas.
+3. The captions say YAMNet's raw display names ("Smoke detector, smoke alarm · Left · Urgent", "Crying, sobbing · Centre · Urgent") while the list under the field, the buttons and the wrist caption say "Alarm", "Baby". Use the short class names (CLASS_NAMES) on the canvas caption too.
+
+What to build:
+A. Write .kiro/specs/ghost-axis/requirements.md (WHEN/SHALL, numbered; say which earlier criteria of ghost-renderer and ghost-first each one amends), design.md, and tasks.md (numbered tasks, each naming its test files, and a Gate line). It must require:
+   - A straight left-right axis instead of the sonar rings: remove the repeating-radial-gradient backdrop from the station's ghost field canvas and the semicircle listener mark; draw instead a straight horizontal axis line near the bottom of the field with the words "Left", "Centre" and "Right" under its two ends and its middle (muted text colour, the label font; the words replace the single letters L and R), and two faint vertical dividers that split the field into three lanes (border colour, dashed, low alpha). Tokens only (the colours come from the DrawState colours, which come from tokens).
+   - Lanes: let the inner half-width be half = width / 2 - FIELD_PADDING_X and cx = width / 2. A ghost whose side (sideOf) is left SHALL have x <= cx - half / 3; right SHALL have x >= cx + half / 3; centre SHALL have |x - cx| <= half / 3; unknown stays at cx. Inside its lane x still follows the bearing, further out for a larger angle (monotonic in the bearing), and a ghost never leaves [FIELD_PADDING_X, width - FIELD_PADDING_X]. Rows stay as they are (newest at the top).
+   - No clipped rings: every ripple ring and the urgent halo of a ghost SHALL stay inside the canvas: clamp each radius to the distance from the ghost's centre to the nearest canvas edge less the ring's line width (a ring that would pass the edge stops growing at it and keeps fading). Pure helper, unit tested.
+   - Short names: the canvas caption is "<Class name> · <side text> · <urgency word>[ · xN]" with the class name from CLASS_NAMES (Knock, Doorbell, Alarm, Baby, Vehicle, Voice, Other), never the event's YAMNet label. The YAMNet label stays in the pipeline card only. canvasSummary and the list already use the short names; keep them.
+   - The styleguide's ghost field keeps working with the same code (it has no sonar rings already).
+B. Do the tasks test first. Unit and property tests in tests/ghosts/ (fast-check is installed and used there): a property that for every event and field size the lane rule holds and x stays in the padding; a test that a left alert at -30 degrees lands in the left lane; the ring clamp helper; the caption uses the class name; and the draw test (or a new one) checks the axis words are drawn (look at how the existing draw tests record canvas calls). Then the code. Update DESIGN.md's ghost field description.
+C. The Playwright tests under e2e/ may assert the old captions (for example "Smoke detector" or "Crying, sobbing" in a caption) or old x positions: search e2e/ with your grep tool for such strings and update those expectations to the new rule, but you cannot run Playwright here (the reviewer runs it).
+
+Run only: bun run test (the whole unit suite), bun run typecheck and bun run hooks:spec-tests. All must pass. Do not start servers, do not commit. Make one tool call at a time. Tick the tasks you finished and end with a summary of the files you changed and the test results.
+
+## stdout
+I'll start by reading the earlier ghost-renderer requirements.Now the wrapped-captions block.Now layout.ts.Now `clampRingRadius` in ripple.ts.Now export the new functions from `index.ts`.Now DESIGN.md's Field and Uncertain paragraphs.Now the wrap test in the same spec.The `ghost-axis` fix is built, spec first and test first, and all three commands pass. I did not run Playwright or the build. I did not touch `.kiro/steering/structure.md` (it is outside the folders I may write to), and I did not look at the canvas in a browser.
+
+## Test results
+- `bun run test`: 132 files, 1453 tests passed. Before the code, the new and changed tests failed for the right reasons: 24 failures, including the old linear x, a missing `laneEdges` and `clampRingRadius`, "L" and "R" still drawn, and the sonar rule still in the CSS.
+- `bun run typecheck`: clean.
+- `bun run hooks:spec-tests`: passes (209 of 219 requirements name an existing test, 10 known gaps).
+
+## What changed
+- **Left and right:**
+  - The side from `sideOf` now picks the lane, and the bearing places the ghost inside it. The new `laneEdges` and `laneX` in `layout.ts` do this.
+  - A confident -30° alarm lands at x = 202 on a 600 px field, in the left third. Unknown stays at the centre, and x is clamped to the padding.
+  - The sonar rings, the semicircle and the listener mark are gone, and so is the `background-image` rule in `station.css`. Instead `draw.ts` draws:
+    - a straight axis near the bottom;
+    - "Left", "Centre" and "Right" under it, in muted text and the label font;
+    - two faint dashed dividers at the lane edges.
+- **Clipped rings:** the new `clampRingRadius` in `ripple.ts` caps every ring at the distance to the nearest canvas edge less the line width. The urgent halo uses it too, and its alpha is untouched.
+- **Captions:** `labelText` is now `<Class name> · <side> · <urgency>[ · xN]` from `CLASS_NAMES`. The YAMNet label stays in the pipeline card only.
+
+## Files changed
+- **Spec:** `.kiro/specs/ghost-axis/requirements.md` (7 requirements, each says which `ghost-renderer` and `ghost-first` criteria it amends), `design.md`, `tasks.md` (all ticked, with Gate lines).
+- **Source:** `src/ghosts/constants.ts`, `layout.ts`, `ripple.ts`, `draw.ts`, `types.ts`, `index.ts`, plus `src/station/station.css`.
+- **Docs:** `design/DESIGN.md` (the Field and Uncertain paragraphs).
+- **Unit tests:** `tests/ghosts/layout.test.ts`, `properties.test.ts`, `ripple.test.ts`, `constants.test.ts`. New: `tests/ghosts/draw.test.ts` (a recording canvas context) and `tests/station/ghost-axis-styles.test.ts`.
+- **Playwright specs** (updated, not run):
+  - `e2e/ghosts.spec.ts` now expects "Baby · Side unknown · Urgent".
+  - The long-label wrap test became a short-caption test.
+  - A new test checks that left and right ghosts sit outside the lane dividers.
+  - `e2e/station.spec.ts` now expects the phone caption to start with "Vehicle", not "Vehicle horn".
+
+## For the Playwright run
+- `e2e/ghosts.spec.ts` counts pixels near the ghost fill and outline colours in each third of the canvas. The new axis and divider colours are different, but I could not run it to confirm.
+- The "on field ring" rows in the DESIGN.md contrast table are unchanged. They are still valid token pairs, but the CSS backdrop they described is gone.
+- The task list says the first Playwright check "fails first", but I only wrote it. It will first fail or pass when you run it.
+
+## stderr
+
+[tool] Reading requirements.md:1
+[tool] status: Completed
+[tool] Reading requirements.md:1
+[tool] status: Completed
+[tool] Reading tasks.md:1
+[tool] status: Completed
+[tool] Reading layout.ts:1
+[tool] status: Completed
+[tool] Reading constants.ts:1, types.ts:1, ripple.ts:1
+[tool] status: Completed
+[tool] Reading draw.ts:1
+[tool] status: Completed
+[tool] Reading text.ts:1, field.ts:1
+[tool] status: Completed
+[tool] Searching for 'bb-station-ghosts .bb-ghost-field__canvas' in src
+[tool] status: Completed
+[tool] Reading station.css:416-465, station.css:1326-1350
+[tool] status: Completed
+[tool] Finding tests/ghosts/** in banshee-band
+[tool] status: Completed
+[tool] Reading layout.test.ts:1, inputs.ts:1, boundaries.test.ts:1
+[tool] status: Completed
+[tool] status: Failed
+[tool] Reading side.ts:1
+[tool] Searching for 'CENTRE|BEARING' in constants.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'repeating-radial|sonar|field ring|listener mark|bearing a...' in banshee-band
+[tool] status: Completed
+[tool] Reading DESIGN.md:171-200
+[tool] status: Completed
+[tool] Searching for 'labelText|captionLines|\.x\b.*toBe|data-x|dataset\.x' in banshee-band
+[tool] status: Completed
+[tool] Reading properties.test.ts:1, ripple.test.ts:1
+[tool] status: Completed
+[tool] Reading spec-tests.ts:1
+[tool] status: Completed
+[tool] Reading caption.ts:1
+[tool] status: Completed
+[tool] Searching for 'Smoke detector|Crying, sobbing|Baby crying|labelText|capt...' in e2e
+[tool] status: Completed
+[tool] Reading ghosts.spec.ts:101-190, station.spec.ts:441-510
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Failed
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] status: Completed
+
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] Editing properties.test.ts
+[tool] status: Completed
+[tool] Editing properties.test.ts
+[tool] status: Completed
+[tool] Editing ripple.test.ts
+[tool] status: Completed
+[tool] Creating draw.test.ts
+[tool] status: Completed
+[tool] Editing draw.test.ts
+[tool] status: Completed
+[tool] Creating ghost-axis-styles.test.ts
+[tool] status: Completed
+[tool] Reading constants.test.ts:1
+[tool] status: Completed
+[tool] Editing constants.test.ts
+[tool] status: Completed
+[tool] Running: bun run test
+[tool] status: Completed
+[tool] Editing properties.test.ts
+[tool] status: Completed
+[tool] Editing constants.ts
+[tool] status: Completed
+[tool] Editing constants.ts
+[tool] status: Completed
+
+[tool] Editing layout.ts
+[tool] status: Completed
+[tool] Editing layout.ts
+[tool] status: Completed
+
+[tool] Editing ripple.ts
+[tool] status: Completed
+[tool] Editing ripple.ts
+[tool] status: Completed
+[tool] Editing draw.ts
+[tool] status: Completed
+[tool] Editing draw.ts
+[tool] status: Completed
+[tool] Editing draw.ts
+[tool] status: Completed
+[tool] Editing draw.ts
+[tool] status: Completed
+[tool] Editing station.css
+[tool] status: Completed
+[tool] Creating ghost-axis-styles.test.ts
+[tool] status: Completed
+
+[tool] Reading index.ts:1
+[tool] status: Completed
+[tool] Editing index.ts
+[tool] status: Completed
+[tool] Editing types.ts
+[tool] status: Completed
+[tool] Running: bun run test
+[tool] status: Completed
+[tool] Running: bun run typecheck
+[tool] status: Completed
+
+[tool] Editing DESIGN.md
+[tool] status: Completed
+[tool] Editing DESIGN.md
+[tool] status: Completed
+[tool] Editing DESIGN.md
+[tool] status: Completed
+[tool] Editing ghosts.spec.ts
+[tool] status: Completed
+
+[tool] Editing ghosts.spec.ts
+[tool] status: Completed
+[tool] Editing station.spec.ts
+[tool] status: Completed
+[tool] Searching for 'data-x|\.x\)\.toBe|0\.[0-9]+\)\s*;?\s*//.*(left|right)|so...' in e2e
+[tool] status: Completed
+[tool] Editing tasks.md
+[tool] status: Completed
+[tool] Running: bun run test
+[tool] status: Completed
+[tool] Running: bun run typecheck
+[tool] status: Completed
+[tool] Running: bun run hooks:spec-tests
+[tool] status: Completed

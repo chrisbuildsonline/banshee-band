@@ -145,11 +145,12 @@ test.describe('ghost field', () => {
       return { ghost: f.ghosts()[0], width: document.querySelector<HTMLCanvasElement>('#test-field canvas')!.clientWidth };
     });
     expect(g.ghost.sideText).toBe('Side unknown');
-    expect(g.ghost.labelText).toBe('Baby crying · Side unknown · Urgent');
+    // The canvas caption uses the short class name, never the event's own (YAMNet) label.
+    expect(g.ghost.labelText).toBe('Baby · Side unknown · Urgent');
     expect(g.ghost.x).toBe(g.width / 2);
   });
 
-  test('a long label wraps onto more lines in a 260 px field, every line inside the edges, never an ellipsis (R19.4)', async ({ page }) => {
+  test('a caption is the short class name and fits a 260 px field: every line inside the edges, never an ellipsis (R19.4)', async ({ page }) => {
     await page.goto('/styleguide.html');
     await mountTestField(page, {}, 260);
     const label = 'Vehicle horn, car horn, honking';
@@ -163,12 +164,32 @@ test.describe('ghost field', () => {
       return { ghost, width: c.clientWidth, widths: ghost.captionLines.map((l) => ctx.measureText(l).width) };
     });
     expect(g.width).toBe(260);
-    expect(g.ghost.labelText).toBe(`${label} · Right · Urgent`);
-    expect(g.ghost.captionLines.length).toBeGreaterThan(1);
+    // The YAMNet label stays out of the canvas caption: the class name stands for it.
+    expect(g.ghost.labelText).toBe('Vehicle · Right · Urgent');
+    expect(g.ghost.captionLines.join(' ')).not.toContain('honking');
     expect(g.ghost.captionLines.join(' ')).not.toContain('…');
     expect(g.ghost.captionLines.join(' ').replace(/ · /g, ' ')).toBe(g.ghost.labelText.replace(/ · /g, ' '));
     for (const w of g.widths) expect(w).toBeLessThanOrEqual(260 - 16);
     await expect(items(page).first()).toHaveAttribute('data-caption', g.ghost.captionLines.join('\n'));
+  });
+
+  test('a left ghost sits left of the left lane divider and a right ghost right of the right one (ghost-axis)', async ({ page }) => {
+    await page.goto('/styleguide.html');
+    await mountTestField(page, {}, 600);
+    expect(await show(page, { class: 'alarm', urgency: 'high', bearingDeg: -30 }, 0.95)).toBe(true);
+    expect(await show(page, { class: 'knock', urgency: 'medium', bearingDeg: 30 }, 0.95)).toBe(true);
+    const g = await page.evaluate(() => {
+      const f = (window as unknown as { __field: { ghosts(): { side: string; x: number; labelText: string }[] } }).__field;
+      const c = document.querySelector<HTMLCanvasElement>('#test-field canvas')!;
+      return { ghosts: f.ghosts(), width: c.clientWidth };
+    });
+    const third = (g.width / 2 - 90) / 3;
+    const [right, left] = g.ghosts; // newest first
+    expect(left.side).toBe('left');
+    expect(left.x).toBeLessThanOrEqual(g.width / 2 - third);
+    expect(left.labelText).toBe('Alarm · Left · Urgent');
+    expect(right.side).toBe('right');
+    expect(right.x).toBeGreaterThanOrEqual(g.width / 2 + third);
   });
 
   test('invalid input returns false and changes nothing; show after destroy is false', async ({ page }) => {

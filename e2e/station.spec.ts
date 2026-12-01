@@ -472,7 +472,7 @@ test.describe('listening station', () => {
     await expect(pill).toBeHidden();
   });
 
-  test('phone: a long ghost caption wraps, with no ellipsis anywhere and nothing scrolling sideways (R19.4, R19.5)', async ({ page }) => {
+  test('phone: the ghost caption is the short class name, inside the field, with no ellipsis anywhere and nothing scrolling sideways (R19.4, R19.5)', async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
@@ -483,7 +483,9 @@ test.describe('listening station', () => {
     expect(caption).toBeTruthy();
     const lines = caption!.split('\n');
     expect(caption).not.toContain('…');
-    expect(lines[0]).toMatch(/^Vehicle horn/);
+    // The class name, not YAMNet's "Vehicle horn, car horn, honking".
+    expect(lines[0]).toMatch(/^Vehicle/);
+    expect(caption).not.toContain('honking');
     expect(lines.at(-1)).toMatch(/Medium$/);
 
     // Each drawn line fits the field less 8 px on each side; a caption too wide for one line has more than one.

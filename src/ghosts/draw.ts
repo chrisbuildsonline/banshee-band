@@ -1,8 +1,8 @@
 import type { Urgency } from '../events';
 import { fogAt, particlesAt, PARTICLE_FLASH_ALPHA, type Rect } from './atmosphere';
-import { ARC_INSET_PX, DRIFT_PX, FADE_MS, LABEL_HEIGHT_PX, LABEL_INSET_PX } from './constants';
-import { labelTop } from './layout';
-import { ringsFor } from './ripple';
+import { ARC_INSET_PX, AXIS_WORD_GAP_PX, AXIS_Y_FROM_BOTTOM_PX, DIVIDER_ALPHA, DIVIDER_DASH, DRIFT_PX, FADE_MS, FIELD_TOP_PX, LABEL_HEIGHT_PX, LABEL_INSET_PX } from './constants';
+import { labelTop, laneEdges } from './layout';
+import { clampRingRadius, ringsFor } from './ripple';
 import { dashFor, pathLength, shapeParts } from './outline';
 import { SHAPE_BOX } from './shapes';
 import type { FieldSize, GhostLayout } from './types';
@@ -106,25 +106,49 @@ export function labelFont(family: string): string {
   return `500 13px ${family}`;
 }
 
+/**
+ * The furniture: two faint dashed dividers that split the field into three lanes, a straight axis near the bottom
+ * and the words "Left", "Centre" and "Right" under it (its two ends and its middle). Colours and font come from the
+ * tokens through `state.colours`. The words replace the old L and R letters, the listener mark and the arc.
+ */
 function furniture(ctx: CanvasRenderingContext2D, { size, colours }: DrawState): void {
   const { width: W, height: H } = size;
-  ctx.fillStyle = colours.muted;
-  ctx.font = `600 12px ${colours.font}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('L', 14, H / 2);
-  ctx.fillText('R', W - 14, H / 2);
+  const axisY = H - AXIS_Y_FROM_BOTTOM_PX;
+  const { left, right } = laneEdges(W);
+  ctx.save();
 
-  ctx.beginPath();
-  ctx.arc(W / 2, H - 10, 24, Math.PI, 2 * Math.PI);
   ctx.strokeStyle = colours.border;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+  ctx.setLineDash([...DIVIDER_DASH]);
+  ctx.globalAlpha = DIVIDER_ALPHA;
+  for (const x of [left, right]) {
+    ctx.beginPath();
+    ctx.moveTo(x, FIELD_TOP_PX);
+    ctx.lineTo(x, axisY);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
-  ctx.setLineDash([]);
-  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(W / 2, H - 10, 4, 0, 2 * Math.PI);
-  ctx.fill();
+  ctx.moveTo(ARC_INSET_PX, axisY);
+  ctx.lineTo(W - ARC_INSET_PX, axisY);
+  ctx.stroke();
+
+  ctx.fillStyle = colours.muted;
+  ctx.font = labelFont(colours.font);
+  ctx.textBaseline = 'top';
+  const wordsY = axisY + AXIS_WORD_GAP_PX;
+  ctx.textAlign = 'left';
+  ctx.fillText('Left', ARC_INSET_PX, wordsY);
+  ctx.textAlign = 'center';
+  ctx.fillText('Centre', W / 2, wordsY);
+  ctx.textAlign = 'right';
+  ctx.fillText('Right', W - ARC_INSET_PX, wordsY);
+  ctx.restore();
 }
 
 function arrowHead(ctx: CanvasRenderingContext2D, tipX: number, tipY: number, dx: number, dy: number): void {
@@ -183,16 +207,19 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   if (urgent) {
     const glow = colours.glow[l.glowToken] ?? outline;
     const beat = motion ? 0.5 + 0.5 * Math.sin((2 * Math.PI * now) / HALO_PERIOD_MS) : 0.5;
-    const r = l.boxPx * (0.85 + 0.15 * beat);
-    const halo = ctx.createRadialGradient(l.x, l.y + dy, l.boxPx * 0.2, l.x, l.y + dy, r);
-    halo.addColorStop(0, glow);
-    halo.addColorStop(1, clearOf(glow));
-    ctx.globalAlpha = alpha * (0.3 + 0.3 * beat);
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(l.x, l.y + dy, r, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.globalAlpha = alpha;
+    // The halo stays inside the canvas: its radius stops at the nearest edge (ghost-axis R3.3).
+    const r = clampRingRadius(l.boxPx * (0.85 + 0.15 * beat), l.x, l.y + dy, size, 0);
+    if (r > 0) {
+      const halo = ctx.createRadialGradient(l.x, l.y + dy, Math.min(l.boxPx * 0.2, r), l.x, l.y + dy, r);
+      halo.addColorStop(0, glow);
+      halo.addColorStop(1, clearOf(glow));
+      ctx.globalAlpha = alpha * (0.3 + 0.3 * beat);
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y + dy, r, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.globalAlpha = alpha;
+    }
   }
 
   const parts = shapeParts(l.shape);
@@ -323,11 +350,15 @@ function atmosphere(ctx: CanvasRenderingContext2D, state: DrawState, a: Atmosphe
     for (const g of state.ghosts) {
       const l = g.layout;
       ctx.strokeStyle = colours.glow[l.glowToken] ?? colours.outline;
-      ctx.lineWidth = g.urgency === 'high' ? 3 : 2;
+      const ringWidth = g.urgency === 'high' ? 3 : 2;
+      ctx.lineWidth = ringWidth;
       for (const ring of ringsFor(state.now - g.shownAt, g.urgency ?? 'low', g.latest === true)) {
+        // A ring that would pass the canvas edge stops growing at it and keeps fading (ghost-axis R3.2).
+        const r = clampRingRadius((ring.scale * l.boxPx) / 2, l.x, l.y, state.size, ringWidth);
+        if (r <= 0) continue;
         ctx.globalAlpha = ring.alpha * (g.bodyAlpha ?? 1);
         ctx.beginPath();
-        ctx.arc(l.x, l.y, (ring.scale * l.boxPx) / 2, 0, 2 * Math.PI);
+        ctx.arc(l.x, l.y, r, 0, 2 * Math.PI);
         ctx.stroke();
       }
     }

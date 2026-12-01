@@ -23,6 +23,18 @@ export interface Ring {
 
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 
+/**
+ * Clamps a ring's radius so the ring, stroked `lineWidth` px wide, stays inside a canvas of `size`: no more than the
+ * distance from its centre `(x, y)` to the nearest canvas edge less the line width. A ring that already fits is
+ * returned unchanged, and one at an edge shrinks towards 0 and never below. Any non-finite input gives 0. The
+ * ring's alpha is not touched here: a clamped ring stops growing and keeps fading.
+ */
+export function clampRingRadius(radius: number, x: number, y: number, size: { width: number; height: number }, lineWidth: number): number {
+  if (![radius, x, y, size.width, size.height, lineWidth].every(Number.isFinite)) return 0;
+  const edge = Math.min(x, size.width - x, y, size.height - y);
+  return Math.max(0, Math.min(radius, edge - lineWidth));
+}
+
 function ring(p: number): Ring | null {
   if (!(p >= 0 && p < 1)) return null;
   return { scale: 1 + (RIPPLE_GROWTH - 1) * easeOut(p), alpha: RIPPLE_START_ALPHA * (1 - p) };
