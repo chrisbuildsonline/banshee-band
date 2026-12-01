@@ -54,3 +54,18 @@ describe('docker scripts and README', () => {
     expect(section).toContain('bun run docker:test');
   });
 });
+
+describe('render.yaml', () => {
+  it('deploys the default Docker stage as one free web service, health-checked on /relay/info, behind a trusted proxy', () => {
+    const blueprint = readFileSync('render.yaml', 'utf8');
+    expect(blueprint).toMatch(/^ {2}- type: web$/m);
+    expect(blueprint).toMatch(/^ {4}runtime: docker$/m);
+    expect(blueprint).toMatch(/^ {4}plan: free$/m);
+    expect(blueprint).toMatch(/^ {4}dockerfilePath: \.\/Dockerfile$/m);
+    expect(blueprint).toMatch(/^ {4}healthCheckPath: \/relay\/info$/m);
+    expect(blueprint).toMatch(/- key: BANSHEE_PUBLIC_URL\n {8}value: https:\/\/banshee-band\.onrender\.com/);
+    expect(blueprint).toMatch(/- key: BANSHEE_TRUST_PROXY\n {8}value: "1"/);
+    // Render sets PORT itself; the image must not pin it.
+    expect(blueprint).not.toMatch(/key: PORT/);
+  });
+});

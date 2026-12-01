@@ -1,0 +1,15 @@
+# Render Blueprint: one free Docker web service. Render builds the Dockerfile's default (last) stage, sets PORT
+# (10000) and sits in front as an HTTPS proxy that forwards from private 10.x addresses, which the default
+# BANSHEE_TRUSTED_PROXIES already covers. If Render gives the service another name, change BANSHEE_PUBLIC_URL.
+services:
+  - type: web
+    name: banshee-band
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /relay/info
+    envVars:
+      - key: BANSHEE_PUBLIC_URL
+        value: https://banshee-band.onrender.com
+      - key: BANSHEE_TRUST_PROXY
+        value: "1"

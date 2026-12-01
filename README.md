@@ -87,7 +87,9 @@ docker build -t banshee-band . && docker run --rm -p 4173:4173 banshee-band
 
 Then open http://localhost:4173 and press a **Try a sound** chip. The band simulator is at http://localhost:4173/band.html. The microphone needs `localhost` or HTTPS, so open it on the same machine (or put HTTPS in front of it).
 
-**Host it over HTTPS** (Coolify, Traefik or any reverse proxy): run the same image and point the proxy at its port. The image's command serves the app and the phone relay together on `$PORT`.
+**Host it over HTTPS** (Render, Coolify, Traefik or any reverse proxy): run the same image and point the proxy at its port. The image's command serves the app and the phone relay together on `$PORT`.
+
+**On Render** (free plan): `render.yaml` is a Blueprint for one Docker web service. Render sets `PORT=10000`, checks `/relay/info`, and forwards from private `10.x` addresses, which the default `BANSHEE_TRUSTED_PROXIES` covers. If Render names the service something other than `banshee-band.onrender.com`, change `BANSHEE_PUBLIC_URL` to match, or the host check answers 403.
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -96,6 +98,7 @@ Then open http://localhost:4173 and press a **Try a sound** chip. The band simul
 | `BANSHEE_TRUST_PROXY` | off | `1` behind a proxy: the relay counts rooms per client from the last `X-Forwarded-For` entry (the one the proxy added) instead of the proxy's own address, but only for requests that come from a trusted proxy address |
 | `BANSHEE_TRUSTED_PROXIES` | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1` | With `BANSHEE_TRUST_PROXY=1`: the proxy addresses or CIDR ranges whose `X-Forwarded-For` is believed (the default fits Docker and Coolify behind Traefik). From any other address the socket address counts |
 | `BANSHEE_PUBLIC_HOST` | none | For a home server in Docker: `<LAN address>:<port>`, because a container only knows its bridge address |
+| `BANSHEE_ROOMS_PER_CLIENT` | `6` | Phone rooms one client may hold open (1 to 256). The e2e servers set 64, because every parallel test pairs from 127.0.0.1 |
 
 **With proxy trust on, do not publish the app's port directly** (no `-p 4173:4173` on a public interface): only the proxy should reach it, or a client inside a trusted range could claim any address. `vite preview` answers only for `localhost`, IP addresses and the host names of `BANSHEE_PUBLIC_URL` and `BANSHEE_PUBLIC_HOST`, so set `BANSHEE_PUBLIC_URL` to the hosted name or the proxy's requests are refused.
 
