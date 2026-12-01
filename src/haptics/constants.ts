@@ -14,6 +14,8 @@ export const MIN_REPEAT_PAUSE_MS = 300;
 export const DISTINCT_TIMING_MS = 150;
 /** Bearing confidence below this gives side `'unknown'`. */
 export const UNCERTAIN_CONFIDENCE = 0.8;
+/** A `'loudness'` bearing needs at least this bearing confidence to give a side (a level difference of about 4.8 dB). */
+export const LOUDNESS_SIDE_CONFIDENCE = 0.4;
 /** Half width of the centre zone, degrees. */
 export const CENTRE_DEG = 15;
 /** Default rate limit for the same class and side, ms. */

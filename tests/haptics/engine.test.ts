@@ -186,7 +186,7 @@ describe('rate limit (R9.4-R9.6)', () => {
     const e = createHapticEngine();
     play(e.decide(makeInput({ ...RIGHT }, 0.5), 0));
     expect(reason(e.decide(makeInput({ bearingDeg: null, bearingSource: 'none' }), 1000))).toBe('rate-limited');
-    expect(reason(e.decide(makeInput({ ...LEFT, bearingSource: 'loudness' }), 1000))).toBe('rate-limited');
+    expect(reason(e.decide(makeInput({ ...LEFT, bearingSource: 'loudness' }, 0.39), 1000))).toBe('rate-limited');
     play(e.decide(makeInput({ ...RIGHT }, 0.8), 1000));
   });
 

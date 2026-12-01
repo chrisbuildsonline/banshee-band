@@ -5,6 +5,7 @@ import { PATTERN_CLASSES } from '../../src/haptics/constants';
 import { createHapticEngine } from '../../src/haptics/engine';
 import { loadPatterns } from '../../src/haptics/patterns';
 import { sideOf } from '../../src/haptics/side';
+import { makeEvent } from './helpers/events';
 import type { HapticClass, HapticCommand, HapticInput, Pattern } from '../../src/haptics/types';
 
 /** Fixed fast-check seed and run count (R11.5). */
@@ -96,11 +97,12 @@ describe('haptics properties (R11.5)', () => {
     );
   });
 
-  it("2: 'loudness' or 'none', or a bearing confidence below 0.8, never gives sideKnown", () => {
+  it("2: 'none', or a gcc-phat bearing confidence below 0.8, never gives sideKnown", () => {
     const uncertain = fc.oneof(
-      input().map((i) => ({ ...i, event: { ...i.event, bearingSource: 'loudness' as const } })),
       input().map((i) => ({ ...i, event: { ...i.event, bearingSource: 'none' as const } })),
-      fc.tuple(input(), fc.oneof(fc.double({ max: 0.8, maxExcluded: true }), fc.constant(NaN))).map(([i, c]) => ({ ...i, bearingConfidence: c })),
+      input()
+        .map((i) => ({ ...i, event: { ...i.event, bearingSource: 'gcc-phat' as const } }))
+        .chain((i) => fc.oneof(fc.double({ max: 0.8, maxExcluded: true }), fc.constant(NaN)).map((c) => ({ ...i, bearingConfidence: c }))),
     );
     fc.assert(
       fc.property(uncertain, intensity, (inp, intens) => {
@@ -109,6 +111,30 @@ describe('haptics properties (R11.5)', () => {
         expect(c.sideKnown).toBe(false);
         expect(c.side).toBe('unknown');
         expect(c.segments[0].left).toBe(c.segments[0].right);
+      }),
+      params,
+    );
+  });
+
+  it("2b: a 'loudness' bearing is never known below confidence 0.4 or inside the centre zone, and above it the side follows the sign", () => {
+    const loud = (deg: number, c: number) => ({ event: makeEvent({ bearingDeg: deg, bearingSource: 'loudness' }), bearingConfidence: c });
+    fc.assert(
+      fc.property(fc.double({ min: -180, max: 180, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (deg, c) => {
+        const side = sideOf(loud(deg, c).event, c);
+        if (c < 0.4 || Math.abs(deg) <= 15) expect(side).toBe('unknown');
+        else expect(side).toBe(deg < 0 ? 'left' : 'right');
+      }),
+      params,
+    );
+    fc.assert(
+      fc.property(fc.double({ min: -180, max: 180, noNaN: true }), fc.double({ min: 0, max: 0.4, maxExcluded: true, noNaN: true }), (deg, c) => {
+        expect(sideOf(loud(deg, c).event, c)).toBe('unknown');
+      }),
+      params,
+    );
+    fc.assert(
+      fc.property(fc.double({ min: -15, max: 15, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (deg, c) => {
+        expect(sideOf(loud(deg, c).event, c)).toBe('unknown');
       }),
       params,
     );

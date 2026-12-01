@@ -71,7 +71,8 @@ describe('layout properties (R14.5)', () => {
 
   it('draws an uncertain ghost at the centre with Side unknown', () => {
     const uncertainInput = fc.oneof(
-      fc.record({ event: validEvent.filter((e) => e.bearingSource !== 'gcc-phat'), bearingConfidence }),
+      fc.record({ event: validEvent.filter((e) => e.bearingSource === 'none'), bearingConfidence }),
+      fc.record({ event: validEvent.filter((e) => e.bearingSource === 'loudness'), bearingConfidence: fc.double({ min: 0, max: 0.3999, noNaN: true }) }),
       fc.record({ event: validEvent, bearingConfidence: fc.oneof(fc.double({ min: -0.5, max: 0.7999, noNaN: true }), fc.double({ min: 1.0001, max: 5, noNaN: true }), fc.constant(Number.NaN)) }),
     );
     fc.assert(

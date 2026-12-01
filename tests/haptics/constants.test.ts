@@ -6,6 +6,7 @@ import {
   CLASS_WEIGHT,
   DEFAULT_MIN_LOUDNESS_DB,
   DISTINCT_TIMING_MS,
+  LOUDNESS_SIDE_CONFIDENCE,
   MAX_PATTERN_MS,
   MAX_TOTAL_MS,
   MIN_GAP_MS,
@@ -30,6 +31,10 @@ describe('haptics constants (R2)', () => {
     expect(UNCERTAIN_CONFIDENCE).toBe(0.8);
     expect(CENTRE_DEG).toBe(15);
     expect(RATE_LIMIT_MS).toBe(3000);
+  });
+
+  it('has the loudness side confidence of 0.4', () => {
+    expect(LOUDNESS_SIDE_CONFIDENCE).toBe(0.4);
   });
 
   it('has the levels, ranks, weights and loudness default of R2.2', () => {

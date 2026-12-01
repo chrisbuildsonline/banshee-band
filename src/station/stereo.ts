@@ -8,6 +8,12 @@ import type { TrySide } from './types';
 export const SIDE_DELAY_SAMPLES = 3;
 
 /**
+ * Gain of the far channel for `'left'` and `'right'`: 0.5, about -6 dB, a simulated head shadow. It gives a steady
+ * tone, which has no clear time difference, a level difference (ILD) that places it through the loudness bearing.
+ */
+export const FAR_CHANNEL_GAIN = 0.5;
+
+/**
  * Peak of the independent dither added to each channel for `'centre'` (1e-4, -80 dBFS, the first value of R7.3;
  * it passed the measurement, so it was not raised). Without it the two channels are bit-identical, and the
  * estimator reports source `'loudness'` with confidence 0, which `sideOf` turns into `'unknown'`.
@@ -31,7 +37,8 @@ function dithered(mono: Float32Array, seed: number): Float32Array {
 /**
  * The stereo pair for a chosen side, built from a mono clip. `'left'`: the sound reaches the left microphone
  * first, so `left = [...mono, 0, 0, 0]` and `right = [0, 0, 0, ...mono]` (a delayed right channel gives a negative
- * bearing in `src/bearing`); `'right'` is swapped. `'centre'`: no delay, each channel with its own dither.
+ * bearing in `src/bearing`) and every sample of the delayed channel is scaled by `FAR_CHANNEL_GAIN`, the near channel
+ * is unchanged; `'right'` is swapped. `'centre'`: no delay, each channel with its own dither.
  * Returns new arrays, never changes `mono`, deterministic. Pure.
  */
 export function buildStereo(mono: Float32Array, side: TrySide): { left: Float32Array; right: Float32Array } {
@@ -40,7 +47,7 @@ export function buildStereo(mono: Float32Array, side: TrySide): { left: Float32A
   const first = new Float32Array(n);
   const late = new Float32Array(n);
   first.set(mono);
-  if (n > 0) late.set(mono, SIDE_DELAY_SAMPLES);
+  for (let i = 0; i < mono.length; i++) late[i + SIDE_DELAY_SAMPLES] = mono[i] * FAR_CHANNEL_GAIN;
   return side === 'left' ? { left: first, right: late } : { left: late, right: first };
 }
 

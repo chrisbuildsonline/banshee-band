@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { estimateBearing } from '../../src/bearing';
-import { buildStereo, DITHER_AMPLITUDE, SIDE_DELAY_SAMPLES, toStereoFrames } from '../../src/station/stereo';
+import { sideOf } from '../../src/haptics/side';
+import type { SoundEvent } from '../../src/events';
+import { buildStereo, DITHER_AMPLITUDE, FAR_CHANNEL_GAIN, SIDE_DELAY_SAMPLES, toStereoFrames } from '../../src/station/stereo';
 
 const MONO = Float32Array.of(1, 2, 3, 4);
 const arr = (x: Float32Array) => Array.from(x);
@@ -21,16 +23,40 @@ describe('buildStereo (R7.1 to R7.4)', () => {
     expect(SIDE_DELAY_SAMPLES).toBe(3);
   });
 
-  it('left: the right channel is delayed by 3 samples', () => {
-    const { left, right } = buildStereo(MONO, 'left');
-    expect(arr(left)).toEqual([1, 2, 3, 4, 0, 0, 0]);
-    expect(arr(right)).toEqual([0, 0, 0, 1, 2, 3, 4]);
+  it('FAR_CHANNEL_GAIN is 0.5', () => {
+    expect(FAR_CHANNEL_GAIN).toBe(0.5);
   });
 
-  it('right: the left channel is delayed by 3 samples', () => {
+  it('left: the right channel is delayed by 3 samples and halved, the left channel is unchanged', () => {
+    const { left, right } = buildStereo(MONO, 'left');
+    expect(arr(left)).toEqual([1, 2, 3, 4, 0, 0, 0]);
+    expect(arr(right)).toEqual([0, 0, 0, 0.5, 1, 1.5, 2]);
+  });
+
+  it('right: the left channel is delayed by 3 samples and halved, the right channel is unchanged', () => {
     const { left, right } = buildStereo(MONO, 'right');
-    expect(arr(left)).toEqual([0, 0, 0, 1, 2, 3, 4]);
+    expect(arr(left)).toEqual([0, 0, 0, 0.5, 1, 1.5, 2]);
     expect(arr(right)).toEqual([1, 2, 3, 4, 0, 0, 0]);
+  });
+
+  it('the near channel is the mono clip, bit for bit, for a long clip', () => {
+    const noise = whiteNoise(7, 2000);
+    const l = buildStereo(noise, 'left');
+    const r = buildStereo(noise, 'right');
+    expect(arr(l.left.subarray(0, 2000))).toEqual(arr(noise));
+    expect(arr(r.right.subarray(0, 2000))).toEqual(arr(noise));
+    for (let i = 0; i < 2000; i++) {
+      expect(l.right[i + 3]).toBe(Math.fround(noise[i] * 0.5));
+      expect(r.left[i + 3]).toBe(Math.fround(noise[i] * 0.5));
+    }
+  });
+
+  it('centre has no gain: both channels stay within the dither of the clip', () => {
+    const { left, right } = buildStereo(new Float32Array(100).fill(1), 'centre');
+    for (let i = 0; i < 100; i++) {
+      expect(Math.abs(left[i] - 1)).toBeLessThanOrEqual(DITHER_AMPLITUDE + 1e-6);
+      expect(Math.abs(right[i] - 1)).toBeLessThanOrEqual(DITHER_AMPLITUDE + 1e-6);
+    }
   });
 
   it('centre: no delay, a small dither that differs per channel', () => {
@@ -121,5 +147,22 @@ describe('the real estimator on seeded white noise (R7.2, R7.3)', () => {
     expect(b.confidence).toBeGreaterThanOrEqual(0.8);
     expect(b.bearingDeg).toBeGreaterThanOrEqual(-15);
     expect(b.bearingDeg).toBeLessThanOrEqual(15);
+  });
+});
+
+describe('a steady tone is placed by the real estimator and sideOf', () => {
+  const tone = new Float32Array(16000).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 3000 * i) / 16000));
+  const sideFor = (side: 'left' | 'right') => {
+    const b = estimateBearing(toStereoFrames(buildStereo(tone, side), 16000));
+    const event = { bearingDeg: b.bearingDeg, bearingSource: b.source } as SoundEvent;
+    return sideOf(event, b.confidence);
+  };
+
+  it('3 kHz from the left is left', () => {
+    expect(sideFor('left')).toBe('left');
+  });
+
+  it('3 kHz from the right is right', () => {
+    expect(sideFor('right')).toBe('right');
   });
 });

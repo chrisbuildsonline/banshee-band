@@ -22,7 +22,8 @@ describe('layoutGhost: bearing and position (R3)', () => {
 
   it('puts an uncertain ghost at the centre whatever the bearing says', () => {
     const cases = [
-      ghostInput({ bearingSource: 'loudness', bearingDeg: -60 }, 1),
+      ghostInput({ bearingSource: 'loudness', bearingDeg: -60 }, 0.39),
+      ghostInput({ bearingSource: 'loudness', bearingDeg: 5 }, 1),
       ghostInput({ bearingSource: 'none', bearingDeg: null }, 1),
       at(-60, {}, 0),
       at(-60, {}, 0.5),

@@ -30,12 +30,36 @@ describe('sideOf (R5)', () => {
     for (const d of [16, 45, 90, 180]) expect(sideOf(at(d), 0.9)).toBe('right');
   });
 
-  it("'loudness' and 'none' sources are unknown, even at confidence 1", () => {
-    for (const d of [-60, 0, 60]) {
-      expect(sideOf(at(d, 'loudness'), 1)).toBe('unknown');
-      expect(sideOf(at(d, 'none'), 1)).toBe('unknown');
-    }
+  it("'none' is unknown, even at confidence 1", () => {
+    for (const d of [-60, 0, 60]) expect(sideOf(at(d, 'none'), 1)).toBe('unknown');
     expect(sideOf(at(null, 'none'), 1)).toBe('unknown');
+  });
+
+  it("a 'loudness' bearing needs confidence 0.4: 0.39 is unknown, 0.4 gives a side", () => {
+    expect(sideOf(at(-45, 'loudness'), 0.39)).toBe('unknown');
+    expect(sideOf(at(45, 'loudness'), 0.39)).toBe('unknown');
+    expect(sideOf(at(-45, 'loudness'), 0)).toBe('unknown');
+    expect(sideOf(at(-45, 'loudness'), 0.4)).toBe('left');
+    expect(sideOf(at(45, 'loudness'), 0.4)).toBe('right');
+    expect(sideOf(at(45, 'loudness'), 0.5)).toBe('right');
+    expect(sideOf(at(-90, 'loudness'), 1)).toBe('left');
+  });
+
+  it("a 'loudness' bearing inside the centre zone is unknown, never centre", () => {
+    for (const d of [-15, -5, 0, 5, 15]) expect(sideOf(at(d, 'loudness'), 1)).toBe('unknown');
+    expect(sideOf(at(-15.01, 'loudness'), 0.5)).toBe('left');
+    expect(sideOf(at(15.01, 'loudness'), 0.5)).toBe('right');
+  });
+
+  it("'loudness' with a null or non-finite bearing or a bad confidence is unknown and does not throw", () => {
+    expect(sideOf(at(null, 'loudness'), 0.5)).toBe('unknown');
+    expect(sideOf(at(NaN, 'loudness'), 0.5)).toBe('unknown');
+    expect(sideOf(at(Infinity, 'loudness'), 0.5)).toBe('unknown');
+    expect(sideOf(at(45, 'loudness'), NaN)).toBe('unknown');
+    expect(sideOf(at(45, 'loudness'), 1.1)).toBe('unknown');
+    expect(sideOf(at(45, 'loudness'), -0.1)).toBe('unknown');
+    expect(sideOf(at(45, 'loudness'), '0.5' as unknown as number)).toBe('unknown');
+    expect(sideOf(at('45' as unknown as number, 'loudness'), 0.5)).toBe('unknown');
   });
 
   it('null or non-finite bearing, and bad confidence values, are unknown and do not throw', () => {
