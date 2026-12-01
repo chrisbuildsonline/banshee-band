@@ -82,6 +82,15 @@ const LABEL_CHIP_PAD_X = 8;
 const LABEL_CHIP_PAD_Y = 3;
 const LABEL_CHIP_RADIUS = 8;
 
+/**
+ * The colour with alpha 0, for the outer stop of a radial gradient. Fading to plain `transparent` (black at alpha 0)
+ * greys the middle of the fade, which shows on the Day canvas; this fades the colour itself.
+ */
+export function clearOf(colour: string): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(colour.trim());
+  return m ? `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, 0)` : 'transparent';
+}
+
 /** A cached `Path2D` of `d` under `key` (the shape itself, or the shape with a `|part` suffix). */
 function pathOf(state: DrawState, key: string, d: string = key): Path2D {
   let p = state.paths.get(key);
@@ -177,7 +186,7 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
     const r = l.boxPx * (0.85 + 0.15 * beat);
     const halo = ctx.createRadialGradient(l.x, l.y + dy, l.boxPx * 0.2, l.x, l.y + dy, r);
     halo.addColorStop(0, glow);
-    halo.addColorStop(1, 'transparent');
+    halo.addColorStop(1, clearOf(glow));
     ctx.globalAlpha = alpha * (0.3 + 0.3 * beat);
     ctx.fillStyle = halo;
     ctx.beginPath();
@@ -292,8 +301,9 @@ function atmosphere(ctx: CanvasRenderingContext2D, state: DrawState, a: Atmosphe
   const fog = fogAt(motion ? a.tSec : 0, state.size);
   for (const blob of motion ? fog : fog.slice(0, 1)) {
     const g = ctx.createRadialGradient(blob.x, blob.y, 0, blob.x, blob.y, blob.radius);
-    g.addColorStop(0, colours.glow['--bb-ghost-glow-1'] ?? colours.outline);
-    g.addColorStop(1, 'transparent');
+    const fogColour = colours.glow['--bb-ghost-glow-1'] ?? colours.outline;
+    g.addColorStop(0, fogColour);
+    g.addColorStop(1, clearOf(fogColour));
     ctx.globalAlpha = blob.alpha;
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);

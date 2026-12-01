@@ -28,3 +28,12 @@ describe('merged repeats', () => {
     expect(listItemText('knock', 'left', 'medium')).toBe('Knock, left, medium');
   });
 });
+
+describe('gradient fades', () => {
+  it('fade the colour itself to alpha 0, not to transparent black', async () => {
+    const { clearOf } = await import('../../src/ghosts/draw');
+    expect(clearOf('#FF4D8D')).toBe('rgba(255, 77, 141, 0)');
+    expect(clearOf(' #9478f3 ')).toBe('rgba(148, 120, 243, 0)');
+    expect(clearOf('rgb(1, 2, 3)')).toBe('transparent');
+  });
+});
