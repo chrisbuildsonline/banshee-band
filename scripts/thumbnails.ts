@@ -9,7 +9,7 @@ import { createServer } from 'vite';
 
 const root = resolve(import.meta.dirname, '..');
 /** The hosted URL shown in every picture (no localhost anywhere). */
-const HOSTED = process.env.BANSHEE_PUBLIC_URL ?? 'https://banshee-band.5-78-152-178.sslip.io';
+const HOSTED = process.env.BANSHEE_PUBLIC_URL ?? 'https://banshee-band.onrender.com';
 const shots = join(root, 'thumbnail/shots');
 mkdirSync(shots, { recursive: true });
 mkdirSync(join(root, 'docs/gallery'), { recursive: true });
@@ -41,8 +41,11 @@ await station.route('**/relay/info', (route) => route.fulfill({ json: { ok: true
 await station.goto(base);
 await ready(station);
 await station.waitForTimeout(1500);
-await station.screenshot({ path: join(shots, 'empty.png'), clip: await firstScreenClip(station) });
 await station.getByRole('button', { name: 'Play the demo' }).click();
+// The second ghost a moment after it lands, with its ripple rings still spreading.
+await station.locator('.bb-ghost-field__items li[data-class]').nth(1).waitFor({ timeout: 120_000 });
+await station.waitForTimeout(250);
+await station.screenshot({ path: join(shots, 'landing.png'), clip: await firstScreenClip(station) });
 await station.locator('.bb-ghost-field__items li[data-class]').nth(2).waitFor({ timeout: 120_000 });
 await station.waitForTimeout(700);
 await station.screenshot({ path: join(shots, 'field.png'), clip: await firstScreenClip(station) });
@@ -95,7 +98,7 @@ const lines = [
   }),
 ];
 const count = (dir: string, suffix = '') => readdirSync(join(root, dir)).filter((f) => f.endsWith(suffix)).length;
-writeFileSync(join(shots, 'facts.json'), JSON.stringify({ specs: count('.kiro/specs'), steering: count('.kiro/steering', '.md'), hooks: count('.kiro/hooks', '.kiro.hook'), lines: lines.map((l) => l.slice(0, 60)) }));
+writeFileSync(join(shots, 'facts.json'), JSON.stringify({ specs: count('.kiro/specs'), steering: count('.kiro/steering', '.md'), hooks: count('.kiro/hooks', '.kiro.hook'), runs: readdirSync(join(root, 'docs/kiro-runs')).filter((f) => f.endsWith('.txt') && f !== 'hooks.txt').length, lines: lines.map((l) => l.slice(0, 60)) }));
 
 // The compositions.
 const outputs: [string, string, number, number][] = [
