@@ -35,8 +35,10 @@ export interface SegmentPlayer {
  * `play`; every later offset is scheduled at once from the call of `play`, never chained, so a late timer
  * delays only itself. The player reads no clock and uses only `scheduler`. Levels are passed as given,
  * in a fresh object each time. A throwing `onLevels` is ignored so the later emissions still happen.
+ * `onEnd`, when given, is called once after the final 0/0 of a command that ran to its end, of an empty command
+ * and of a `stop()` that cancelled a playing command; never for a command that a later `play` replaced.
  */
-export function createSegmentPlayer(onLevels: (levels: Levels) => void, scheduler: Scheduler): SegmentPlayer {
+export function createSegmentPlayer(onLevels: (levels: Levels) => void, scheduler: Scheduler, onEnd?: () => void): SegmentPlayer {
   let handles: unknown[] = [];
   let playing = false;
   // Bumped by every play and stop, so a timer of an older command emits nothing even if it still fires.
@@ -47,6 +49,15 @@ export function createSegmentPlayer(onLevels: (levels: Levels) => void, schedule
       onLevels({ left, right });
     } catch {
       // A UI bug must not freeze the motors on: keep going with the later emissions.
+    }
+  }
+
+  /** The command is over (ran to its end, was stopped, or was empty): tell the caller after the final 0/0. */
+  function ended(): void {
+    try {
+      onEnd?.();
+    } catch {
+      // Same rule as `emit`: a UI bug in the caller must not break the player.
     }
   }
 
@@ -70,6 +81,7 @@ export function createSegmentPlayer(onLevels: (levels: Levels) => void, schedule
       if (segments.length === 0) {
         playing = false;
         emit(0, 0);
+        ended();
         return;
       }
       playing = true;
@@ -84,6 +96,7 @@ export function createSegmentPlayer(onLevels: (levels: Levels) => void, schedule
         playing = false;
         handles = [];
         emit(0, 0);
+        ended();
       });
     },
     stop() {
@@ -91,6 +104,7 @@ export function createSegmentPlayer(onLevels: (levels: Levels) => void, schedule
       cancel();
       playing = false;
       emit(0, 0);
+      ended();
     },
   };
 }

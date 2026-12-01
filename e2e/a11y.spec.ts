@@ -255,7 +255,7 @@ test.describe('keyboard', () => {
       'button:Voice',
       'button:Play the demo',
       'button:Pair a phone',
-      'summary:No phone? Preview the phone band',
+      'button:No phone? Preview the phone band',
       'link:Styleguide',
     ]);
     expect(stops.filter((s) => !s.ring).map((s) => s.id), 'stops without a focus ring').toEqual([]);

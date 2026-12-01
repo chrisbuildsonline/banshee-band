@@ -31,3 +31,20 @@ describe('Phone band card intro (hosted or at home)', () => {
     expect(phoneIntroText(false)).toMatch(/same Wi-Fi/);
   });
 });
+
+// station-polish R1: the preview opens in a dialog; its words are constants.
+import { PREVIEW_BUTTON_TEXT, PREVIEW_CAPTION, PREVIEW_SRC, PREVIEW_TITLE } from '../../src/station/phone-card';
+
+describe('Phone band preview dialog words (station-polish R1.1 to R1.3, R1.7)', () => {
+  it('names the button, the dialog, the frame and the caption', () => {
+    expect(PREVIEW_BUTTON_TEXT).toBe('No phone? Preview the phone band');
+    expect(PREVIEW_TITLE).toBe('Phone band preview');
+    expect(PREVIEW_SRC).toBe('phone.html?preview=1');
+    expect(PREVIEW_CAPTION).toBe('These alerts are examples, not sounds heard here.');
+  });
+
+  it('says in one line that the alerts are examples', () => {
+    expect(PREVIEW_CAPTION).not.toMatch(/\n/);
+    expect(PREVIEW_CAPTION).toMatch(/examples/);
+  });
+});

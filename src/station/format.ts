@@ -3,6 +3,7 @@ import { CLASS_NAMES, URGENCY_STYLE } from '../ghosts';
 import type { DropReason, Side } from '../haptics';
 import type { HapticOutput } from '../band';
 import type { RunFailure } from './types';
+import { LATENCY_NOTES } from './latency-notes';
 
 const OUTPUT_NAMES: Readonly<Record<HapticOutput['kind'], string>> = Object.freeze({ simulator: 'Band simulator', phone: 'Phone vibration', band: 'Wristband', 'phone-band': 'Phone band' });
 
@@ -27,6 +28,40 @@ export function latencyNumber(ms: number | null): string {
 export function latencyText(ms: number | null): string {
   return `Onset to output: ${latencyNumber(ms)} ms`;
 }
+
+export { LATENCY_NOTES };
+
+/** A stage time for the pipeline tiles: "" before the first run (no number at all), else `formatMs`. */
+export function stageTimeText(ms: number | null): string {
+  return ms === null ? '' : formatMs(ms);
+}
+
+/** What the latency figure shows: the number's place, the unit and the note, for each of its three kinds. */
+export interface LatencyFigure {
+  /** `empty`: before the first run. `measured`: a run with a number. `unmeasured`: a run that buzzed nothing. */
+  kind: 'empty' | 'measured' | 'unmeasured';
+  /** Text in the number's place: the number, "—", or the line "Run a sound to measure it." */
+  number: string;
+  /** "ms", or "" when there is no number to give a unit to. */
+  unit: string;
+  /** The muted note under the figure; "" before the first run, because the line already stands in the number's place. */
+  note: string;
+}
+
+/** The latency figure for a run's number and source (`null` source: no run yet). Pure. */
+export function latencyFigure(ms: number | null, source: 'clip' | 'live' | null): LatencyFigure {
+  if (source === null) return { kind: 'empty', number: LATENCY_NOTES.none, unit: '', note: '' };
+  const number = latencyNumber(ms);
+  if (number === '—') return { kind: 'unmeasured', number, unit: 'ms', note: LATENCY_NOTES.nothing };
+  return { kind: 'measured', number, unit: 'ms', note: LATENCY_NOTES[source] };
+}
+
+/** The empty Latest alert text, kept for screen readers before the first sound. */
+export const EMPTY_ALERT_TEXT = 'No sound yet';
+/** The empty Recent sounds text, kept for screen readers before the first sound. */
+export const EMPTY_LIST_TEXT = 'No sounds yet. Choose a sound to try.';
+/** The one visible line of the alerts card before the first sound. */
+export const EMPTY_ALERT_HINT = 'Sounds you play or hear land here, newest first.';
 
 const PER_FRAME =' per ' + 'win' + 'dow'; // split so the boundaries scan does not read it as the DOM global
 

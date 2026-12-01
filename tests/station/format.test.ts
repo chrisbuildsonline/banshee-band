@@ -106,3 +106,58 @@ describe('dbText and mutedText (settings R4.6, R8.4)', () => {
     expect(mutedText('other', 'too-quiet', -10)).toBe('Other was quieter than its Settings level (−10 dB), so it raised no alert.');
   });
 });
+
+// station-polish R3 and R5: the empty pipeline and the empty alerts card.
+import { EMPTY_ALERT_HINT, EMPTY_ALERT_TEXT, EMPTY_LIST_TEXT, LATENCY_NOTES, latencyFigure, stageTimeText } from '../../src/station/format';
+
+describe('stageTimeText (station-polish R3.3, R3.4)', () => {
+  it('is empty before a run and formatMs after it', () => {
+    expect(stageTimeText(null)).toBe('');
+    expect(stageTimeText(0)).toBe('0.0 ms');
+    expect(stageTimeText(3.46)).toBe('3.5 ms');
+    expect(stageTimeText(41.2)).toBe('41 ms');
+  });
+
+  it('never shows "— ms" for a missing time', () => {
+    expect(stageTimeText(null)).not.toContain('—');
+  });
+
+  it('keeps the dash of formatMs for a bad number (a run with a broken clock)', () => {
+    expect(stageTimeText(Number.NaN)).toBe('—');
+  });
+});
+
+describe('latencyFigure (station-polish R3.1, R3.2, R3.3)', () => {
+  it('before the first run: no number, no unit, no note, only the line in the number place', () => {
+    expect(latencyFigure(null, null)).toEqual({ kind: 'empty', number: 'Run a sound to measure it.', unit: '', note: '' });
+    expect(latencyFigure(41.2, null).kind).toBe('empty');
+  });
+
+  it('after a run with a number: the number, "ms" and the note of its source', () => {
+    expect(latencyFigure(41.2, 'clip')).toEqual({ kind: 'measured', number: '41', unit: 'ms', note: LATENCY_NOTES.clip });
+    expect(latencyFigure(3.46, 'live')).toEqual({ kind: 'measured', number: '3.5', unit: 'ms', note: LATENCY_NOTES.live });
+  });
+
+  it('after a run that buzzed nothing: the dash of latency R6.6 and the nothing-buzzed note', () => {
+    expect(latencyFigure(null, 'clip')).toEqual({ kind: 'unmeasured', number: '—', unit: 'ms', note: LATENCY_NOTES.nothing });
+    expect(latencyFigure(Number.NaN, 'live').kind).toBe('unmeasured');
+    expect(latencyFigure(-1, 'clip').kind).toBe('unmeasured');
+  });
+
+  it('keeps the four notes of latency R5.5 word for word', () => {
+    expect(LATENCY_NOTES).toEqual({
+      none: 'Run a sound to measure it.',
+      clip: 'From the press to the buzz: fetch, classify, side, pattern and output. The one-time model load and the screen paint are not counted.',
+      live: 'From the end of a 0.975 s microphone window to the buzz. Microphone buffering, and the time the sound sat in the window, are not counted.',
+      nothing: 'Nothing buzzed this time, so there is no output to time.',
+    });
+  });
+});
+
+describe('empty alerts card words (station-polish R5)', () => {
+  it('has one visible hint and the two texts that stay for screen readers', () => {
+    expect(EMPTY_ALERT_HINT).toBe('Sounds you play or hear land here, newest first.');
+    expect(EMPTY_LIST_TEXT).toBe('No sounds yet. Choose a sound to try.');
+    expect(EMPTY_ALERT_TEXT).toBe('No sound yet');
+  });
+});

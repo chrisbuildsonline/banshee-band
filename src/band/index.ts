@@ -8,6 +8,7 @@ export type * from './types';
 export { browserScheduler, createSegmentPlayer, type Levels, type Scheduler, type SegmentPlayer } from './segment-player';
 export { createPhoneOutput } from './phone-output';
 export { bandStatusText, classLabel, patternName, percentOf, pulseCount, sideText } from './labels';
+export { motorView, peakPercent, PEAK_CAPTION, type MotorPhase, type MotorView } from './motor-view';
 export { createBandLink, type BluetoothLike } from './ble-output';
 export { mountBandConnect, type BandConnect } from './connect';
 export * from './protocol';

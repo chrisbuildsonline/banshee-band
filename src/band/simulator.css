@@ -86,6 +86,14 @@
   transition: width var(--bb-motion-fast) linear;
 }
 
+/* The peak caption: one muted line, its height reserved so showing it moves nothing. */
+.bb-motor__caption {
+  min-height: calc(var(--bb-type-caption-size) * var(--bb-type-caption-line));
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+}
+
 /* Unknown side: a dashed outline inside the card edge, so radius and shadow stay. Not colour alone. */
 .bb-sim[data-side="unknown"] .bb-motor {
   outline: 2px dashed var(--bb-color-border);
@@ -230,5 +238,10 @@
 
   .bb-sim[data-side="unknown"] .bb-motor {
     outline-offset: calc(-1 * var(--bb-space-1));
+  }
+
+  /* In a half-width card the caption may wrap: reserve two lines so it never moves the card. */
+  .bb-motor__caption {
+    min-height: calc(var(--bb-type-caption-size) * var(--bb-type-caption-line) * 2);
   }
 }

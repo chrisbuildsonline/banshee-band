@@ -110,10 +110,13 @@ test.describe('band simulator page', () => {
     await expect(page.locator('a.bb-brand')).toHaveAttribute('href', /index\.html$/);
   });
 
-  test('shows 0 and "No pattern yet" before anything plays', async ({ page }) => {
+  test('shows Off and "No pattern yet" before anything plays', async ({ page }) => {
     await open(page);
     expect(await levels(page)).toEqual({ left: 0, right: 0 });
-    await expect(page.locator('[data-motor="left"] .bb-motor__num')).toHaveText('0');
+    await expect(page.locator('[data-motor="left"] .bb-motor__num')).toHaveText('Off');
+    await expect(page.locator('[data-motor="right"] .bb-motor__num')).toHaveText('Off');
+    await expect(page.locator('[data-motor="left"] .bb-motor__unit')).toBeHidden();
+    await expect(page.locator('[data-motor="left"]')).toHaveAttribute('data-state', 'off');
     await expect(page.locator('.bb-timeline__name')).toHaveText('No pattern yet');
     await expect(page.locator('.bb-timeline__lanes rect.bb-lane__mark')).toHaveCount(0);
     await expect(page.locator('.bb-sim')).not.toHaveAttribute('data-side');
@@ -398,11 +401,11 @@ test.describe('band simulator page', () => {
     expect(await levels(page)).toEqual(on);
     expect(await fillWidth(page, 'left')).toBe(`${on.left}%`);
 
-    // At the end both return to 0.
+    // At the end the live levels return to 0 and the cards show the peak, still (station-polish R4.3).
     await page.clock.runFor(70);
     expect(await levels(page)).toEqual({ left: 0, right: 0 });
-    expect(await fillWidth(page, 'left')).toBe('0%');
-    expect(await fillWidth(page, 'right')).toBe('0%');
+    expect(await fillWidth(page, 'left')).toBe(`${on.left}%`);
+    expect(await fillWidth(page, 'right')).toBe(`${on.right}%`);
 
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
   });

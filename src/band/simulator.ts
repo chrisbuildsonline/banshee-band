@@ -1,5 +1,6 @@
 import type { HapticCommand, Side } from '../haptics';
 import { patternName, percentOf, pulseCount } from './labels';
+import { motorView, peakPercent, type MotorPhase } from './motor-view';
 import { browserScheduler, createSegmentPlayer, type Levels } from './segment-player';
 import type { HapticOutput } from './types';
 import './simulator.css';
@@ -40,28 +41,38 @@ function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
   return node;
 }
 
-/** One motor card: heading, display number with a muted `%`, and a decorative bar. */
+/**
+ * One motor card: heading, display number with a muted `%`, a decorative bar and a muted caption line. Before any
+ * pattern the number is the word "Off" with no `%`; `data-state` says `off`, `live` or `peak` (station-polish R4).
+ */
 function motorCard(side: 'left' | 'right') {
   const card = el('section', 'bb-card bb-motor');
   card.dataset.motor = side;
   card.dataset.level = '0';
+  card.dataset.peak = '0';
+  card.dataset.state = 'off';
   const head = el('div', 'bb-motor__head');
   const title = el('h2', 'bb-heading bb-motor__title', side === 'left' ? 'Left motor' : 'Right motor');
   const tag = el('span', 'bb-motor__tag', side === 'left' ? 'L' : 'R');
   tag.setAttribute('aria-hidden', 'true');
   head.append(title, tag);
   const value = el('p', 'bb-motor__value');
-  const num = el('span', 'bb-motor__num', '0');
+  const num = el('span', 'bb-motor__num', 'Off');
   const unit = el('span', 'bb-motor__unit', '%');
+  unit.hidden = true;
   value.append(num, unit);
   const bar = el('div', 'bb-motor__bar');
   bar.setAttribute('aria-hidden', 'true');
   const fill = el('div', 'bb-motor__fill');
   fill.style.width = '0%';
   bar.append(fill);
-  card.append(head, value, bar);
-  return { card, num, fill };
+  // Reserves its line from the first paint, so the peak caption moves nothing.
+  const caption = el('p', 'bb-motor__caption');
+  card.append(head, value, bar, caption);
+  return { card, num, unit, caption, fill };
 }
+
+type MotorParts = ReturnType<typeof motorCard>;
 
 /**
  * Mounts the band simulator into `container`: a left and a right motor card with the level as a number,
@@ -119,21 +130,44 @@ export function mountBandSimulator(container: HTMLElement, { announce: speaks = 
   container.append(root);
 
   let destroyed = false;
+  // What the motor cards show (station-polish R4): idle until a pattern plays, playing, then ended with the peak.
+  let phase: MotorPhase = 'idle';
+  const levelsNow = { left: 0, right: 0 };
+  const peaks = { left: 0, right: 0 };
 
-  /** The one writer of a motor's number, `data-level` and bar width, so the three always agree (R4.4). */
-  function setMotor(motor: { card: HTMLElement; num: HTMLElement; fill: HTMLElement }, level: number): void {
-    const percent = String(percentOf(level));
-    motor.num.textContent = percent;
-    motor.card.dataset.level = percent;
-    motor.fill.style.width = `${percent}%`;
+  /** The one writer of a motor card: number, unit, caption, `data-state`, `data-level`, `data-peak` and bar width. */
+  function render(motor: MotorParts, side: 'left' | 'right'): void {
+    const view = motorView(phase, levelsNow[side], peaks[side]);
+    motor.num.textContent = view.number;
+    motor.unit.hidden = !view.showUnit;
+    motor.caption.textContent = view.caption;
+    motor.card.dataset.state = view.state;
+    motor.card.dataset.level = String(view.level);
+    motor.card.dataset.peak = String(view.peak);
+    motor.fill.style.width = `${view.bar}%`;
+  }
+
+  function renderBoth(): void {
+    render(left, 'left');
+    render(right, 'right');
   }
 
   function show(levels: Levels): void {
-    setMotor(left, levels.left);
-    setMotor(right, levels.right);
+    levelsNow.left = percentOf(levels.left);
+    levelsNow.right = percentOf(levels.right);
+    renderBoth();
   }
 
-  const player = createSegmentPlayer(show, browserScheduler);
+  const player = createSegmentPlayer(
+    show,
+    browserScheduler,
+    () => {
+      phase = 'ended';
+      levelsNow.left = 0;
+      levelsNow.right = 0;
+      renderBoth();
+    },
+  );
 
   function drawPattern(command: HapticCommand): void {
     root.dataset.side = command.side;
@@ -178,6 +212,10 @@ export function mountBandSimulator(container: HTMLElement, { announce: speaks = 
       if (destroyed) return;
       drawPattern(command);
       announce(patternName(command));
+      // The next pattern starts: the cards leave the peak and follow the live level again.
+      phase = 'playing';
+      peaks.left = peakPercent(command.segments, 'left');
+      peaks.right = peakPercent(command.segments, 'right');
       player.play(command);
     },
     stop() {

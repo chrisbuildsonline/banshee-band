@@ -74,7 +74,8 @@ test.describe('onset to output latency', () => {
     await page.locator('[data-theme-choice="day"]').click();
 
     const before = await read(page);
-    expect([before.text, before.ms, before.source, before.note]).toEqual(['Onset to output: — ms', undefined, undefined, NOTES.none]);
+    // Before the first run: no number and no unit, only the line in the number's place (station-polish R3.1).
+    expect([before.text, before.ms, before.source, before.note]).toEqual(['Onset to output: Run a sound to measure it.', undefined, undefined, '']);
 
     await chip(page, 'Knock').click();
     await expect(rows(page).first()).toContainText('Knock', { timeout: MODEL_TIMEOUT });
