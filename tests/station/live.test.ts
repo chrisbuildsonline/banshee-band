@@ -65,6 +65,27 @@ function setup(classifier: LiveDeps['classifier']) {
   return { cap, updates, live, outputs, deps, events:() => updates.filter((u) => u.kind === 'event'), states: () => updates.filter((u) => u.kind === 'state').map((u) => (u.kind === 'state' ? u.state : '')) };
 }
 
+describe('createLive, mono microphones', () => {
+  it('reports once that the channels match, so the page can say the microphone cannot tell sides', async () => {
+    const { classifier } = heldClassifier();
+    const { cap, updates, live } = setup(classifier);
+    await live.start();
+    const a = new Float32Array(16000).map((_, k) => 0.2 * Math.sin(k / 5));
+    cap.stereo(a, a);
+    cap.stereo(a, a);
+    expect(updates.filter((u) => u.kind === 'mono')).toHaveLength(1);
+  });
+
+  it('says nothing when the channels differ', async () => {
+    const { classifier } = heldClassifier();
+    const { cap, updates, live } = setup(classifier);
+    await live.start();
+    const a = new Float32Array(16000).map((_, k) => 0.2 * Math.sin(k / 5));
+    cap.stereo(a, a.map((v) => v * 0.5));
+    expect(updates.filter((u) => u.kind === 'mono')).toHaveLength(0);
+  });
+});
+
 describe('createLive', () => {
   it('starts the microphone and reports the states', async () => {
     const { classifier } = heldClassifier();

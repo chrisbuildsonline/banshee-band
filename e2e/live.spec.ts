@@ -78,6 +78,8 @@ test.describe('live listening', () => {
     const row = page.getByRole('list', { name: 'Recent sounds' }).getByRole('listitem').first();
     await expect(row).toContainText('Knock', { timeout: LIVE_TIMEOUT });
     await expect(row).not.toContainText('simulated');
+    // The fake microphone plays a mono file on both channels: the Listen card says once that it cannot tell sides.
+    await expect(page.locator('.bb-station-listen__message')).toHaveText(/same sound on both channels, so it cannot tell left from right/);
     // The first live sound folds the phone dock (listening-station R19.2); at 1440 the Try a sound card stays.
     await expect(page.locator('.bb-station-controls')).toHaveAttribute('data-dock', 'collapsed');
     await expect(page.locator('[data-card="try"]')).toBeVisible();

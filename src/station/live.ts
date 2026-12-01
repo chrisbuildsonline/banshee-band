@@ -4,6 +4,7 @@ import { PEAK_BUCKETS } from './constants';
 import { listenStateFor } from './listen-status';
 import { latencyMs } from './latency';
 import { createLiveGate } from './live-gate';
+import { createChannelCheck } from './mono';
 import { processEvent } from './pipeline';
 import { rmsDb } from './summary';
 import type { LiveDeps, LiveUpdate } from './types';
@@ -125,6 +126,7 @@ export function createLive(deps: LiveDeps, onUpdate: (u: LiveUpdate) => void): L
     async start() {
       if (unsubs.length > 0) return;
       const gen = ++generation;
+      const channels = createChannelCheck();
       running = false;
       failures = 0;
       unsubs = [
@@ -133,7 +135,10 @@ export function createLive(deps: LiveDeps, onUpdate: (u: LiveUpdate) => void): L
           onUpdate({ kind: 'state', state: s, message });
           if (state.status === 'error' || state.status === 'ended') detach();
         }),
-        deps.capture.onStereoFrame((frame) => deps.bearing.push(frame)),
+        deps.capture.onStereoFrame((frame) => {
+          deps.bearing.push(frame);
+          if (channels.push(frame) === 'same') onUpdate({ kind: 'mono' });
+        }),
         deps.capture.onMonoFrame((frame) => {
           if (pending) dropped++;
           // The onset of a live run: the window has just ended and reached the page.

@@ -30,7 +30,9 @@ export interface LiveDeps {
 export type LiveUpdate =
   | { kind: 'event'; result: RunResultOk }
   | { kind: 'failure'; code: 'classify-failed' }
-  | { kind: 'state'; state: ListenState; message: string | null };
+  | { kind: 'state'; state: ListenState; message: string | null }
+  /** Both channels carry the same signal: this microphone cannot tell sides. Sent at most once per start. */
+  | { kind: 'mono' };
 
 /** What the Listen card's status pill says (`idle`: before the first Start, pill hidden). */
 export type ListenState = 'idle' | 'starting' | 'listening' | 'stopped' | 'blocked' | 'problem';

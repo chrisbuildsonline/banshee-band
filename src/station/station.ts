@@ -16,6 +16,7 @@ import { mountDock } from './dock';
 import { mountEventList } from './list';
 import { mountListenCard } from './listen';
 import { createLive, type Live } from './live';
+import { MONO_TEXT } from './mono';
 import { markOnboarded, micSupport, shouldShowIntro } from './onboarding';
 import { mountOnboarding, type Onboarding } from './onboarding-sheet';
 import { mountPipelineView } from './pipeline-view';
@@ -356,6 +357,7 @@ export function mountStation(root: HTMLElement): void {
           if (u.kind === 'event') {
             if (show(u.result)) dock.collapse('live');
           }
+          else if (u.kind === 'mono') setListen('listening', MONO_TEXT);
           else if (u.kind === 'failure') setListen('problem', LIVE_FAILURE_TEXT);
           else if (u.state !== 'starting') setListen(u.state, u.message);
         },
