@@ -4,35 +4,43 @@ The text for the Devpost form. Every number comes from the README, which names t
 
 ## Inspiration
 
-Someone knocks on your front door. You don't hear it. The WHO counts 430 million people with disabling hearing loss, and over 700 million by 2050 ([WHO fact sheet, 2026](https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss)). For them that is an ordinary day: the doorbell, a baby crying next door, a car horn behind you. The world announces its urgent events in the one channel they cannot use.
+Someone knocks on your front door. You don't hear it. The WHO counts 430 million people with disabling hearing loss, and over 700 million by 2050 ([WHO fact sheet, 2026](https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss)). For them the doorbell, a baby crying next door or a car horn behind them is easy to miss.
 
-In Irish folklore the banshee's wail warns of what is coming. Banshee Band is a banshee you feel instead of hear: the knock becomes a buzz on your wrist and a ghost on your screen that points at the door.
+In Irish folklore the banshee's wail warns of what is coming. Banshee Band is a banshee you feel instead of hear: the knock becomes a buzz on your phone or wrist and a ghost on your screen that points at the door.
 
-Apple's Sound Recognition and Android's Sound Notifications already name a sound and send a notification. Neither tells you where it came from. Banshee Band adds the side (from two microphones), a ghost you read at a glance, and a rhythm per sound on a band that buzzes that side.
+Apple's Sound Recognition and Android's Sound Notifications already name a sound and send a notification. Neither tells you where it came from. Banshee Band adds the side (from two microphones), a ghost you read at a glance, and a rhythm per sound that buzzes that side.
 
 ## What it does
 
-The listening station runs in the browser. It hears through the microphone, names the sound with Google's YAMNet model (knock, doorbell, alarm, baby, vehicle, voice), works out which side it came from, and tells you three ways at once:
+The listening station runs in the browser. It hears through the microphone, names the sound with Google's YAMNet model (knock, doorbell, alarm, baby, vehicle, voice), works out the side, and tells you three ways at once:
 
-- **A ghost** on a dark field: its shape is the sound, its place is the side, its size and colour are how urgent. An urgent sound is a big pink ghost with a pulsing halo; a knock is a small violet one on the left.
-- **A buzz**: each sound has its own rhythm, stronger on the side it came from, on the on-screen wrist strip, the band simulator, an ESP32 wristband over Web Bluetooth, or **your own phone**.
+- **A ghost** in a left, centre or right lane: its shape is the sound, its size and colour are how urgent.
+- **A buzz**: a rhythm per sound, stronger on its side, on the on-screen wrist strip, the band simulator, an ESP32 wristband over Web Bluetooth, or **your own phone**.
 - **Words**: "Knock, left, medium", for screen readers too.
 
-**Your phone is the band.** Press Pair a phone, scan the QR code, tap Wear the band, and every alert buzzes the phone (one tick for left, two for right, then the sound's rhythm), shows the ghost with a big arrow to the side, and flashes that edge of the screen; an urgent sound takes over the whole screen until you tap Got it. A tiny relay on the app's own server carries it, with a random key per room; hosted over HTTPS it works from any network.
+**Your phone is the band.** Pair a phone with the QR code and tap Wear the band: each alert buzzes it (one tick for left, two for right, then the rhythm) and shows the ghost with an arrow to the side; an urgent sound fills the screen until you tap Got it. No phone at hand? The station previews the phone page in a dialog.
 
-No microphone? **Play the demo** drops a knock on the left, a doorbell on the right and a baby crying in the centre through the real pipeline. Audio never leaves the device, and `docker run -p 4173:4173 banshee-band` serves it all with no key.
+No microphone? **Play the demo** drops a knock on the left, a doorbell on the right and a baby crying in the centre through the real pipeline. Audio never leaves the device.
 
 ## How we built it
 
-**Kiro tally:** 22 specs (requirements in WHEN/SHALL form, a design, tasks that each name the test proving them), 7 steering files, 4 agent hooks, our `banshee-log` MCP server (Kiro called all three of its tools), 13 property-based test files (fast-check) that the spec tasks name, and one custom Kiro agent, `banshee-builder`, which may write only code, tests and specs and run only the test commands. Kiro built three features end to end, spec first, then failing tests, then code: the level-difference side cue, the phone page's layout and full-screen urgent alert, and the ghost field's left-right lanes. Every run is saved unedited in `docs/kiro-runs/`.
+Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFlow.js on WebAssembly, loaded as the page opens. Our own GCC-PHAT direction finder (own FFT) gives the side from the time difference between the two channels, with the level difference as a fallback. A haptic engine turns class, side and loudness into a pattern. The ghosts are drawn on a 2D canvas; the motion ideas come from Magic UI, ported to plain CSS and TypeScript and still under reduced motion. The phone band is Server-Sent Events on the app's own server, with a QR encoder we wrote.
 
-Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFlow.js on WebAssembly. A GCC-PHAT direction finder we wrote ourselves (own FFT, no DSP library) gives the side from the time difference between the two microphones, with the level difference as a fallback. A haptic engine turns class, side and loudness into a pattern. The ghosts are drawn on a 2D canvas with ripple rings, slow fog and drifting motes (Magic UI ideas ported to plain canvas and CSS), all still under reduced motion. The phone band is Server-Sent Events on the app's own server, with a QR encoder we wrote and check against an independent decoder.
+**Kiro, plainly:**
 
-Who built what: Kiro wrote every file under `.kiro/` and the three features above. Claude Code (Anthropic's Claude) wrote most of the other code and tests from the specs, reviewed Kiro's work and ran the browser tests. The README's table shows which spec came when relative to its code (two small commits beat their spec by minutes).
+- **Which Kiro:** kiro-cli 2.33.0 in a terminal. The Kiro IDE was not used. **Kiro powers:** not used.
+- **Specs:** 22 specs (WHEN/SHALL requirements, design, tasks that name their tests), 7 steering files, all written by kiro-cli.
+- **Custom agent:** `banshee-builder` may write only code, tests and specs, and run only `bun run test`, `bun run typecheck` and `bun run hooks:spec-tests`. Its own hooks (agentSpawn, userPromptSubmit, postToolUse, stop) only append a line to `docs/kiro-runs/hook-log.txt`. The allow and deny lists are guard rails, not a sandbox.
+- **Features Kiro built end to end** (spec, failing tests, code): the level-difference side, the phone page's layout and urgent screen, the left-right lanes, the model preload and hero field, and the station polish. Every run is saved unedited in `docs/kiro-runs/`.
+- **IDE hooks:** the four `.kiro/hooks` files are IDE save hooks and never fired; the same four checks ran in the CLI as `bun run hooks:*` and in the unit tests.
+- **MCP:** Kiro called our `banshee-log` server's three tools.
+- **Property-based testing:** yes, fast-check, in 33 test files (bearing, haptics, ghosts, relay, station and more).
+
+Who built what is in the README's table, with Kiro's share in lines. Claude Code (Anthropic's Claude) wrote most of the rest from the specs, reviewed Kiro's work and ran the browser tests.
 
 ## Challenges
 
-Stitching pieces never meant to meet: a model that wants 16 kHz mono windows, a direction finder that needs two aligned channels, Bluetooth timing, and graphics that must stay readable. Many laptops give the same signal on both channels, so the app says so once and shows "side unknown" instead of guessing. A phone has one motor, so its side is a count of ticks, not a direction.
+Stitching pieces never meant to meet: a model that wants 16 kHz mono windows, a direction finder that needs two aligned channels, Bluetooth timing, and graphics that must stay readable. Many laptops give the same signal on both channels, so the app says so once and shows "side unknown" instead of guessing. A phone has one motor, so its side is a count of ticks.
 
 **The numbers, all measured** (development PC, headless Chromium where it is a browser):
 
@@ -47,11 +55,11 @@ Stitching pieces never meant to meet: a model that wants 16 kHz mono windows, a 
 
 ## Accomplishments
 
-One pipeline from microphone to wrist with every stage and its time on screen. A phone becomes the band in ten seconds, with no app. No state is told by colour alone (a Kiro hook checks it), and every screen passes axe audits in Day and Night.
+One pipeline from microphone to wrist with every stage and its time on screen. A phone becomes the band with no app. No state is told by colour alone (a test checks it), and the station, phone page and band page pass axe audits in Day and Night in the test suite.
 
 ## What we learned
 
-Accessibility punishes guessing, so requirements came first and what the code taught us went back into the specs. Touch is a small language: a handful of rhythms is learnable, many are not.
+Accessibility needs every state named in words before it is drawn: side unknown, a microphone that cannot tell sides, a phone that cannot vibrate. Writing them as requirements first kept them from being an afterthought.
 
 ## What's next
 
@@ -63,5 +71,5 @@ Testing with Deaf and hard-of-hearing people. The phone band on real phones. Fla
 - Not yet tested with Deaf or hard-of-hearing people.
 - The phone band is tested in Playwright with a stubbed `navigator.vibrate`, not yet on a real phone.
 - We had no ESP32: the wristband firmware compiles, but has never been flashed.
-- A mono microphone (or one copied to both channels) cannot tell sides; Try a sound simulates the second channel.
-- The Kiro hooks have not fired inside the Kiro IDE; their commands were run by hand and pass.
+- A mono microphone cannot tell sides; Try a sound simulates the second channel.
+- The Kiro IDE hooks never fired (no IDE); the agent's agentSpawn hook did not fire in non-interactive runs either.
