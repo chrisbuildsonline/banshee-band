@@ -20,9 +20,11 @@ const SIDE = {
   unknown: { word: 'Side unknown', edge: 'none', tail: 'side unknown' },
 } as const;
 
-const URGENCY = { low: 'Low', medium: 'Medium', high: 'High' } as const;
+// The station's words: Low, Medium, Urgent (fix round 1: the phone said "High" where the station says "Urgent").
+const URGENCY = { low: 'Low', medium: 'Medium', high: 'Urgent' } as const;
+const URGENCY_PHRASE = { low: 'low urgency', medium: 'medium urgency', high: 'urgent' } as const;
 
-/** The view of `alert`: "Knock", "Left", "Medium", arrow and edge, and "Knock, from the left, medium urgency". */
+/** The view of `alert`: "Knock", "Left", "Medium" (or "Urgent"), arrow and edge, and "Knock, from the left, medium urgency". */
 export function phoneView(alert: Alert): PhoneView {
   const side = SIDE[alert.side];
   const urgencyWord = URGENCY[alert.urgency];
@@ -32,6 +34,6 @@ export function phoneView(alert: Alert): PhoneView {
     urgencyWord,
     arrow: alert.side,
     edge: side.edge,
-    announcement: `${alert.label}, ${side.tail}, ${urgencyWord.toLowerCase()} urgency`,
+    announcement: `${alert.label}, ${side.tail}, ${URGENCY_PHRASE[alert.urgency]}`,
   };
 }

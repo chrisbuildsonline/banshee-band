@@ -14,6 +14,11 @@
   padding-block: var(--bb-space-3);
 }
 
+/* Clear of the 16 px edge flash on both sides, so it never covers the status pill or the words. */
+.bb-phone-page .bb-shell {
+  padding-inline: calc(var(--bb-space-4) + var(--bb-space-3));
+}
+
 .bb-phone-topbar .bb-brand {
   min-height: var(--bb-target-min);
   color: var(--bb-color-text);
@@ -73,20 +78,36 @@
 }
 
 .bb-phone__visual .bb-ghost-glyph {
+  position: relative;
   grid-column: 2;
   grid-row: 2;
   width: calc(var(--bb-space-8) * 2.5);
   height: calc(var(--bb-space-8) * 2.5);
-  filter: drop-shadow(0 0 var(--bb-space-4) var(--bb-ghost-glow-2));
 }
 
-.bb-phone__visual[data-urgency="high"] .bb-ghost-glyph {
-  filter: drop-shadow(0 0 var(--bb-space-5) var(--bb-ghost-glow-3));
+/* The glow is a halo behind the ghost, not a shadow of it, so the eye holes stay clear in Day and Night. */
+.bb-phone__visual::before {
+  content: "";
+  grid-column: 2;
+  grid-row: 2;
+  width: calc(var(--bb-space-8) * 3.25);
+  height: calc(var(--bb-space-8) * 3.25);
+  border-radius: var(--bb-radius-pill);
+  background: radial-gradient(closest-side, var(--bb-ghost-glow-2), transparent);
+  opacity: 0.55;
+}
+
+.bb-phone__visual[data-urgency="high"]::before {
+  background: radial-gradient(closest-side, var(--bb-urgent-glow), transparent);
+  opacity: 0.7;
+}
+
+.bb-phone__visual[data-idle]::before {
+  opacity: 0;
 }
 
 .bb-phone__visual[data-idle] .bb-ghost-glyph {
   opacity: 0.45;
-  filter: none;
 }
 
 .bb-phone__arrow {
@@ -160,6 +181,11 @@
   font-size: var(--bb-type-heading-size);
   line-height: var(--bb-type-heading-line);
   font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-phone__note.bb-phone__note--lead {
+  color: var(--bb-color-text);
+  font-size: var(--bb-type-body-size);
 }
 
 .bb-phone__before,

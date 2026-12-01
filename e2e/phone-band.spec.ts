@@ -24,7 +24,7 @@ async function phoneContext(browser: import('@playwright/test').Browser, baseURL
 /** Pairs a phone on the station and returns the phone page URL (path and query) from the card. */
 async function pair(station: Page): Promise<{ room: string; path: string }> {
   await station.getByRole('button', { name: 'Pair a phone' }).click();
-  await expect(station.locator('[data-card="phone-band"] [role="status"]')).not.toHaveText('Looking for the phone relay…');
+  await expect.poll(() => station.evaluate(() => sessionStorage.getItem('banshee-band.relay-room.v2'))).not.toBeNull();
   const saved = await station.evaluate(() => JSON.parse(sessionStorage.getItem('banshee-band.relay-room.v2') ?? 'null'));
   expect(saved.room).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
   return { room: saved.room, path: `/phone.html?room=${saved.room}&key=${saved.bandToken}` };
@@ -64,7 +64,7 @@ test('a knock from the left on the station buzzes the left cue and the knock rhy
   await expect(phone.locator('.bb-phone__class')).toHaveText('Knock', { timeout: MODEL_TIMEOUT });
   await expect.poll(() => buzz(phone)).toEqual([1, [40, 160, 70, 100, 70]]);
   await expect(phone.locator('[data-arrow]')).toHaveAttribute('data-arrow', 'left');
-  await expect(phone.locator('.bb-phone__detail')).toHaveText('Left · Medium urgency');
+  await expect(phone.locator('.bb-phone__detail')).toHaveText('Left · Medium');
   await expect(phone.locator('[aria-live="polite"]')).toHaveText('Knock, from the left, medium urgency');
   await expect(station.locator('[data-card="pipeline"]')).toContainText('Phone band');
   await phone.screenshot({ path: resolve(SCREENSHOTS, 'phone-390-night.png') });

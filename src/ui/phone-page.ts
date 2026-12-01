@@ -89,7 +89,9 @@ function main(): void {
   visual.dataset.idle = '';
 
   if (!room || !isToken(key)) {
-    notes.append(el('p', 'bb-phone__note', PHONE_TEXT.badLink));
+    // A bad link shows only what to do: no ghost and no "Waiting for a sound" beside it.
+    stage.remove();
+    notes.append(el('p', 'bb-phone__note bb-phone__note--lead', PHONE_TEXT.badLink));
     return;
   }
 
@@ -163,7 +165,8 @@ function main(): void {
     visual.dataset.urgency = alert.urgency;
     visual.replaceChildren(arrow(view.arrow), createGlyph(alert.class, alert.urgency));
     classWord.textContent = view.classWord;
-    detail.textContent = `${view.sideWord} · ${view.urgencyWord} urgency`;
+    // The station's label words: "Left · Medium", "Centre · Urgent".
+    detail.textContent = `${view.sideWord} · ${view.urgencyWord}`;
     before.textContent = PHONE_TEXT.beforeTap;
     before.hidden = armed || !canVibrate;
     document.body.dataset.edge = view.edge;
