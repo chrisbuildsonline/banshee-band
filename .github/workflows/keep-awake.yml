@@ -1,0 +1,12 @@
+# Render's free tier sleeps after 15 min idle; a ping every 10 min keeps the judges' first visit fast
+name: keep awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS -m 120 -o /dev/null https://banshee-band.onrender.com/relay/info
