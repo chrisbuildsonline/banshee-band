@@ -68,21 +68,37 @@
   text-align: center;
 }
 
-/* The ghost in the middle; the arrow in the left or right slot, above it for centre, around it when unknown. */
+/*
+ * The visual: three columns in the ratio 1 : 2 : 1, at most 5 x --bb-space-8 wide, so it always fits the card
+ * (R18.1). Row 1 is the arrow row and is reserved in every state (R18.2): the up arrow of centre and the dashed ring
+ * of unknown sit in it, a side arrow sits beside the ghost in row 2, and the spacer keeps the row when none shows.
+ * The ghost is half the visual wide, centred on the card.
+ */
 .bb-phone__visual {
   display: grid;
-  grid-template-columns: calc(var(--bb-space-8) * 1.25) calc(var(--bb-space-8) * 2.75) calc(var(--bb-space-8) * 1.25);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   grid-template-rows: auto auto;
   align-items: center;
   justify-items: center;
+  width: 100%;
+  max-width: calc(var(--bb-space-8) * 5);
+}
+
+.bb-phone__visual::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1;
+  width: 50%;
+  aspect-ratio: 1;
 }
 
 .bb-phone__visual .bb-ghost-glyph {
   position: relative;
   grid-column: 2;
   grid-row: 2;
-  width: calc(var(--bb-space-8) * 2.5);
-  height: calc(var(--bb-space-8) * 2.5);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 /* The glow is a halo behind the ghost, not a shadow of it, so the eye holes stay clear in Day and Night. */
@@ -90,8 +106,8 @@
   content: "";
   grid-column: 2;
   grid-row: 2;
-  width: calc(var(--bb-space-8) * 3.25);
-  height: calc(var(--bb-space-8) * 3.25);
+  width: 130%;
+  height: 130%;
   border-radius: var(--bb-radius-pill);
   background: radial-gradient(closest-side, var(--bb-ghost-glow-2), transparent);
   opacity: 0.55;
@@ -112,8 +128,9 @@
 
 .bb-phone__arrow {
   grid-row: 2;
-  width: calc(var(--bb-space-8) * 1.25);
-  height: calc(var(--bb-space-8) * 1.25);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .bb-phone__visual[data-side="left"] .bb-phone__arrow {
@@ -124,16 +141,11 @@
   grid-column: 3;
 }
 
-.bb-phone__visual[data-side="centre"] .bb-phone__arrow {
+.bb-phone__visual[data-side="centre"] .bb-phone__arrow,
+.bb-phone__visual[data-side="unknown"] .bb-phone__arrow {
   grid-column: 2;
   grid-row: 1;
-}
-
-.bb-phone__visual[data-side="unknown"] .bb-phone__arrow {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  width: calc(var(--bb-space-8) * 3.5);
-  height: calc(var(--bb-space-8) * 3.5);
+  width: 50%;
 }
 
 .bb-phone__arrow-path {
@@ -164,6 +176,11 @@
 }
 
 .bb-phone__class {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* One line is reserved in every state, so the idle line and an alert make the same card height (R18.2). */
+  min-height: calc(var(--bb-type-display-size) * var(--bb-type-display-line));
   font-family: var(--bb-font-display);
   font-size: var(--bb-type-display-size);
   line-height: var(--bb-type-display-line);
@@ -173,13 +190,15 @@
 
 .bb-phone__visual[data-idle] + .bb-phone__words .bb-phone__class {
   color: var(--bb-color-text-muted);
-  font-size: var(--bb-type-title-size);
+  font-size: var(--bb-type-heading-size);
+  line-height: var(--bb-type-heading-line);
 }
 
 .bb-phone__detail {
+  min-height: calc(var(--bb-type-body-size) * var(--bb-type-body-line));
   color: var(--bb-color-text);
-  font-size: var(--bb-type-heading-size);
-  line-height: var(--bb-type-heading-line);
+  font-size: var(--bb-type-body-size);
+  line-height: var(--bb-type-body-line);
   font-weight: var(--bb-type-heading-weight);
 }
 
@@ -200,13 +219,15 @@
   gap: var(--bb-space-3);
 }
 
-.bb-phone__wear {
+.bb-phone__wear,
+.bb-phone__gotit {
   width: 100%;
   min-height: calc(var(--bb-target-min) + var(--bb-space-3));
   font-size: var(--bb-type-body-size);
 }
 
 .bb-phone__wear[hidden],
+.bb-phone__gotit[hidden],
 .bb-phone__note[hidden],
 .bb-phone__before[hidden] {
   display: none;
@@ -254,9 +275,110 @@
   padding-bottom: var(--bb-space-5);
 }
 
+/*
+ * The urgent screen (R18.4 to R18.8). The script sets data-urgent on <html> while an urgent alert is shown. The
+ * colour tokens the page reads are pointed at --bb-urgent-screen and --bb-on-urgent, so the brand, the theme control,
+ * the status pill, the words, the notes, both pills, the arrow, the ring, the focus ring, the footer and the edge
+ * flash all take the same pair (7.64:1 in Day, 10.73:1 in Night). The selector is html:root[...] so it wins over the
+ * theme blocks of tokens.css whichever theme is on.
+ */
+html:root[data-urgent] {
+  --bb-color-canvas: var(--bb-urgent-screen);
+  --bb-color-surface: var(--bb-urgent-screen);
+  --bb-color-surface-raised: var(--bb-urgent-screen);
+  --bb-color-text: var(--bb-on-urgent);
+  --bb-color-text-muted: var(--bb-on-urgent);
+  --bb-color-border: var(--bb-on-urgent);
+  --bb-color-accent: var(--bb-on-urgent);
+  --bb-color-accent-tint: var(--bb-on-urgent);
+  --bb-color-accent-strong: var(--bb-urgent-screen);
+  --bb-color-on-accent: var(--bb-urgent-screen);
+  --bb-color-focus: var(--bb-on-urgent);
+  --bb-color-pill-bg: var(--bb-on-urgent);
+  --bb-color-pill-text: var(--bb-urgent-screen);
+  --bb-color-pill-outline: var(--bb-on-urgent);
+  --bb-color-status-neutral-bg: var(--bb-urgent-screen);
+  --bb-color-status-neutral-text: var(--bb-on-urgent);
+  --bb-color-status-accent-bg: var(--bb-urgent-screen);
+  --bb-color-status-accent-text: var(--bb-on-urgent);
+  --bb-color-status-strong-bg: var(--bb-urgent-screen);
+  --bb-color-status-strong-text: var(--bb-on-urgent);
+  --bb-shadow-soft: none;
+  background-color: var(--bb-urgent-screen);
+}
+
+/* Full bleed: the body is the screen, with no moonrise glow, behind the top bar and the footer too. */
+html:root[data-urgent] body.bb-page {
+  background-color: var(--bb-urgent-screen);
+  background-image: none;
+}
+
+/* The pills and the theme control keep a 1px line, so they stay shapes on a flat screen. */
+html:root[data-urgent] .bb-status,
+html:root[data-urgent] .bb-segmented {
+  box-shadow: inset 0 0 0 1px var(--bb-on-urgent);
+}
+
+/* The card is flat on the screen. */
+html:root[data-urgent] .bb-phone__stage {
+  gap: var(--bb-space-4);
+  padding-block: var(--bb-space-4);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* The ghost doubles: the whole width of the visual, and the side arrows move up to the reserved row. */
+html:root[data-urgent] .bb-phone__visual::before {
+  display: none;
+}
+
+html:root[data-urgent] .bb-phone__visual .bb-ghost-glyph {
+  grid-column: 1 / -1;
+  filter: drop-shadow(0 0 var(--bb-space-4) var(--bb-on-urgent));
+}
+
+html:root[data-urgent] .bb-phone__visual[data-side="left"] .bb-phone__arrow,
+html:root[data-urgent] .bb-phone__visual[data-side="right"] .bb-phone__arrow {
+  grid-row: 1;
+}
+
+html:root[data-urgent] .bb-phone__visual .bb-ghost-glyph path[data-part="fill"] {
+  fill: var(--bb-on-urgent);
+}
+
+html:root[data-urgent] .bb-phone__visual .bb-ghost-glyph path[data-part="stroke"] {
+  stroke: var(--bb-on-urgent);
+}
+
+/* The pulse: scale and glow, one cycle per --bb-motion-pulse. Only where motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html:root[data-urgent] .bb-phone__visual .bb-ghost-glyph {
+    animation: bb-phone-pulse var(--bb-motion-pulse) ease-in-out infinite;
+  }
+
+  @keyframes bb-phone-pulse {
+    0%,
+    100% {
+      transform: scale(0.92);
+      filter: drop-shadow(0 0 var(--bb-space-2) var(--bb-on-urgent));
+    }
+
+    50% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 var(--bb-space-5) var(--bb-on-urgent));
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bb-phone__edge {
     transition: none;
+  }
+
+  /* A large, still ghost with a still glow. */
+  html:root[data-urgent] .bb-phone__visual .bb-ghost-glyph {
+    animation: none;
+    transform: none;
   }
 }
 

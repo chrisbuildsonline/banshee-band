@@ -11,6 +11,8 @@ export interface PhoneView {
   arrow: 'left' | 'right' | 'centre' | 'unknown';
   edge: 'left' | 'right' | 'both' | 'none';
   announcement: string;
+  /** True only for urgency high: the page becomes the urgent screen (phone-band R18.3). */
+  urgent: boolean;
 }
 
 const SIDE = {
@@ -35,5 +37,6 @@ export function phoneView(alert: Alert): PhoneView {
     arrow: alert.side,
     edge: side.edge,
     announcement: `${alert.label}, ${side.tail}, ${URGENCY_PHRASE[alert.urgency]}`,
+    urgent: alert.urgency === 'high',
   };
 }

@@ -32,6 +32,7 @@ export const PHONE_TEXT = Object.freeze({
   full: 'This room already has 8 devices. Ask for a new code on the station.',
   gone: 'This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again.',
   idle: 'Waiting for a sound',
+  gotIt: 'Got it',
 });
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -73,13 +74,16 @@ function main(): void {
 
   const stage = el('section', 'bb-card bb-phone__stage');
   stage.setAttribute('aria-label', 'Latest alert');
+  // Focusable by script only: Got it hands the focus to the card so it is not lost when the button hides.
+  stage.tabIndex = -1;
   const visual = el('div', 'bb-phone__visual');
   const words = el('div', 'bb-phone__words');
   const classWord = el('p', 'bb-phone__class', PHONE_TEXT.idle);
   const detail = el('p', 'bb-phone__detail');
+  // Under the card, not in it, so it never changes the card's height (R18.2).
   const before = el('p', 'bb-phone__before');
   before.hidden = true;
-  words.append(classWord, detail, before);
+  words.append(classWord, detail);
   stage.append(visual, words);
   const live = el('p', 'bb-phone__live');
   live.setAttribute('aria-live', 'polite');
@@ -123,7 +127,22 @@ function main(): void {
   const wear = el('button', 'bb-pill bb-pill--primary bb-phone__wear', 'Wear the band');
   wear.type = 'button';
   wear.hidden = !canVibrate;
-  notes.append(stationLine, wear, tapLine, motorLine);
+  // Got it ends the urgent screen (R18.7). A real button, hidden unless the urgent screen is on.
+  const gotIt = el('button', 'bb-pill bb-pill--primary bb-phone__gotit', PHONE_TEXT.gotIt);
+  gotIt.type = 'button';
+  gotIt.hidden = true;
+  notes.append(gotIt, before, stationLine, wear, tapLine, motorLine);
+
+  /** Turns the urgent screen on or off: one attribute on <html>, which the stylesheet reads. */
+  const setUrgent = (on: boolean) => {
+    if (on) document.documentElement.dataset.urgent = '';
+    else delete document.documentElement.dataset.urgent;
+    gotIt.hidden = !on;
+  };
+  gotIt.addEventListener('click', () => {
+    setUrgent(false);
+    stage.focus();
+  });
 
   const wakeLock = () => {
     try {
@@ -169,6 +188,8 @@ function main(): void {
     detail.textContent = `${view.sideWord} · ${view.urgencyWord}`;
     before.textContent = PHONE_TEXT.beforeTap;
     before.hidden = armed || !canVibrate;
+    // An urgent alert takes over the screen; one that is not urgent ends it (R18.4, R18.8).
+    setUrgent(view.urgent);
     document.body.dataset.edge = view.edge;
     if (edgeTimer) clearTimeout(edgeTimer);
     edgeTimer = setTimeout(() => (document.body.dataset.edge = 'none'), EDGE_MS);

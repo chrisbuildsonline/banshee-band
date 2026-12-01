@@ -153,6 +153,52 @@ describe('contrast table', () => {
   });
 });
 
+describe('phone urgent screen tokens (phone-band R18.6)', () => {
+  const pairs = parseContrastTable(designMd);
+  const phoneCss = read('src/ui/phone-page.css');
+
+  it('defines --bb-urgent-screen (themed) and --bb-on-urgent (same in both themes) in tokens.css and DESIGN.md', () => {
+    expect(css.day['--bb-urgent-screen']).toBe('#A3134A');
+    expect(css.nightAttribute['--bb-urgent-screen']).toBe('#7A0F3A');
+    expect(css.nightMedia['--bb-urgent-screen']).toBe('#7A0F3A');
+    expect(css.day['--bb-on-urgent']).toBe('#FFFFFF');
+    expect(css.nightAttribute['--bb-on-urgent']).toBeUndefined();
+    const screen = tokens.find((t) => t.name === '--bb-urgent-screen');
+    const on = tokens.find((t) => t.name === '--bb-on-urgent');
+    expect(screen, '--bb-urgent-screen in the token table').toBeDefined();
+    expect(on, '--bb-on-urgent in the token table').toBeDefined();
+    expect(screen!.themeIndependent).toBe(false);
+    expect(on!.themeIndependent).toBe(true);
+  });
+
+  it('lists both pairs in the contrast table for Day and Night: text at 4.5, arrow and controls at 3', () => {
+    for (const theme of ['day', 'night'] as const) {
+      const rows = pairs.filter((p) => p.theme === theme && p.foreground === '--bb-on-urgent' && p.background === '--bb-urgent-screen');
+      expect(rows.map((r) => r.threshold).sort(), `${theme} rows of --bb-on-urgent on --bb-urgent-screen`).toEqual([3, 4.5]);
+      const values = theme === 'day' ? css.day : nightCss;
+      for (const r of rows) expect(contrastRatio(values['--bb-on-urgent'], values['--bb-urgent-screen'])).toBeGreaterThanOrEqual(r.threshold);
+    }
+  });
+
+  it('keeps phone-page.css free of hard-coded colours and of px or ms sizes outside tokens', () => {
+    const body = phoneCss
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@media[^{]*\{/g, '{') // breakpoints cannot use var()
+      .replace(/var\(--bb-[a-z0-9-]+\)/g, 'TOKEN');
+    const literals = [
+      ...(body.match(/#[0-9a-f]{3,8}\b/gi) ?? []),
+      ...(body.match(/\b(rgba?|hsla?|oklch|color-mix)\(/gi) ?? []),
+      ...(body.match(/(?<![\w-])(\d*\.?\d+)(px|ms)\b/gi) ?? []).filter((v) => !/^[123]px$/.test(v)),
+    ];
+    expect(literals, `Hard-coded literals in phone-page.css: ${literals.join(', ')}`).toEqual([]);
+  });
+
+  it('draws the urgent screen from the two tokens', () => {
+    expect(phoneCss).toContain('var(--bb-urgent-screen)');
+    expect(phoneCss).toContain('var(--bb-on-urgent)');
+  });
+});
+
 describe('no remote resources and no hard-coded values', () => {
   const remote = /@import|url\(\s*['"]?(https?:)?\/\//i;
 

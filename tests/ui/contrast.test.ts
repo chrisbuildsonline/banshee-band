@@ -99,6 +99,17 @@ describe('contrastRatio', () => {
     expect(contrastRatio('#CCC5DB', '#241F2E')).toBeCloseTo(9.6, 2);
   });
 
+  it('keeps the phone urgent screen readable: --bb-on-urgent on --bb-urgent-screen (text 4.5:1, arrow and controls 3:1)', () => {
+    // Day: white on #A3134A. Night: white on #7A0F3A.
+    expect(contrastRatio('#FFFFFF', '#A3134A')).toBeCloseTo(7.64, 2);
+    expect(contrastRatio('#FFFFFF', '#7A0F3A')).toBeCloseTo(10.73, 2);
+    expect(contrastRatio('#FFFFFF', '#A3134A')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', '#7A0F3A')).toBeGreaterThanOrEqual(4.5);
+    // A filled control (Got it) is the same pair the other way round.
+    expect(contrastRatio('#A3134A', '#FFFFFF')).toBeCloseTo(7.64, 2);
+    expect(contrastRatio('#7A0F3A', '#FFFFFF')).toBeCloseTo(10.73, 2);
+  });
+
   it('is exactly 1 for a colour against itself', () => {
     fc.assert(fc.property(hexColour, (a) => contrastRatio(a, a) === 1));
   });
