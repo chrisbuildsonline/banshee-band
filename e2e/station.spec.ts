@@ -590,7 +590,7 @@ test.describe('listening station', () => {
       delete (Navigator.prototype as { vibrate?: unknown }).vibrate;
     });
     await page.goto('/');
-    await expect(page.locator('#station-status [role="status"]')).toHaveText('Band not connected');
+    await expect(page.locator('#station-status [role="status"]')).toHaveText('Alerts on screen');
     await expect(page.locator('#station-status svg')).toHaveAttribute('data-glyph', 'circle');
   });
 
@@ -681,7 +681,7 @@ test.describe('a desktop without touch', () => {
   test('does not claim phone vibration even when the browser has navigator.vibrate', async ({ page }) => {
     await page.goto('/');
     expect(await page.evaluate(() => typeof navigator.vibrate)).toBe('function');
-    await expect(page.locator('#station-status [role="status"]')).toHaveText('Band not connected');
+    await expect(page.locator('#station-status [role="status"]')).toHaveText('Alerts on screen');
     await expect(page.locator('#station-status svg')).not.toHaveAttribute('data-glyph', 'triangle');
   });
 });

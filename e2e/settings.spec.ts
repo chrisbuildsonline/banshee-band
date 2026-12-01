@@ -101,7 +101,7 @@ test.describe('settings sheet', () => {
     await page.keyboard.press('ArrowDown');
     await expect(radio(page, 'Screen only')).toBeChecked();
     await expect(radio(page, 'Screen only')).toBeFocused();
-    await expect(headerPill(page)).toHaveText('Band not connected');
+    await expect(headerPill(page)).toHaveText('Alerts on screen');
 
     await page.mouse.move(0, 0);
     await sheet(page).evaluate((d) => d.scrollTo(0, 0));
@@ -118,7 +118,7 @@ test.describe('settings sheet', () => {
     expect(saved.output).toBe('simulator');
 
     await page.reload();
-    await expect(headerPill(page)).toHaveText('Band not connected');
+    await expect(headerPill(page)).toHaveText('Alerts on screen');
     await openSheet(page);
     await expect(toggle(page, 'Knock')).not.toBeChecked();
     await expect(level(page, 'Knock')).toBeDisabled();
@@ -210,7 +210,7 @@ test.describe('settings sheet', () => {
     await openSheet(page);
     await expectDefaults(page);
     await radio(page, 'Screen only').check();
-    await expect(headerPill(page)).toHaveText('Band not connected');
+    await expect(headerPill(page)).toHaveText('Alerts on screen');
     expect(problems, problems.join('\n')).toEqual([]);
   });
 
@@ -232,7 +232,7 @@ test.describe('settings sheet', () => {
       delete (Navigator.prototype as { vibrate?: unknown }).vibrate;
     });
     await page.goto('/');
-    await expect(headerPill(page)).toHaveText('Band not connected');
+    await expect(headerPill(page)).toHaveText('Alerts on screen');
     await openSheet(page);
     await expect(radio(page, 'Phone vibration')).toBeDisabled();
     await expect(radio(page, 'Phone vibration')).toHaveAccessibleDescription('This browser cannot vibrate.');
@@ -288,7 +288,7 @@ test.describe('settings sheet', () => {
     await expect(rows(page)).toHaveCount(2, { timeout: MODEL_TIMEOUT });
     await expect(stage(page, 'band')).toContainText('Band simulator');
     await expect(stage(page, 'band')).not.toContainText('Phone vibration');
-    await expect(headerPill(page)).toHaveText('Band not connected');
+    await expect(headerPill(page)).toHaveText('Alerts on screen');
     expect(problems, problems.join('\n')).toEqual([]);
   });
 

@@ -147,7 +147,7 @@ test.describe('wristband link', () => {
 
     // The band drops: the screen takes over at once and the sheet says so.
     await page.evaluate(() => (window as unknown as { __band: BandMock }).__band.lose());
-    await expect(headerPill(page)).toHaveText('Band not connected');
+    await expect(headerPill(page)).toHaveText('Alerts on screen');
     await openSheet(page);
     await expect(connectStatus(page)).toHaveText('The band disconnected. Alerts use the phone or the screen until it is back.');
     await expect(radio(page, 'Wristband')).toBeChecked();

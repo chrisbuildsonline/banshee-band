@@ -176,7 +176,7 @@ test.describe('first-run intro', () => {
     await expect(radio(page, 'Phone vibration')).toBeChecked();
     await expect(radio(page, 'Wristband')).toHaveAccessibleDescription(INTRO_BAND);
     await radio(page, 'Screen only').check();
-    await expect(page.locator('#station-status [role="status"]')).toHaveText('Band not connected');
+    await expect(page.locator('#station-status [role="status"]')).toHaveText('Alerts on screen');
     expect(JSON.parse((await stored(page, SETTINGS_KEY))!).output).toBe('simulator');
     expect(await stored(page, ONBOARDED_KEY)).toBeNull();
 
