@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { relayPlugin } from './scripts/relay-plugin.ts';
+import { previewAllowedHosts, relayPlugin } from './scripts/relay-plugin.ts';
 import { buildPrecacheList, cacheNameFor } from './src/pwa/precache.ts';
 
 const root = import.meta.dirname;
@@ -49,8 +49,9 @@ function pwa(): Plugin {
 
 export default defineConfig({
   server: { port: 5173, strictPort: true },
-  // The preview server is the production server (the Docker image); hosted behind a proxy it answers for any host name.
-  preview: { port: 5288, strictPort: true, allowedHosts: true },
+  // The preview server is the production server (the Docker image). Hosted behind a proxy it answers for the public
+  // host name (BANSHEE_PUBLIC_URL / BANSHEE_PUBLIC_HOST) and localhost only, never for any host name.
+  preview: { port: 5288, strictPort: true, allowedHosts: previewAllowedHosts(process.env) },
   plugins: [relayPlugin(), pwa()],
   build: {
     rolldownOptions: {

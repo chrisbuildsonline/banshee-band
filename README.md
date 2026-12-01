@@ -93,8 +93,11 @@ Then open http://localhost:4173 and press a **Try a sound** chip. The band simul
 |---|---|---|
 | `PORT` | `4173` | The port `vite preview` serves the app and the relay on |
 | `BANSHEE_PUBLIC_URL` | none | The public origin, e.g. `https://banshee-band.example.com`. The phone QR code then uses it, so a phone opens it from any network over HTTPS, and the card drops the "same Wi-Fi" line |
-| `BANSHEE_TRUST_PROXY` | off | `1` behind a proxy: the relay counts rooms per client from the last `X-Forwarded-For` entry (the one the proxy added) instead of the proxy's own address. Leave it off when the app is reached directly, or a client could pick its own address |
+| `BANSHEE_TRUST_PROXY` | off | `1` behind a proxy: the relay counts rooms per client from the last `X-Forwarded-For` entry (the one the proxy added) instead of the proxy's own address, but only for requests that come from a trusted proxy address |
+| `BANSHEE_TRUSTED_PROXIES` | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1` | With `BANSHEE_TRUST_PROXY=1`: the proxy addresses or CIDR ranges whose `X-Forwarded-For` is believed (the default fits Docker and Coolify behind Traefik). From any other address the socket address counts |
 | `BANSHEE_PUBLIC_HOST` | none | For a home server in Docker: `<LAN address>:<port>`, because a container only knows its bridge address |
+
+**With proxy trust on, do not publish the app's port directly** (no `-p 4173:4173` on a public interface): only the proxy should reach it, or a client inside a trusted range could claim any address. `vite preview` answers only for `localhost`, IP addresses and the host names of `BANSHEE_PUBLIC_URL` and `BANSHEE_PUBLIC_HOST`, so set `BANSHEE_PUBLIC_URL` to the hosted name or the proxy's requests are refused.
 
 Without `BANSHEE_PUBLIC_URL`, a station opened over HTTPS (or any address that is not localhost) uses its own origin for the phone link, so the protocol always follows the page. The relay is Server-Sent Events: the proxy must not buffer `text/event-stream` responses (Traefik does not by default; the relay also sends `X-Accel-Buffering: no` for nginx). Limits for a public host: 256 rooms in all, 6 per client, 8 devices per room, rooms dropped 30 s after their station leaves.
 

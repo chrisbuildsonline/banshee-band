@@ -17,10 +17,11 @@ export interface RelayHandlerOptions {
   /** Keep-alive comment period on an open stream, ms (default 15000). */
   heartbeatMs?: number;
   /**
-   * Behind a reverse proxy (BANSHEE_TRUST_PROXY=1) every request comes from the proxy's address, so the per-client
-   * room cap counts the client the proxy reports: the last X-Forwarded-For entry, the one the proxy itself added.
+   * Behind a reverse proxy every request comes from the proxy's address, so the per-client room cap counts the
+   * client the proxy reports (the last X-Forwarded-For entry, the one the proxy added), but only for a request whose
+   * socket address is in this list of trusted proxies (IPv4 addresses or CIDR ranges). Empty: never trusted.
    */
-  trustProxy?: boolean;
+  trustedProxies?: readonly string[];
   /** Token and room-code randomness; tests may pass fixed ones. */
   newToken?(): string;
   randomBytes?(n: number): Uint8Array;
@@ -42,10 +43,58 @@ export function newToken(): string {
   return randomBytes(16).toString('base64url');
 }
 
+/** The proxies trusted by default with BANSHEE_TRUST_PROXY=1: the private ranges a Docker or Coolify proxy uses, and loopback. */
+export const DEFAULT_TRUSTED_PROXIES: readonly string[] = Object.freeze(['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1']);
+
+const ipv4 = (a: string): number | null => {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a);
+  if (!m) return null;
+  const parts = m.slice(1).map(Number);
+  return parts.some((p) => p > 255) ? null : parts.reduce((n, p) => n * 256 + p, 0);
+};
+
+/** True when `address` (IPv4, or IPv4-mapped IPv6) is one of `list`: exact addresses or CIDR ranges. Never throws. */
+export function isTrustedProxy(address: string | undefined, list: readonly string[]): boolean {
+  const ip = ipv4((address ?? '').replace(/^::ffff:/, ''));
+  if (ip === null) return false;
+  return list.some((entry) => {
+    const [base, bits = '32'] = entry.trim().split('/');
+    const b = ipv4(base);
+    const n = Number(bits);
+    if (b === null || !Number.isInteger(n) || n < 0 || n > 32) return false;
+    const block = 2 ** (32 - n);
+    return Math.floor(ip / block) === Math.floor(b / block);
+  });
+}
+
+/**
+ * The trusted proxies from the environment: none unless BANSHEE_TRUST_PROXY=1; then BANSHEE_TRUSTED_PROXIES (a comma
+ * list) or the private ranges and loopback.
+ */
+export function trustedProxiesFrom(env: Record<string, string | undefined>): string[] {
+  if (env.BANSHEE_TRUST_PROXY !== '1') return [];
+  const list = (env.BANSHEE_TRUSTED_PROXIES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return list.length > 0 ? list : [...DEFAULT_TRUSTED_PROXIES];
+}
+
+/**
+ * The host names `vite preview` answers for: localhost, and the host of BANSHEE_PUBLIC_URL and BANSHEE_PUBLIC_HOST.
+ * Never every host, so a DNS rebinding page cannot reach the relay through another name. (IP addresses are always
+ * allowed by Vite.)
+ */
+export function previewAllowedHosts(env: Record<string, string | undefined>): string[] {
+  const hosts = new Set(['localhost']);
+  const url = originOf(env.BANSHEE_PUBLIC_URL);
+  if (url) hosts.add(new URL(url).hostname);
+  const host = env.BANSHEE_PUBLIC_HOST?.trim();
+  if (host && /^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/.test(host)) hosts.add(host.split(':')[0]);
+  return [...hosts];
+}
+
 /** The client address a room is counted against (the per-client room cap). */
-function clientOf(req: IncomingMessage, trustProxy: boolean): string {
+function clientOf(req: IncomingMessage, trustedProxies: readonly string[]): string {
   const forwarded = req.headers['x-forwarded-for'];
-  if (trustProxy && forwarded) {
+  if (forwarded && isTrustedProxy(req.socket.remoteAddress, trustedProxies)) {
     const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded).split(',').map((s) => s.trim()).filter(Boolean).at(-1);
     if (last) return last;
   }
@@ -179,7 +228,7 @@ export function createRelayHandler(o: RelayHandlerOptions): (req: IncomingMessag
         const tokens = { station: (o.newToken ?? newToken)(), band: (o.newToken ?? newToken)() };
         for (let tries = 0; tries < 5; tries++) {
           const room = roomIdFromBytes(o.randomBytes?.(6) ?? randomBytes(6));
-          const made = o.hub.create(room, tokens, clientOf(req, o.trustProxy === true));
+          const made = o.hub.create(room, tokens, clientOf(req, o.trustedProxies ?? []));
           if (made.ok) return json(res, 200, { ok: true, room, stationToken: tokens.station, bandToken: tokens.band });
           if (made.error === 'too-many-rooms') return fail(res, 429, 'too-many-rooms');
         }
@@ -241,7 +290,7 @@ export function relayPlugin(): Plugin {
           publicUrl: publicUrl(),
         };
       },
-      trustProxy: process.env.BANSHEE_TRUST_PROXY === '1',
+      trustedProxies: trustedProxiesFrom(process.env),
     });
     server.middlewares.use(handler);
   };

@@ -1,7 +1,7 @@
 import { createServer, request as httpRequest, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createRelayHandler } from '../../scripts/relay-plugin';
+import { createRelayHandler, isTrustedProxy, previewAllowedHosts, trustedProxiesFrom } from '../../scripts/relay-plugin';
 import { createHub } from '../../src/relay/hub';
 
 // The relay over real HTTP (phone-band R4): a Node server on an ephemeral port with the handler.
@@ -215,16 +215,16 @@ describe('relay server (phone-band R4)', () => {
 
 describe('behind a reverse proxy (BANSHEE_TRUST_PROXY)', () => {
   /** A one-off server with its own hub (2 rooms per client) and the proxy setting. */
-  async function serve(trustProxy: boolean): Promise<{ url: string; close(): Promise<void> }> {
-    const handle = createRelayHandler({ hub: createHub({ maxPerOwner: 2 }), trustProxy, info: () => ({ addresses: [], port: 0, listensBeyondLocalhost: true, publicHost: null, publicUrl: 'https://banshee.example' }) });
+  async function serve(trustedProxies: string[]): Promise<{ url: string; close(): Promise<void> }> {
+    const handle = createRelayHandler({ hub: createHub({ maxPerOwner: 2 }), trustedProxies, info: () => ({ addresses: [], port: 0, listensBeyondLocalhost: true, publicHost: null, publicUrl: 'https://banshee.example' }) });
     const s = createServer((req, res) => handle(req, res, () => res.end()));
     await new Promise<void>((done) => s.listen(0, '127.0.0.1', done));
     return { url: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, close: () => new Promise((done) => (s.closeAllConnections(), s.close(() => done()))) };
   }
   const make = (url: string, ip: string) => fetch(`${url}/relay/rooms`, { method: 'POST', headers: { 'X-Forwarded-For': `203.0.113.9, ${ip}` } });
 
-  it('counts rooms per forwarded client when trusted, so two judges behind one proxy do not share a cap', async () => {
-    const s = await serve(true);
+  it('counts rooms per forwarded client when the proxy is trusted, so two judges behind it do not share a cap', async () => {
+    const s = await serve(['127.0.0.1']);
     expect((await make(s.url, '198.51.100.1')).status).toBe(200);
     expect((await make(s.url, '198.51.100.1')).status).toBe(200);
     expect((await make(s.url, '198.51.100.1')).status).toBe(429);
@@ -233,11 +233,36 @@ describe('behind a reverse proxy (BANSHEE_TRUST_PROXY)', () => {
     await s.close();
   });
 
-  it('ignores X-Forwarded-For when not trusted: one socket address, one cap', async () => {
-    const s = await serve(false);
+  it('ignores X-Forwarded-For from a socket that is not a trusted proxy: one socket address, one cap', async () => {
+    const s = await serve(['10.0.0.0/8']);
     expect((await make(s.url, '198.51.100.1')).status).toBe(200);
     expect((await make(s.url, '198.51.100.2')).status).toBe(200);
     expect((await make(s.url, '198.51.100.3')).status).toBe(429);
     await s.close();
+  });
+});
+
+describe('proxy trust and host names', () => {
+  it('trusts only listed proxies, by address or CIDR range', () => {
+    expect(isTrustedProxy('10.0.4.7', ['10.0.0.0/8'])).toBe(true);
+    expect(isTrustedProxy('::ffff:172.18.0.3', ['172.16.0.0/12'])).toBe(true);
+    expect(isTrustedProxy('172.32.0.1', ['172.16.0.0/12'])).toBe(false);
+    expect(isTrustedProxy('203.0.113.9', ['10.0.0.0/8', '192.168.0.0/16', '127.0.0.1'])).toBe(false);
+    expect(isTrustedProxy('127.0.0.1', ['127.0.0.1'])).toBe(true);
+    expect(isTrustedProxy(undefined, ['127.0.0.1'])).toBe(false);
+    expect(isTrustedProxy('10.0.0.1', ['nonsense', '10.0.0.0/99'])).toBe(false);
+  });
+
+  it('reads the trust from the environment: off unless BANSHEE_TRUST_PROXY=1, the private ranges by default', () => {
+    expect(trustedProxiesFrom({})).toEqual([]);
+    expect(trustedProxiesFrom({ BANSHEE_TRUSTED_PROXIES: '0.0.0.0/0' })).toEqual([]);
+    expect(trustedProxiesFrom({ BANSHEE_TRUST_PROXY: '1' })).toEqual(['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1']);
+    expect(trustedProxiesFrom({ BANSHEE_TRUST_PROXY: '1', BANSHEE_TRUSTED_PROXIES: '10.0.1.2, 10.0.1.3' })).toEqual(['10.0.1.2', '10.0.1.3']);
+  });
+
+  it('allows the public host names and localhost for vite preview, never every host', () => {
+    expect(previewAllowedHosts({})).toEqual(['localhost']);
+    expect(previewAllowedHosts({ BANSHEE_PUBLIC_URL: 'https://banshee-band.5-78-152-178.sslip.io', BANSHEE_PUBLIC_HOST: 'band.lan:4173' })).toEqual(['localhost', 'banshee-band.5-78-152-178.sslip.io', 'band.lan']);
+    expect(previewAllowedHosts({ BANSHEE_PUBLIC_URL: 'https://evil.example/path' })).toEqual(['localhost']);
   });
 });
