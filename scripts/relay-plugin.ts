@@ -8,7 +8,7 @@ import { networkInterfaces } from 'node:os';
 import type { Plugin } from 'vite';
 import { isLoopback, originOf, rankAddresses } from '../src/relay/addresses.ts';
 import { createHub, type Hub, type HubEvent } from '../src/relay/hub.ts';
-import { allowedFrom, encodeMessage, isRoomId, isToken, MAX_MESSAGE_BYTES, RELAY_ROLES, roomIdFromBytes, validateMessage, type RelayRole } from '../src/relay/protocol.ts';
+import { allowedFrom, encodeMessage, isRoomId, isToken, MAX_MESSAGE_BYTES, MAX_ROOMS, MAX_ROOMS_PER_CLIENT, RELAY_ROLES, roomIdFromBytes, validateMessage, type RelayRole } from '../src/relay/protocol.ts';
 
 /** What the handler needs: the hub, the network facts of /relay/info and the keep-alive period. */
 export interface RelayHandlerOptions {
@@ -272,9 +272,18 @@ function publicHost(): string | null {
 }
 
 /** The Vite plugin: one hub and one handler per server, for `vite` and `vite preview`. */
+/**
+ * Rooms one client may hold: MAX_ROOMS_PER_CLIENT, or BANSHEE_ROOMS_PER_CLIENT when it is a whole number from 1 to
+ * MAX_ROOMS. The e2e servers raise it, because every parallel test pairs from the same loopback address.
+ */
+export function roomsPerClientFrom(env: Record<string, string | undefined>): number {
+  const n = Number(env.BANSHEE_ROOMS_PER_CLIENT);
+  return /^\d+$/.test(env.BANSHEE_ROOMS_PER_CLIENT ?? '') && n >= 1 && n <= MAX_ROOMS ? n : MAX_ROOMS_PER_CLIENT;
+}
+
 export function relayPlugin(): Plugin {
   const attach = (server: { httpServer: { address(): string | AddressInfo | null } | null; middlewares: { use(fn: ReturnType<typeof createRelayHandler>): unknown } }) => {
-    const hub = createHub({ clock: () => Date.now() });
+    const hub = createHub({ clock: () => Date.now(), maxPerOwner: roomsPerClientFrom(process.env) });
     // Idle rooms also go on a timer, not only when a station makes a new room.
     setInterval(() => hub.sweep(), 10_000).unref?.();
     const handler = createRelayHandler({

@@ -1,7 +1,7 @@
 import { createServer, request as httpRequest, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createRelayHandler, isTrustedProxy, previewAllowedHosts, trustedProxiesFrom } from '../../scripts/relay-plugin';
+import { createRelayHandler, isTrustedProxy, previewAllowedHosts, roomsPerClientFrom, trustedProxiesFrom } from '../../scripts/relay-plugin';
 import { createHub } from '../../src/relay/hub';
 
 // The relay over real HTTP (phone-band R4): a Node server on an ephemeral port with the handler.
@@ -264,5 +264,11 @@ describe('proxy trust and host names', () => {
     expect(previewAllowedHosts({})).toEqual(['localhost']);
     expect(previewAllowedHosts({ BANSHEE_PUBLIC_URL: 'https://banshee-band.5-78-152-178.sslip.io', BANSHEE_PUBLIC_HOST: 'band.lan:4173' })).toEqual(['localhost', 'banshee-band.5-78-152-178.sslip.io', 'band.lan']);
     expect(previewAllowedHosts({ BANSHEE_PUBLIC_URL: 'https://evil.example/path' })).toEqual(['localhost']);
+  });
+
+  it('caps rooms per client at 6 unless BANSHEE_ROOMS_PER_CLIENT gives a whole number from 1 to 256', () => {
+    expect(roomsPerClientFrom({})).toBe(6);
+    expect(roomsPerClientFrom({ BANSHEE_ROOMS_PER_CLIENT: '64' })).toBe(64);
+    for (const bad of ['0', '257', '-1', '2.5', 'many', '']) expect(roomsPerClientFrom({ BANSHEE_ROOMS_PER_CLIENT: bad }), bad).toBe(6);
   });
 });

@@ -22,11 +22,14 @@ export default defineConfig({
     {
       command: 'bun run dev --port 5287',
       url,
+      // Every parallel test pairs from 127.0.0.1, so the per-client room cap would refuse some of them.
+      env: { BANSHEE_ROOMS_PER_CLIENT: '64' },
       reuseExistingServer: false,
     },
     {
       command: 'bun run build && bunx vite preview --port 5288 --strictPort',
       url: preview,
+      env: { BANSHEE_ROOMS_PER_CLIENT: '64' },
       reuseExistingServer: false,
       timeout: 180_000,
     },
