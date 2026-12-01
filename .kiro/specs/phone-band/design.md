@@ -38,6 +38,21 @@ A security review found that the room code was the only protection: anyone on th
 - **Phone page, room gone.** When its room is gone (the station made a new one, the server restarted, or the key is wrong: the relay does not say which) the page shows "This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again." and does not retry.
 - **Still true.** Plain HTTP on a local network: anyone who can read the traffic or the link can use the tokens. The tokens stop guessing and stray posts, not an eavesdropper.
 
+## Hosting over HTTPS behind a proxy (amendment)
+
+The app can run on a public host behind a reverse proxy (Coolify, Traefik, nginx), where the phone reaches it over HTTPS from any network. Requirement 17 states the rules. Where an older section says otherwise (the `/relay/info` shape, `phoneUrl`, the caps, "Docker address" in Risks), this section wins.
+
+- **`/relay/info` gains `publicUrl`**: the value of `BANSHEE_PUBLIC_URL` when it is a valid origin, else `null`. `RelayInfo` and `isRelayInfo` carry it.
+- **The phone URL's origin** comes from `phoneOrigin`, in this order: `BANSHEE_PUBLIC_URL`; else the page's own origin when it is not loopback, so the protocol follows the page (HTTPS page, HTTPS phone link); else `publicHost`, or the first LAN address with the port, over plain HTTP. The signature is `phoneUrl(info, room, key, pageOrigin)`, and it still returns `null` when no origin exists or the room is not valid.
+- **Public mode** is on when `publicUrl` is set. The card then drops the "same Wi-Fi" line and the "Other addresses" list, because the link works from any network.
+- **Caps** are 256 rooms in all, 6 rooms per client and 8 listeners per room (`MAX_ROOMS`, `MAX_ROOMS_PER_CLIENT`, `MAX_LISTENERS_PER_ROOM`).
+- **Client address behind a proxy.** The per-client cap counts the socket address. With `BANSHEE_TRUST_PROXY=1` it counts the last `X-Forwarded-For` entry, the one the proxy itself added, but only for a request whose socket address is inside `BANSHEE_TRUSTED_PROXIES` (default `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1`, which fits Docker and Coolify behind Traefik). From any other address the header is ignored and the socket address counts, so a client that reaches the port directly cannot choose its own address. The README warns not to publish the port directly while trust is on.
+- **Allowed hosts.** `vite preview` answers only for `localhost`, IP addresses and the host names of `BANSHEE_PUBLIC_URL` and `BANSHEE_PUBLIC_HOST` (`preview.allowedHosts`), so DNS rebinding to the relay is refused. A hosted name therefore needs `BANSHEE_PUBLIC_URL` set.
+- **Phone page.** It shows the station's urgency words, Low, Medium and Urgent (the old "High" is gone), and the announcement reads "Knock, from the left, urgent". The page keeps its content clear of the edge flash (padding of at least the flash width), and a bad link shows only its one sentence, with no status pill or other controls.
+- **Proxy buffering.** The stream is Server-Sent Events, so the proxy must not buffer `text/event-stream`. The relay already sends `X-Accel-Buffering: no`.
+
+Tests: `tests/relay/server.test.ts` (info `publicUrl`, caps, the trusted-proxy rule, allowed hosts), `tests/relay/addresses.test.ts` (`phoneOrigin`, `phoneUrl` with a page origin), `tests/station/phone-card.test.ts` (public mode text) and `e2e/phone-band.spec.ts` (urgency words, edge flash clearance, the bad-link page).
+
 ## Files
 
 ```

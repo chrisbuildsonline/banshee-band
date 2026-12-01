@@ -66,6 +66,7 @@ src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow =
 src/station/    listening station (index.html): microphone or sample clip to ghost, row, pattern and pipeline view
   constants.ts        PEAK_BUCKETS, MAX_ROWS
   dock.ts             mountDock: the phone bottom bar as a dock that collapses after a sound and opens again from its Try a sound pill
+  buzz-strip.ts       mountBuzzStrip: the wrist strip in the ghost field's head: a left and a right motor lit with the pattern as it plays (the simulator's command and timing) and the name of the last pattern
   demo.ts             DEMO_STEPS and planDemo: the three-clip demo as data and its schedule (pure)
   empty-field.ts      mountEmptyField: the empty ghost field with the Play the demo button
   hint.ts             mountHint: the first-visit hint; the intro now opens only from its How it works button or from Settings
@@ -132,7 +133,7 @@ firmware/       ESP32 Arduino C++ for the two-motor band
   banshee-band/banshee-band.ino  BLE service, frame parser (same rules as decodeFrame), non-blocking two-motor PWM player
   README.md           parts list, wiring table, how to flash, the byte protocol with a worked example frame
 scripts/        build-time scripts: make-icons.ts (bun run icons) writes public/icons/*.png and public/manifest.webmanifest; log-clips.ts (bun run log:seed) replays every clip through the pipeline and appends the events to the sound log
-  scripts/relay-plugin.ts        the only Node code of the relay: createRelayHandler and relayPlugin, a Vite plugin for dev and preview; nothing in src imports it
+  scripts/relay-plugin.ts        the only Node code of the relay: createRelayHandler and relayPlugin, a Vite plugin for dev and preview; nothing in src imports it. It reads the environment variables BANSHEE_PUBLIC_URL, BANSHEE_TRUST_PROXY, BANSHEE_TRUSTED_PROXIES and BANSHEE_PUBLIC_HOST (hosting behind a proxy, `phone-band` Requirement 17)
   scripts/firmware-build.ts      bun run firmware:build: compiles the ESP32 sketch with arduino-cli, writes firmware/BUILD.md
   scripts/kiro-run.ts            bun run kiro:run: one kiro-cli chat, transcript saved to docs/kiro-runs/
   scripts/kiro-hooks-run.ts      bun run kiro:hooks: each hook's command run by hand, output in docs/kiro-runs/hooks.txt
@@ -142,7 +143,7 @@ scripts/        build-time scripts: make-icons.ts (bun run icons) writes public/
   scripts/hooks/colour-alerts.ts bun run hooks:colour: no state of the station pill, Listen pill, ghost urgency or wristband row differs by colour alone
   scripts/hooks/fixtures.ts      bun run hooks:fixtures: reruns classify:report, bearing:report and log:seed in order
 tests/          Vitest unit and property tests
-  tests/ghosts/       unit, property, shape raster
+  tests/ghosts/       unit, property, shape raster, repeat.test.ts (trail merge of a repeated sound)
   tests/band/         protocol unit and property, ble-output with a fake BluetoothLike, firmware sync (sketch and README against protocol.ts)
   tests/station/      unit, property, real clip side table, settings unit, property and styles tests, onboarding unit, property and styles tests, output-options test
   tests/pwa/          manifest, icons, routes, precache, and the built dist/sw.js check (runs after bun run build)
@@ -179,9 +180,11 @@ docs/           written documents
   docs/bearing.md     direction accuracy report, written by bun run bearing:report
   docs/yamnet.md      YAMNet notes
   docs/devpost.md     the Devpost submission text, numbers taken from the README
+  docs/demo-script.md the demo script
   docs/screenshots/   README screenshots of the station, band simulator and pipeline card at 1440 px Day and Night, plus one 390 px Night phone shot, made by the Playwright specs against the dev server and the production build
   docs/kiro-runs/     unedited kiro-cli transcripts (bun run kiro:run, bun run kiro:hooks)
 .kiro/hooks/     Kiro agent hooks: on save, run bun run hooks:patterns, hooks:spec-tests, hooks:colour and hooks:fixtures
+.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
 ```
 
 ## Rules

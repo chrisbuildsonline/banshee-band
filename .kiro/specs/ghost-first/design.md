@@ -295,6 +295,17 @@ Every effect has a static form and the meaning is already elsewhere:
 
 The dock script gets an initial state parameter. The station passes `'collapsed'` below 720 px, and the page's first paint has the collapsed row. A sound still collapses it and the pill still opens it (`listening-station` 19.2, unchanged). The Listen card gets `data-listening` set by `listen.ts` when the state is `listening` and removed otherwise; the CSS reads the attribute.
 
+## Amendments after the build
+
+These changes were made while building and testing the first view. Where an earlier section of this file says otherwise (Decision 2, Decision 5 and its grid sketch, the Files list), this section wins. `requirements.md` carries the same changes, marked as amended.
+
+- **Title.** At 720 px and wider the title is the `title` type size and not `display`, so the title block stays under 140 px. The hint sits in the title row, at its right, and not in a row of its own. Decision 5's separate hint row (row 2) is gone.
+- **Right column.** It holds the Listen card, the Try a sound card (the chips three a row) and the Phone band card (`phone-band` spec). The "Pair a phone" pill is inside the 1440 x 900 first view at scroll 0.
+- **Under the field.** The Latest alert and Recent sounds card and the band simulator sit side by side under the ghost field, at one height. They are no longer rows 5 and 6 of the right column.
+- **Wrist strip.** New file `src/station/buzz-strip.ts`, mounted in the ghost field's head. It shows a left and a right motor and lights each with the pattern as it plays, from the same command and timing the band simulator plays (so the two never disagree), and it names the last pattern in words. The buzz therefore shows in the first screen at 1440 x 900 and at 390 x 844 without scrolling to the simulator. It is decoration of an output that already has text and the simulator, so it carries no meaning alone. Under reduced motion it shows the state as static changes, as the simulator does.
+- **Phone, dock and chips.** The dock lays over the field when it is opened: the field is sized to the folded dock (Requirement 6.2) and does not move or shrink when the dock opens. The Try a sound chips are two rows of three.
+- **Phone vibration is counted only on a touch device.** The station counts `navigator.vibrate` as an available output only when the device has a touch screen, so a desktop Chromium, which exposes `vibrate` but has no motor, does not claim "Phone vibration". The station's output pill says "Phone vibration" with a phone glyph, and has no warning triangle.
+
 ## Testing strategy
 
 ### Unit and property (Vitest)

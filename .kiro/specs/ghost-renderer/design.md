@@ -65,13 +65,14 @@ All in `constants.ts`, with doc comments:
 |---|---|---|
 | `GHOST_BOX_MIN_PX` | 32 | Smallest base box edge (`basePx` at scale 1; box at urgent: 48 px) |
 | `GHOST_BOX_MAX_PX` | 72 | Largest base box edge (box at urgent: 108 px) |
-| `LABEL_BLOCK_PX` | 30 | Largest glow blur (12) + `GLOW_GAP_PX` + `LABEL_HEIGHT_PX`; derived in the file from those three, not typed |
+| `LABEL_BLOCK_PX` | 36 | Largest glow blur (18) + `GLOW_GAP_PX` + `LABEL_HEIGHT_PX`; derived in the file from those three, not typed. (Amended: was 30 with a glow of 12.) |
+| `MERGE_MS` | 10000 | Trail mode: a repeat of the newest ghost (same class, same side) within this time merges into it (Requirement 7.15) |
 | `MAX_GHOSTS` | 4 | Cap on live ghosts and rows |
 | `DEFAULT_TTL_MS` | 8000 | Life of a ghost |
 | `TRAIL_ALPHA` | [1, 0.8, 0.65, 0.55] | Trail mode: alpha of body, glow and outline by rank, newest first; also a latest ghost older than `ttlMs` (0.55) |
 | `FADE_MS` | 400 | Fade in and out (the value of `--bb-motion-slow`) |
 | `DRIFT_PX` | 4 | Vertical drift amplitude |
-| `FIELD_PADDING_X` | 72 | Horizontal padding for the bearing map: half the largest box (108 / 2 = 54) plus the largest glow blur (12) is 66, which fits in 72 |
+| `FIELD_PADDING_X` | 90 | Horizontal padding for the bearing map: half the largest urgent box (144 / 2 = 72) plus the largest glow blur (18) is 90. (Amended: was 72.) |
 | `FIELD_TOP_PX` / `FIELD_BOTTOM_PX` | 8 / 40 | Margins; the bottom one holds the listener mark |
 | `FIELD_MIN_WIDTH_PX` / `FIELD_MIN_HEIGHT_PX` | 200 / 360 | Smallest field the layout promises to handle |
 | `GLOW_GAP_PX` | 2 | Space between the glow edge and the label |
@@ -86,21 +87,23 @@ All in `constants.ts`, with doc comments:
 The box size is computed per layout from the row slot (R4.3, R5.2), not fixed:
 
 ```
-basePx = clamp(GHOST_BOX_MIN_PX, floor((slotH - LABEL_BLOCK_PX) / 1.5), GHOST_BOX_MAX_PX)
-boxPx  = basePx * scale            (scale 1 / 1.25 / 1.5)
+basePx = clamp(GHOST_BOX_MIN_PX, floor((slotH - LABEL_BLOCK_PX) / 2), GHOST_BOX_MAX_PX)      (2 = the largest scale)
+boxPx  = max(basePx, min(basePx * scale, slotH - glowBlur - GLOW_GAP_PX - labelLines * LABEL_HEIGHT_PX))
+         scale 1 / 1.2 / 2: an urgent box is twice the base where the slot has room and shrinks back
+         towards the base (never below it) where the slot is tight
 ```
 
-The tallest block in a slot is an urgent ghost: `1.5 * basePx + 12 + GLOW_GAP_PX + LABEL_HEIGHT_PX = 1.5 * basePx + LABEL_BLOCK_PX`. The formula picks the largest `basePx` for which this is at most `slotH`, so every block fits its slot by construction, for any rows and any height. Only the lower clamp can break that, and it is safe because of the one constants check (R5.3): `GHOST_BOX_MIN_PX * 1.5 + LABEL_BLOCK_PX = 48 + 30 = 78 <= (360 - 8 - 40) / 4 = 78`. It holds with no slack at 360 px with four rows, where `basePx` is exactly 32.
+The tallest block in a slot is an urgent ghost. (Amended after the build.) `ghostBasePx` divides by the largest scale (2), so `basePx` is the largest base for which a full urgent box could fit: an urgent box is twice the base where its slot has room (`boxPx = 2 * basePx`) and, where the slot is tight, `boxPx = max(basePx, min(basePx * scale, slotH - glowBlur - GLOW_GAP_PX - labelLines * LABEL_HEIGHT_PX))` shrinks it back towards the base and never below it. A block therefore fits its slot whenever `basePx` plus the label block fits, which the one constants check (R5.3) proves for the smallest base: `GHOST_BOX_MIN_PX + LABEL_BLOCK_PX = 32 + 36 = 68 <= (360 - 8 - 40) / 4 = 78`, with 10 px to spare at 360 px with four rows, where `basePx` is 32 (the formula gives 21 and the lower clamp raises it). A ghost whose label wraps onto more lines takes the extra lines from the box, down to the base.
 
 Worked values:
 
 | Field | Rows | `slotH` | `basePx` | Box low / medium / urgent |
 |---|---|---|---|---|
-| 480 px desktop | 1 | 432 | 72 (clamped, formula gives 268) | 72 / 90 / 108 |
-| 480 px desktop | 2 | 216 | 72 (clamped, formula gives 124) | 72 / 90 / 108 |
-| 360 px phone | 1 | 312 | 72 (clamped) | 72 / 90 / 108 |
-| 360 px phone | 3 | 104 | 49 | 49 / 61.25 / 73.5 |
-| 360 px phone | 4 | 78 | 32 (formula gives exactly 32) | 32 / 40 / 48 |
+| 480 px desktop | 1 | 432 | 72 (clamped, formula gives 198) | 72 / 86.4 / 144 |
+| 480 px desktop | 2 | 216 | 72 (clamped, formula gives 90) | 72 / 86.4 / 144 |
+| 360 px phone | 1 | 312 | 72 (clamped, formula gives 138) | 72 / 86.4 / 144 |
+| 360 px phone | 3 | 104 | 34 | 34 / 40.8 / 68 (slot allows 68) |
+| 360 px phone | 4 | 78 | 32 (formula gives 21, raised to the minimum) | 32 / 38.4 / 42 (one-line label; the slot allows 78 - 18 - 2 - 16 = 42) |
 
 `tests/ghosts/constants.test.ts` checks the constants inequality. The layout tests and properties check that, for rows 1..4 and any height of 360 or more, the block fits its slot. A change to the label height, a margin or the bounds that breaks either fails a test.
 
@@ -177,14 +180,14 @@ Formulas, with `W = field.width`, `H = field.height`:
 ```
 side       = sideOf(event, bearingConfidence)
 uncertain  = side === 'unknown'
-half       = W / 2 - FIELD_PADDING_X                       (72)
+half       = W / 2 - FIELD_PADDING_X                       (90)
 x          = uncertain ? W / 2
                        : W / 2 + clamp(event.bearingDeg, -90, 90) / 90 * half
 u          = URGENCY_STYLE[event.urgency]
 usable     = H - FIELD_TOP_PX - FIELD_BOTTOM_PX
 slotH      = usable / slot.rows
-basePx     = clamp(GHOST_BOX_MIN_PX, floor((slotH - LABEL_BLOCK_PX) / 1.5), GHOST_BOX_MAX_PX)   (ghostBasePx(H, slot.rows))
-boxPx      = basePx * u.scale
+basePx     = clamp(GHOST_BOX_MIN_PX, floor((slotH - LABEL_BLOCK_PX) / 2), GHOST_BOX_MAX_PX)   (ghostBasePx(H, slot.rows); 2 = the largest scale)
+boxPx      = max(basePx, min(basePx * u.scale, slotH - u.glowBlur - GLOW_GAP_PX - captionLines * LABEL_HEIGHT_PX))
 blockH     = boxPx + u.glowBlur + GLOW_GAP_PX + LABEL_HEIGHT_PX
 blockTop   = FIELD_TOP_PX + slot.row * slotH + (slotH - blockH) / 2
 y          = blockTop + boxPx / 2
@@ -319,6 +322,17 @@ The drift period is read from the token with a small parser: `"6s"` gives 6000, 
 - **Reduced motion.** With reduce there is still no `requestAnimationFrame`. Draws happen on show, expiry, the age timer, resize, colour change and motion-preference change. The `alpha` of R10.3 is the rank alpha, not 1.
 - **Heading and label.** `field.ts` and `text.ts` take the heading word from the option: "Recent:" with trail, "Now:" without. `canvasSummary(layouts, heading)` builds "Sound field. Recent: Alarm, right, urgent; ...". The empty text stays "No sounds yet".
 - **Contrast.** The outline at 0.55 alpha is composited over `--bb-color-surface`; `tests/ghosts/trail.test.ts` computes `0.55 * outline + 0.45 * surface` from `src/ui/tokens.css` in Day and Night and fails below 3:1. If a token fails, the builder raises `TRAIL_ALPHA[3]` or the outline token, with the contrast table of `design/DESIGN.md` updated in the same change.
+
+## Amendments after the build
+
+These changes were made after the first build and are already built and tested. Where an earlier section of this file says otherwise (the constants table, the box formulas, the worked values, the drawing steps), this section and the amended lines above win. `requirements.md` carries the same changes, marked as amended.
+
+- **Urgency sizes.** `URGENCY_STYLE`: low scale 1, outline 1.5, glow 4; medium scale 1.2, outline 2.5, glow 8; high scale 2, outline 3.5, glow 18, glow token `--bb-urgent-glow`. `ghostBasePx` divides by the largest scale (2). `boxPx = max(basePx, min(basePx * scale, slotH - glowBlur - GLOW_GAP_PX - captionLines * LABEL_HEIGHT_PX))`: an urgent box is twice the base where the slot has room and shrinks back towards the base, never below it, where the slot is tight.
+- **Constants.** `FIELD_PADDING_X` 90 (half the largest urgent box, 72, plus its glow, 18). `LABEL_BLOCK_PX` 36 (18 + 2 + 16). `MERGE_MS` 10 000. The constants check is `GHOST_BOX_MIN_PX + LABEL_BLOCK_PX <= 78` (32 + 36 = 68).
+- **Urgent colour family.** An urgent ghost is drawn with `--bb-urgent-fill`, `--bb-urgent-outline` and `--bb-urgent-glow` (Day `#E0336F` / `#A3134A` / `#FF4D8D`, Night `#FFD3E2` / `#FF6B9D` / `#FF3D7F`) in place of `--bb-ghost-fill` and `--bb-ghost-outline`. Low and medium keep the violet pair. The tokens, their contrast pairs and `tests/ui/tokens.test.ts` change in the same commit as the code (Requirement 13.5 applies).
+- **Halo.** An urgent ghost has a halo that breathes once every 0.9 s. Under reduced motion it is still and no frame runs.
+- **Trail merge.** In trail mode `createGhostSet` merges a repeat of the newest ghost (same class, same side, within `MERGE_MS`) into it: the ghost is shown again and carries a count. The canvas label adds " · x2" and the list item adds ", x2" for a count of 2 or more. `tests/ghosts/repeat.test.ts` covers the set.
+- **Fog and labels.** The fog is no longer clipped out of the label rectangles. Each label sits on a chip of the card surface at the label's own fade, so the contrast of the label text is the contrast of the text token on the surface. The motes and the rings are still clipped.
 
 ## Glyph (R12)
 
