@@ -195,7 +195,7 @@ Every number here comes from a script or test in this repo, run on the developme
 
 **Latency** (`e2e/latency.spec.ts`, headless Chromium, TF.js `wasm` backend): onset to output median **131 ms** for Try a sound on the 6.3 s knock clip (whole-clip processing, 11 windows), and **12.7 ms** for listening on a fake microphone. See [Latency](#latency) for what is and is not counted.
 
-**Tests**: 1422 Vitest unit and property tests in 130 files, and 159 Playwright end-to-end tests in Chromium (some against the production build: offline, and the relay under vite preview; one with two browser contexts as a station and a phone), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
+**Tests**: 1423 Vitest unit and property tests in 130 files, and 159 Playwright end-to-end tests in Chromium (some against the production build: offline, and the relay under vite preview; one with two browser contexts as a station and a phone), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
 
 **Size**: the YAMNet model is about 16 MB; the service worker caches about 18 MB in all at the first visit.
 
@@ -287,6 +287,7 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 | [mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt) | called the project's MCP server: `@banshee-log/event_stats`, `recent_events` and `replay_clip` twice, and reported the per-class numbers it got back |
 | [sync-steering.txt](docs/kiro-runs/sync-steering.txt) | updated `structure.md`, `tech.md`, `pattern-language.md` and both specs after the build and a security review |
 | [loudness-side-build.txt](docs/kiro-runs/loudness-side-build.txt) | **wrote code, not just a spec**: the `loudness-side` spec, then its failing tests, then the code (`src/station/stereo.ts`, `src/haptics/side.ts`), ran the tests green and ticked the tasks, with shell access (`--trust-tools=fs_read,fs_write,execute_bash`). Committed unchanged as `c1b57df` |
+| [sync-round1.txt](docs/kiro-runs/sync-round1.txt), [phone-band-task17.txt](docs/kiro-runs/phone-band-task17.txt), [ghost-first-task12.txt](docs/kiro-runs/ghost-first-task12.txt) | brought the specs and steering in line with the first jury fix round (urgent ghost sizes, the wrist strip, hosting over HTTPS), then added the tasks that name the tests for the new requirements, checking itself with `bun run hooks:spec-tests` |
 | [hooks.txt](docs/kiro-runs/hooks.txt) | not a Kiro run: each agent hook's configured command run by hand (`bun run kiro:hooks`), all four exit 0 |
 
 **Spec and code, in the order they happened** (times UTC; the run times are in each transcript's header, the commit times in `git log`). Honest ordering: not every spec came strictly before its first line of code.

@@ -39,7 +39,7 @@ Stitching pieces never meant to meet: a model that wants 16 kHz mono windows, a 
 | Direction finder, seeded synthetic cases | 244 cases, mean error 0.23° on white noise at 20 dB SNR |
 | Onset to output, TensorFlow.js on WASM | 131 ms for a 6.3 s clip, 12.7 ms per live window |
 | Firmware | compiles for the ESP32 with no errors (85% of flash), never flashed |
-| Tests | 1422 unit and property tests, 159 Playwright end-to-end tests |
+| Tests | 1423 unit and property tests, 159 Playwright end-to-end tests |
 
 ## Accomplishments
 
