@@ -69,7 +69,10 @@ const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.ge
  */
 async function gotoIntro(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'How it works' }).click();
+  if ((page.viewportSize()?.width ?? 1440) >= 720) return page.getByRole('button', { name: 'How it works' }).click();
+  // On a phone the hint is not shown (fast-hero R7): the intro opens from Settings, Show intro again.
+  await settingsPill(page).click();
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Show intro again' }).click();
 }
 
 /** Waits for the station to be mounted (the clip chips come from the manifest). */
@@ -237,7 +240,8 @@ test.describe('first-run intro', () => {
 
     await button(page, 'Skip intro').click();
     await expect(sheet(page)).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Start listening' })).toBeFocused();
+    // Opened from Settings on a phone (fast-hero R7), so the focus goes back to the Settings pill.
+    await expect(settingsPill(page)).toBeFocused();
     expect(await gum(page)).toBe(0);
     expect(await stored(page, ONBOARDED_KEY)).toBe('done');
 
