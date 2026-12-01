@@ -367,23 +367,29 @@ test.describe('listening station', () => {
     expect(ghosts.height).toBeGreaterThanOrEqual(480);
     expect(canvas.height).toBeGreaterThanOrEqual(360);
 
-    // Listen and Try a sound share the right column, top aligned with the field (ghost-first R5); under the first
-    // screen the Latest alert, the Phone band card and the simulator sit side by side, then the pipeline.
+    // Listen, Try a sound and the Phone band card ("pair your phone") share the right column, top aligned with the
+    // field, the pair pill in the first view (fix round 1); under them the Latest alert and the simulator sit side
+    // by side, then the pipeline.
     const phoneCard = await box(page, '[data-card="phone-band"]');
     expect(ghosts.x + ghosts.width).toBeLessThanOrEqual(listen.x);
     expect(ghosts.width).toBeGreaterThan(listen.width);
     expect(Math.abs(listen.y - ghosts.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(tryCard.x - listen.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(tryCard.width - listen.width)).toBeLessThanOrEqual(1);
-    expect(tryCard.y).toBeGreaterThanOrEqual(listen.y + listen.height);
-    const row = [alerts, phoneCard, sim];
-    for (const b of row) {
-      expect(b.y).toBeGreaterThanOrEqual(Math.max(ghosts.y + ghosts.height, tryCard.y + tryCard.height));
-      expect(Math.abs(b.y - alerts.y)).toBeLessThanOrEqual(1);
+    for (const b of [tryCard, phoneCard]) {
+      expect(Math.abs(b.x - listen.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.width - listen.width)).toBeLessThanOrEqual(1);
     }
-    expect(alerts.x + alerts.width).toBeLessThanOrEqual(phoneCard.x);
-    expect(phoneCard.x + phoneCard.width).toBeLessThanOrEqual(sim.x);
-    expect(pipeline.y).toBeGreaterThanOrEqual(Math.max(...row.map((b) => b.y + b.height)));
+    expect(tryCard.y).toBeGreaterThanOrEqual(listen.y + listen.height);
+    expect(phoneCard.y).toBeGreaterThanOrEqual(tryCard.y + tryCard.height);
+    const pairPill = (await page.getByRole('button', { name: 'Pair a phone' }).boundingBox())!;
+    expect(pairPill.y + pairPill.height).toBeLessThanOrEqual(900);
+    const below = Math.max(ghosts.y + ghosts.height, phoneCard.y + phoneCard.height);
+    for (const b of [alerts, sim]) {
+      expect(b.y).toBeGreaterThanOrEqual(below);
+      expect(Math.abs(b.y - alerts.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.height - alerts.height)).toBeLessThanOrEqual(1);
+    }
+    expect(alerts.x + alerts.width).toBeLessThanOrEqual(sim.x);
+    expect(pipeline.y).toBeGreaterThanOrEqual(Math.max(alerts.y + alerts.height, sim.y + sim.height));
     expect(Math.abs(pipeline.x - ghosts.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(pipeline.x + pipeline.width - (sim.x + sim.width))).toBeLessThanOrEqual(1);
 
@@ -502,9 +508,16 @@ test.describe('listening station', () => {
   test('layout at 390 px: one column, no sideways scroll, chips in the lower 45%, nothing behind the bar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    // The dock starts folded (ghost-first R6.1); opened, it holds the chips near the thumb.
+    // The dock starts folded (ghost-first R6.1), with the whole canvas above it; opened, it holds the chips near the
+    // thumb and lays over the field instead of squeezing it (fix round 1).
+    await expect(dockPill(page)).toBeVisible();
+    const folded = await box(page, '.bb-station-controls');
+    const canvasFolded = await box(page, '[data-card="ghosts"] canvas');
+    expect(canvasFolded.y + canvasFolded.height).toBeLessThanOrEqual(folded.y);
     await dockPill(page).click();
     await expect(chip(page, 'Voice')).toBeVisible();
+    const canvasOpen = await box(page, '[data-card="ghosts"] canvas');
+    expect(canvasOpen.height).toBe(canvasFolded.height);
     const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
     expect(scrollWidth, 'page scrolls horizontally').toBeLessThanOrEqual(innerWidth);
 
@@ -519,13 +532,15 @@ test.describe('listening station', () => {
     // The bar is compact: the Start listening row, one row for the side, one sideways-scrolling row of chips,
     // the simulated-side sentence.
     const bar0 = await box(page, '.bb-station-controls');
-    expect(bar0.height).toBeLessThanOrEqual(240);
+    expect(bar0.height).toBeLessThanOrEqual(300);
     expect(await page.locator('.bb-station-controls').evaluate((b) => b.scrollWidth - b.clientWidth), 'the bar overflows sideways').toBeLessThanOrEqual(0);
-    const chipTops = await Promise.all(CHIP_NAMES.map(async (n) => Math.round((await chip(page, n).boundingBox())!.y)));
-    expect(Math.max(...chipTops) - Math.min(...chipTops), `chip rows at ${chipTops.join(', ')}`).toBeLessThanOrEqual(2);
-    // First view: the whole ghost field canvas (every ghost of the trail and its label) is above the bar.
-    const canvas = await box(page, '[data-card="ghosts"] canvas');
-    expect(canvas.y + canvas.height).toBeLessThanOrEqual(bar0.y);
+    // Two rows of three chips, each whole inside the screen (fix round 1: a sideways row cut the last chip off).
+    const chipBoxes = await Promise.all(CHIP_NAMES.map(async (n) => (await chip(page, n).boundingBox())!));
+    expect(new Set(chipBoxes.map((b) => Math.round(b.y / 10))).size, 'chip rows').toBeLessThanOrEqual(2);
+    for (const b of chipBoxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(390);
+    }
     // The title block is visually hidden on the phone but stays for screen readers.
     await expect(page.getByRole('heading', { level: 1, name: 'Listening station' })).toBeAttached();
 
@@ -563,8 +578,8 @@ test.describe('listening station', () => {
     await expect(stages(page)).toHaveCount(5);
     await expect(stages(page).getByText('— ms', { exact: true })).toHaveCount(5);
     await expect(stages(page).locator('[data-ms]')).toHaveCount(0);
-    await expect(page.locator('#station-status [role="status"]')).toHaveText('Phone vibration fallback');
-    await expect(page.locator('#station-status svg')).toHaveAttribute('data-glyph', 'triangle');
+    await expect(page.locator('#station-status [role="status"]')).toHaveText('Phone vibration');
+    await expect(page.locator('#station-status svg')).toHaveAttribute('data-glyph', 'phone');
     await expect(message(page)).toHaveText('');
   });
 
@@ -655,5 +670,16 @@ test.describe('ghost first view (ghost-first R3, R5, R6, R7)', () => {
     await expect(page.getByRole('button', { name: 'Play the demo' })).toBeInViewport();
     const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
+});
+
+test.describe('a desktop without touch', () => {
+  test.use({ hasTouch: false });
+
+  test('does not claim phone vibration even when the browser has navigator.vibrate', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.evaluate(() => typeof navigator.vibrate)).toBe('function');
+    await expect(page.locator('#station-status [role="status"]')).toHaveText('Band not connected');
+    await expect(page.locator('#station-status svg')).not.toHaveAttribute('data-glyph', 'triangle');
   });
 });

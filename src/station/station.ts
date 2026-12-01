@@ -6,6 +6,7 @@ import { createGlyph, mountGhostField } from '../ghosts';
 import { DEMO_STEPS, planDemo } from './demo';
 import { mountEmptyField, type EmptyField } from './empty-field';
 import { mountHint, type Hint } from './hint';
+import { mountBuzzStrip } from './buzz-strip';
 import { mountPhoneBand } from './phone-card';
 import { browserEnv } from '../relay';
 import { sideOf } from '../haptics';
@@ -82,7 +83,8 @@ function urgencyKey(): HTMLElement {
  */
 export function mountStation(root: HTMLElement): void {
   const phone = createPhoneOutput();
-  const vibrates = phone.available(); // read once at load
+  // Read once at load. A desktop browser may have navigator.vibrate and no motor: only a touch device counts.
+  const vibrates = phone.available() && (navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches);
   // The saved settings, read once; the Settings sheet sends every later change to apply().
   let settings: StationSettings = loadSettings(browserStorage());
   // The wristband: in use only while connected; every link change re-applies the outputs (see below).
@@ -129,7 +131,11 @@ export function mountStation(root: HTMLElement): void {
   const ghostNote = document.createElement('p');
   ghostNote.className = 'bb-station-ghosts__note';
   ghostNote.textContent = 'Shape is the sound, place is the side, glow is how urgent.';
-  ghostHead.append(heading('Ghost field', 'ghosts-title'), ghostNote);
+  const ghostTitles = document.createElement('div');
+  ghostTitles.className = 'bb-station-ghosts__titles';
+  ghostTitles.append(heading('Ghost field', 'ghosts-title'), ghostNote);
+  ghostHead.append(ghostTitles);
+  const buzz = mountBuzzStrip(ghostHead);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
   ghostCard.append(ghostHead);
   let empty: EmptyField | null = null;
@@ -156,8 +162,20 @@ export function mountStation(root: HTMLElement): void {
   const simulator = mountBandSimulator(simHost, { announce: false });
   // A phone paired as the band gets every alert too, whatever Buzz on says (phone-band R8.6); it plays only while
   // a phone is in the room.
-  const phoneBand = mountPhoneBand(phoneCard, { env: browserEnv(), storage: sessionStore() });
-  const outputsNow = (): HapticOutput[] => [...outputsFor(effective(), { simulator: simulator.output, phone, band: band.output }), phoneBand.output];
+  const phoneBand = mountPhoneBand(phoneCard, { env: browserEnv(), storage: sessionStore(), pageOrigin: location.origin });
+  // The simulator's output also lights the wrist strip in the ghost field's head: the same command, the same timing.
+  const simulatorOut: HapticOutput = {
+    ...simulator.output,
+    play(command) {
+      simulator.output.play(command);
+      buzz.play(command);
+    },
+    stop() {
+      simulator.output.stop();
+      buzz.stop();
+    },
+  };
+  const outputsNow = (): HapticOutput[] => [...outputsFor(effective(), { simulator: simulatorOut, phone, band: band.output }), phoneBand.output];
   let outputs = outputsNow();
   /** The clocks both paths share: a monotonic one for stage times and the wall clock for event times. */
   const clocks = { now: () => performance.now(), epoch: () => Date.now() };
@@ -429,6 +447,8 @@ export function mountStation(root: HTMLElement): void {
     const body = document.body.style;
     const bar = Math.ceil(controls.getBoundingClientRect().height);
     body.setProperty('--bb-station-bar', `${bar}px`);
+    // The first screen is sized to the folded dock: an opened dock lays over the field instead of squeezing it.
+    if (controls.dataset.dock === 'collapsed') body.setProperty('--bb-dock-folded', `${bar}px`);
     const stageTop = Math.round(stage.getBoundingClientRect().top + window.scrollY);
     const fieldTop = Math.round(ghostCard.getBoundingClientRect().top + window.scrollY);
     body.setProperty('--bb-stage-top', `${stageTop}px`);

@@ -4,7 +4,26 @@
  * wears the same moving border ring as the Listen card (a still accent ring under reduced motion).
  */
 .bb-station-phone {
-  gap: var(--bb-space-3);
+  gap: var(--bb-space-2);
+}
+
+/* In the desktop's right column the card is compact: heading and the pair pill on one row, one line under it. */
+@media (min-width: 720px) {
+  .bb-station-phone {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--bb-space-3);
+    padding: var(--bb-space-4) var(--bb-space-5);
+  }
+
+  .bb-station-phone > :not(.bb-heading):not(.bb-station-phone__actions) {
+    grid-column: 1 / -1;
+  }
+
+  .bb-station-phone > .bb-station-phone__actions {
+    grid-row: 1;
+    grid-column: 2;
+  }
 }
 
 .bb-station-phone__intro,
@@ -26,7 +45,7 @@
 
 .bb-station-phone__code {
   display: grid;
-  grid-template-columns: calc(var(--bb-space-8) * 2.25) minmax(0, 1fr);
+  grid-template-columns: calc(var(--bb-space-8) * 1.75) minmax(0, 1fr);
   align-items: center;
   gap: var(--bb-space-4);
 }
@@ -95,7 +114,7 @@
   border: 2px solid transparent;
   background:
     linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box,
-    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-surface) 25%, var(--bb-color-surface)) border-box;
+    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-accent-tint) 25%, var(--bb-color-accent-tint) 75%, var(--bb-color-accent)) border-box;
 }
 
 @media (prefers-reduced-motion: no-preference) {

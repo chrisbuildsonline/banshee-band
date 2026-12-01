@@ -14,7 +14,8 @@ export default defineConfig({
     baseURL: url,
   },
   projects: [
-    { name: 'chromium', testIgnore: /offline\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // hasTouch: the station counts phone vibration only on a touch device, and these specs test that path.
+    { name: 'chromium', testIgnore: /offline\.spec\.ts/, use: { ...devices['Desktop Chrome'], hasTouch: true } },
     { name: 'offline', testMatch: /offline\.spec\.ts/, use: { ...devices['Desktop Chrome'], baseURL: preview } },
   ],
   webServer: [

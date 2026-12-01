@@ -384,20 +384,16 @@ html:not([data-offline-ready]) .bb-station-title__offline {
  * edges; the block padding keeps the focus ring from being clipped. Desktop: one grid row of six.
  */
 .bb-station-chips {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--bb-space-2);
-  margin: calc(var(--bb-space-2) * -1) calc(var(--bb-space-4) * -1);
-  padding: var(--bb-space-2) var(--bb-space-4);
-  overflow-x: auto;
-  scroll-padding-inline: var(--bb-space-4);
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
 }
 
+/* Phone: three chips a row, two rows, every chip whole (no row cut off at the screen edge). */
 .bb-station-chip {
-  flex: none;
-  padding-inline: var(--bb-space-4);
-  scroll-snap-align: start;
+  min-width: 0;
+  padding-inline: var(--bb-space-2);
+  gap: var(--bb-space-1);
 }
 
 .bb-station-chip[aria-disabled="true"] {
@@ -503,10 +499,90 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   font-weight: var(--bb-type-label-weight);
 }
 
-.bb-station-ghosts__head,
-.bb-station-alerts__head {
+.bb-station-alerts__head,
+.bb-station-ghosts__titles {
   display: grid;
   gap: var(--bb-space-1);
+}
+
+/* The ghost field's head: its title and note on the left, the wrist strip on the right (wraps under on a phone). */
+.bb-station-ghosts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bb-space-2) var(--bb-space-4);
+}
+
+.bb-station-ghosts__titles {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Phone: the title and the wrist strip share one row; the legend line leaves the first screen with the key. */
+.bb-station-ghosts__titles .bb-station-ghosts__note {
+  display: none;
+}
+
+/*
+ * The wrist strip (fix round 1): a band with the left and right motor, lit by the level of the pattern as it plays
+ * (the band simulator's own timing), and the name of the last pattern. Under reduced motion the levels change in
+ * place, with no transition.
+ */
+.bb-buzz {
+  display: grid;
+  justify-items: end;
+  gap: var(--bb-space-1);
+  flex: none;
+}
+
+.bb-buzz__band {
+  display: flex;
+  align-items: center;
+  gap: var(--bb-space-2);
+  padding: var(--bb-space-1) var(--bb-space-2);
+  border-radius: var(--bb-radius-pill);
+  background-color: var(--bb-color-surface-raised);
+}
+
+.bb-buzz__motor {
+  --level: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--bb-space-6) - var(--bb-space-1));
+  height: calc(var(--bb-space-6) - var(--bb-space-1));
+  border-radius: var(--bb-radius-pill);
+  background-color: var(--bb-color-accent-tint);
+  color: var(--bb-color-accent-strong);
+  font-size: var(--bb-type-caption-size);
+  font-weight: var(--bb-type-heading-weight);
+  box-shadow: 0 0 calc(var(--level) * var(--bb-space-5)) calc(var(--level) * var(--bb-space-2)) var(--bb-color-accent);
+  transform: scale(calc(1 + var(--level) * 0.3));
+  transition: transform var(--bb-motion-fast) ease-out, box-shadow var(--bb-motion-fast) ease-out;
+}
+
+.bb-buzz__motor:not([data-level="0"])[data-level] {
+  background-color: var(--bb-color-accent);
+  color: var(--bb-color-on-accent);
+}
+
+.bb-buzz__face {
+  width: var(--bb-space-7);
+  height: var(--bb-space-5);
+  border-radius: var(--bb-radius-control);
+  background-color: var(--bb-color-surface);
+  box-shadow: inset 0 0 0 2px var(--bb-color-border);
+}
+
+.bb-buzz[data-buzzing] .bb-buzz__face {
+  box-shadow: inset 0 0 0 2px var(--bb-color-accent);
+}
+
+.bb-buzz__caption {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+  font-weight: var(--bb-type-label-weight);
 }
 
 .bb-station-ghosts__note,
@@ -821,7 +897,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   display: flex;
   flex-direction: column;
   gap: var(--bb-space-3);
-  min-height: calc(100svh - var(--bb-stage-top, var(--bb-space-8)) - var(--bb-station-bar, var(--bb-space-8)) - var(--bb-space-3));
+  min-height: calc(100svh - var(--bb-stage-top, var(--bb-space-8)) - var(--bb-dock-folded, var(--bb-space-8)) - var(--bb-space-3));
 }
 
 .bb-station-stage .bb-station-ghosts {
@@ -992,7 +1068,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   border: 2px solid transparent;
   background:
     linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box,
-    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-surface) 25%, var(--bb-color-surface)) border-box;
+    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-accent), var(--bb-color-accent-tint) 25%, var(--bb-color-accent-tint) 75%, var(--bb-color-accent)) border-box;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1071,7 +1147,11 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     gap: var(--bb-space-5);
   }
 
-  .bb-station-title,
+  .bb-station-title {
+    grid-column: 1 / span 4;
+    grid-row: 1;
+  }
+
   .bb-station-pipeline {
     grid-column: 1 / -1;
   }
@@ -1099,11 +1179,12 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     flex: 1 0 100%;
   }
 
+  /* The title steps back to the title size, so the ghost field leads the first screen (fix round 1). */
   .bb-station-title__h1 {
     flex: none;
-    font-size: var(--bb-type-display-size);
+    font-size: var(--bb-type-title-size);
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
   }
 
   .bb-station-try__head {
@@ -1131,7 +1212,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   .bb-station-controls[data-dock="collapsed"] {
     position: static;
     grid-column: 9 / -1;
-    grid-row: 3;
+    grid-row: 2;
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: var(--bb-space-5);
@@ -1151,7 +1232,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   }
 
   .bb-station-controls > .bb-card {
-    padding: var(--bb-space-5);
+    padding: var(--bb-space-4) var(--bb-space-5);
     background-color: var(--bb-color-surface);
     border-radius: var(--bb-radius-card);
     box-shadow: var(--bb-shadow-soft);
@@ -1160,7 +1241,12 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   /* Stacked in the 4-column right column: heading, the privacy sentence, then Start listening and its status. */
   .bb-station-listen {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--bb-space-4);
+    gap: var(--bb-space-3);
+  }
+
+  .bb-station-listen .bb-station-listen__note {
+    font-size: var(--bb-type-label-size);
+    line-height: var(--bb-type-caption-line);
   }
 
   .bb-station-listen__head {
@@ -1216,11 +1302,11 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     grid-column: 1 / -1;
   }
 
-  /* Three chips a row in the right column at 1440 px; fewer where a chip would get narrower than 128 px. */
+  /* Three compact chips a row in the right column, two rows, so the Phone band card fits the first screen too. */
   .bb-station-chips {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--bb-space-8) * 2), 1fr));
-    gap: var(--bb-space-3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--bb-space-2);
     margin: 0;
     padding: 0;
     overflow: visible;
@@ -1228,6 +1314,8 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 
   .bb-station-chip {
     min-width: 0;
+    padding-inline: var(--bb-space-2);
+    gap: var(--bb-space-1);
   }
 
   /*
@@ -1239,7 +1327,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   .bb-station-ghosts {
     gap: var(--bb-space-4);
     grid-column: 1 / span 8;
-    grid-row: 3;
+    grid-row: 2 / span 2;
     align-self: start;
     height: clamp(var(--bb-field-min), calc(100svh - var(--bb-field-top, var(--bb-space-8)) - var(--bb-space-4)), var(--bb-field-max));
   }
@@ -1251,20 +1339,38 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   }
 
   /*
-   * Under the first screen: the Latest alert, the Phone band card and the band simulator side by side, three equal
-   * columns across the page, so no column runs on alone beside an empty one.
+   * The side column's cards take their own grid places: the Phone band card ("pair your phone") in the right column
+   * under Try a sound, in the first screen; the Latest alert and the band simulator side by side under the field,
+   * stretched to one height so no card leaves a gap under it.
    */
   .bb-station-side-column {
-    grid-column: 1 / -1;
+    display: contents;
+  }
+
+  .bb-station-phone {
+    grid-column: 9 / -1;
+    grid-row: 3;
+    align-self: start;
+  }
+
+  .bb-station-alerts {
+    grid-column: 1 / span 6;
     grid-row: 4;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--bb-space-5);
+    align-self: stretch;
+  }
+
+  .bb-station-sim {
+    grid-column: 7 / -1;
+    grid-row: 4;
+    align-self: stretch;
   }
 
   .bb-station-stage {
     display: contents;
+  }
+
+  .bb-station-ghosts__titles .bb-station-ghosts__note {
+    display: block;
   }
 
   /* The ghost field's foot: the urgency key and the side-unknown note side by side, so the canvas keeps its height. */
@@ -1291,27 +1397,12 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     padding: var(--bb-space-2) var(--bb-space-3);
   }
 
+  /* The first-visit hint sits in the title row, at its right, so it costs the field no height. */
   .bb-station-hint {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: start;
-  }
-
-  /* After the hint is gone its row goes too: everything moves up one row. */
-  .bb-station:not(:has(.bb-station-hint)) .bb-station-ghosts {
-    grid-row: 2;
-  }
-
-  .bb-station:not(:has(.bb-station-hint)) .bb-station-controls {
-    grid-row: 2;
-  }
-
-  .bb-station:not(:has(.bb-station-hint)) .bb-station-side-column {
-    grid-row: 3;
-  }
-
-  .bb-station:not(:has(.bb-station-hint)) .bb-station-pipeline {
-    grid-row: 4;
+    grid-column: 5 / -1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: end;
   }
 
   .bb-station-sim .bb-sim,
@@ -1330,6 +1421,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
    */
   .bb-station-pipeline {
     grid-row: 5;
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr) auto;
     column-gap: var(--bb-space-6);

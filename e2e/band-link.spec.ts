@@ -118,7 +118,7 @@ test.describe('wristband link', () => {
     await mockBluetooth(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    await expect(headerPill(page)).toHaveText('Phone vibration fallback');
+    await expect(headerPill(page)).toHaveText('Phone vibration');
 
     await openSheet(page);
     await expect(radio(page, 'Wristband')).toBeEnabled();
@@ -163,7 +163,7 @@ test.describe('wristband link', () => {
     await sheet(page).getByRole('button', { name: 'Connect band' }).click();
     await expect(connectStatus(page)).toHaveText('No band was chosen.');
     await expect(radio(page, 'Phone vibration')).toBeChecked();
-    await expect(headerPill(page)).toHaveText('Phone vibration fallback');
+    await expect(headerPill(page)).toHaveText('Phone vibration');
     expect(problems, problems.join('\n')).toEqual([]);
   });
 

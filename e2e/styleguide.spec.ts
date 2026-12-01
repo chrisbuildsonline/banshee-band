@@ -69,7 +69,7 @@ test('has the expected structure and content', async ({ page }) => {
   expect(levels[0]).toBe(1);
   levels.slice(1).forEach((level, i) => expect(level - levels[i], `heading jumps from h${levels[i]} to h${level}`).toBeLessThanOrEqual(1));
 
-  for (const label of ['Listening', 'Paused', 'Band connected', 'Band not connected', 'Phone vibration fallback', 'Problem']) {
+  for (const label of ['Listening', 'Paused', 'Band connected', 'Band not connected', 'Phone vibration', 'Problem']) {
     await expect(page.locator('.bb-status', { hasText: new RegExp(`^\\S*\\s*${label}$`) }).first()).toBeVisible();
   }
   for (const step of ['display', 'title', 'heading', 'body', 'label', 'caption']) {

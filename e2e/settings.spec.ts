@@ -66,7 +66,7 @@ test.describe('settings sheet', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await expect(openButton(page)).toHaveAttribute('aria-haspopup', 'dialog');
-    await expect(headerPill(page)).toHaveText('Phone vibration fallback');
+    await expect(headerPill(page)).toHaveText('Phone vibration');
 
     await openButton(page).focus();
     await page.keyboard.press('Enter');
@@ -128,7 +128,7 @@ test.describe('settings sheet', () => {
     // Reset to defaults puts every field back, and saves it.
     await sheet(page).getByRole('button', { name: 'Reset to defaults' }).click();
     await expectDefaults(page);
-    await expect(headerPill(page)).toHaveText('Phone vibration fallback');
+    await expect(headerPill(page)).toHaveText('Phone vibration');
     expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), KEY)) ?? 'null').output).toBe('phone');
     expect(problems, problems.join('\n')).toEqual([]);
   });
