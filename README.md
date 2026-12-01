@@ -320,7 +320,7 @@ Kiro was used as the spec-and-steering author for the whole build, through `kiro
 | `pattern-language.md` | on `src/haptics/**` | the vibration pattern language: pulse and gap limits, rhythm per class, intensity for urgency and side |
 | `halloween-style.md` | on `src/ghosts/**`, `src/ui/**` | spooky but readable: ghost mapping, tokens, contrast, motion |
 
-**Specs** (one folder per feature in `.kiro/specs/`, each with `requirements.md` in WHEN/SHALL form, `design.md` and `tasks.md`), in the order they were written: `design-system`, `integration-event-contract`, `audio-capture`, `yamnet-classification`, `gcc-phat-bearing`, `haptic-priority-engine`, `haptic-outputs`, `ghost-renderer`, `listening-station`, `listening-live`, `settings`, `band-ble-protocol`, `latency`, `banshee-log-mcp`, `onboarding`, `accessibility`, `ghost-first`, `phone-band` and `loudness-side` (the last one carried out end to end by kiro-cli: spec, tests and code). Each task names the test file that proves it, and `bun run hooks:spec-tests` keeps that true.
+**Specs** (one folder per feature in `.kiro/specs/`, each with `requirements.md` in WHEN/SHALL form, `design.md` and `tasks.md`), in the order they were written: `design-system`, `integration-event-contract`, `audio-capture`, `yamnet-classification`, `gcc-phat-bearing`, `haptic-priority-engine`, `haptic-outputs`, `ghost-renderer`, `listening-station`, `listening-live`, `settings`, `band-ble-protocol`, `latency`, `banshee-log-mcp`, `onboarding`, `accessibility`, `ghost-first`, `phone-band`, `loudness-side` and `ghost-axis` (`loudness-side` and `ghost-axis` carried out end to end by kiro-cli: spec, tests and code). Each task names the test file that proves it, and `bun run hooks:spec-tests` keeps that true.
 
 **Hooks**: four agent hooks in `.kiro/hooks/`: `pattern-distinctiveness.kiro.hook`, `spec-requirement-tests.kiro.hook`, `no-colour-only-alerts.kiro.hook` and `regenerate-fixtures.kiro.hook` (see [Kiro hooks](#kiro-hooks)).
 
@@ -361,7 +361,7 @@ TypeScript (strict), Vite, Web Audio API with an AudioWorklet, TensorFlow.js 4.2
 | `alarm-smoke-01.wav` | Freesound 136482 | erihamster | CC0 1.0 |
 | `baby-cry-01.wav` | Wikimedia Commons | the_yura | CC0 1.0 |
 | `vehicle-horn-01.wav` | Wikimedia Commons | 15HPanska_Ruttner_Jan | CC0 1.0 |
-| `voice-speech-01.wav` | LibriVox, US Historical Documents (Gettysburg Address) | Michael Scherer (LibriVox volunteer reader) | Public domain: LibriVox says its recordings are "Public Domain in the USA"; it may not be public domain everywhere |
+| `voice-speech-01.wav` | LibriVox, US Historical Documents (Gettysburg Address) | Michael Scherer (LibriVox volunteer reader) | Public domain: LibriVox readers donate their recordings to the public domain (librivox.org/pages/public-domain), and the text (Lincoln, 1863) is public domain everywhere. LibriVox's "Public Domain in the USA" caveat is about the copyright of the books it reads, which does not apply here |
 
 - Other libraries (`@modelcontextprotocol/sdk`, zod, Vite, Vitest, fast-check, Playwright, axe-core) are used under their own licences, as installed by `bun install`.
 

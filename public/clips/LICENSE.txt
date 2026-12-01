@@ -55,6 +55,6 @@ Download: https://archive.org/download/united_states_documents/Gettysburg_64kb.m
 Author: Michael Scherer (LibriVox volunteer reader); text: Gettysburg Address by Abraham Lincoln
 Licence: Public Domain
 Licence URL: http://creativecommons.org/licenses/publicdomain/ (as listed on the Internet Archive item https://archive.org/details/united_states_documents)
-Licence note: the LibriVox page states "LibriVox recordings are Public Domain in the USA"
+Licence note: LibriVox volunteers donate their recordings to the public domain (https://librivox.org/pages/public-domain/). Its "Public Domain in the USA" caveat concerns the copyright of the texts read; this text, the Gettysburg Address (Abraham Lincoln, 1863), is public domain worldwide
 Changes: trimmed to 22.8 s - 32.1 s of the 2:13 recording (9.3 s, the opening words of the address; the LibriVox introduction is not included), converted from 64 kbps MP3 to 16 kHz mono 16-bit PCM WAV
 Retrieved: 2026-11-14
