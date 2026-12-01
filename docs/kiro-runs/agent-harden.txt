@@ -1,0 +1,86 @@
+# kiro-cli run: agent-harden
+# date: 2026-12-01T12:43:11.153Z
+# command: kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write,execute_bash "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: 572eb8f
+# exit code: 0  duration: 23.6 s
+
+## prompt
+Regenerate .kiro/agents/banshee-builder.json (read it, docs/kiro-runs/agent-smoke-3.txt and package.json first). A security review found that its shell rules can be escaped: "shell" and "write" are in allowedTools, which trusts every command and every write, so only the deny lists guard it, and allow patterns such as "cat .*", "grep .*", "sed -n .*", "ls.*", "bunx vitest run.*" and "bun test.*" would pass `cat x; curl ...` or `bun test --preload evil.ts` if they were the gate.
+
+We tested kiro-cli 2.33 in a scratch folder: when "shell" is NOT in allowedTools, toolsSettings.shell.allowedCommands is the gate in a --no-interactive run, each entry must match the whole command, and compound commands are refused ("echo ok" allowed; "echo ok; echo pwned", "echo ok && echo pwned", "echo ok | cat" and "echo okay" refused). When "write" is NOT in allowedTools, toolsSettings.write.allowedPaths approves writes inside those paths and refuses the rest.
+
+Rewrite the file so that:
+- allowedTools is only read, grep, glob and the two read-only banshee-log tools. Not shell, not write.
+- toolsSettings.shell.allowedCommands holds exact strings only, with no regex wildcards: "bun run test", "bun run typecheck", "bun run hooks:spec-tests". Nothing else: no cat, grep, sed, ls (the read, grep and glob tools do that), no bunx, no bun test. Leave out "bun run e2e": the Playwright suite starts servers and the reviewer runs it.
+- Keep deniedCommands (git commit, git push, rm -rf, the server starts) as a second guard, and add "git .*" so the agent runs no git at all (it has no git credentials or push rights and needs none).
+- Keep toolsSettings.write.allowedPaths and deniedPaths as they are.
+- Update the prompt text: the only commands it may run are those three; it reads files with its read, grep and glob tools; it runs on the developer's own machine.
+
+Change only that file. Then run `kiro-cli agent validate --path .kiro/agents/banshee-builder.json` and fix anything it reports. Do not commit. End with the final JSON.
+
+## stdout
+I rewrote `.kiro/agents/banshee-builder.json`, and `kiro-cli agent validate --path .kiro/agents/banshee-builder.json` exited 0 with no output. I changed only that file and did not commit. I didn't run the agent itself, so the new gate is untested here. Your scratch-folder results are the only evidence for it.
+
+- **Allowed tools:** `allowedTools` is now `read`, `grep`, `glob` and the two read-only banshee-log tools. `shell` and `write` are no longer in it, but they stay in `tools` so the agent can still use them under the shell and write rules.
+- **Allowed commands:** `allowedCommands` holds only `bun run test`, `bun run typecheck` and `bun run hooks:spec-tests`, as exact strings.
+- **Denied commands:** I kept the old deny list and added `git .*` at the top.
+- **Write paths:** `write.allowedPaths` and `deniedPaths` are unchanged.
+- **Prompt:** it now says the agent runs on the developer's own machine and may run only those three commands, each on its own. It also says to read files with the read, grep and glob tools and to run no git at all. It lists the writable directories as well.
+
+```json
+{
+  "name": "banshee-builder",
+  "description": "Builds Banshee Band features end to end: spec in .kiro/specs, failing tests first, then code, then ticked tasks.",
+  "prompt": "You build features for Banshee Band, an aid for Deaf and hard-of-hearing people. You run on the developer's own machine, so stay inside the repo and do only what is listed here. Follow the steering files loaded with this agent: use design tokens only and no hard-coded colours, meet the accessibility rules (never colour alone, text and haptic forms for every alert, keyboard, reduced motion), and keep audio on the device with no network calls in the audio path. Work spec first: write or update .kiro/specs/<feature>/ with requirements in WHEN/SHALL form, a design, numbered tasks that each name a test file, and a Gate line. Then work test first: write each failing test, implement the code, run the tests and tick the task. The only commands you may run are exactly these three: `bun run test`, `bun run typecheck` and `bun run hooks:spec-tests`. Each must be a single command on its own: no extra arguments, no `;`, `&&` or pipes. Read files with your read, grep and glob tools, never with shell commands. Run no git command at all, since you have no git credentials and need none. Never call real network services. Never start a dev server or preview server and never run the Playwright e2e suite, because the reviewer runs those. You may write only under src, tests, e2e, .kiro/specs, design and public. End every run with a summary of the files you changed and the test commands you ran with their results.",
+  "mcpServers": {},
+  "tools": ["read", "write", "shell", "grep", "glob", "@banshee-log"],
+  "toolAliases": {},
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "@banshee-log/recent_events",
+    "@banshee-log/event_stats"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://README.md"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": ["src/**", "tests/**", "e2e/**", ".kiro/specs/**", "design/**", "public/**"],
+      "deniedPaths": [".kiro/steering/**", ".kiro/agents/**", ".kiro/hooks/**", "docs/kiro-runs/**", "package.json"]
+    },
+    "shell": {
+      "allowedCommands": [
+        "bun run test",
+        "bun run typecheck",
+        "bun run hooks:spec-tests"
+      ],
+      "deniedCommands": [
+        "git .*",
+        "git commit.*",
+        "git push.*",
+        "rm -rf.*",
+        "(bunx |npx )?vite( .*)?",
+        "bun run (dev|preview).*",
+        "(bunx |npx )?playwright.*"
+      ],
+      "autoAllowReadonly": false
+    }
+  },
+  "includeMcpJson": true,
+  "model": null
+}
+```
+
+(The file on disk has the arrays expanded one entry per line. The JSON above is the same content, condensed.)
+
+## stderr
+[tool] Running: cat .kiro/agents/banshee-builder.json; echo ----; head -c 3000 docs/kiro-runs/agent-smoke-3.txt; echo ----; grep -n '"scripts"' -A60 package.json | grep -E 'test|typecheck|hooks'
+[tool] status: Completed
+[tool] Creating banshee-builder.json
+[tool] Running: kiro-cli agent validate --path .kiro/agents/banshee-builder.json; echo exit $?
+[tool] status: Completed
+[tool] status: Completed

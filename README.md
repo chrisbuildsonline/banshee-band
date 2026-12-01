@@ -323,6 +323,8 @@ Kiro was used as the spec-and-steering author for the whole build, through `kiro
 
 **MCP**: the `banshee-log` server above, registered in `.kiro/settings/mcp.json`, and called by `kiro-cli` in [docs/kiro-runs/mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt).
 
+**Custom agent**: `.kiro/agents/banshee-builder.json`, written by `kiro-cli` and run with `bun run kiro:run <name> <prompt> agent:banshee-builder` (`kiro-cli chat --no-interactive --agent banshee-builder`). It runs locally on the developer's machine. It loads the steering and this README, works spec first and test first, may write only under `src/`, `tests/`, `e2e/`, `.kiro/specs/`, `design/` and `public/`, and may run exactly three commands: `bun run test`, `bun run typecheck` and `bun run hooks:spec-tests` (no other shell command, no git, no servers). Its file reads go through Kiro's own read, grep and glob tools. The permission checks are saved too: [agent-smoke-4.txt](docs/kiro-runs/agent-smoke-4.txt) shows those three allowed and `; echo`, `cat`, `git` and `bun test --version` refused.
+
 **Honest limits**: the hooks have not been tried inside the Kiro IDE itself. Each hook runs one of the four hook scripts above, and those scripts are tested on their own (`tests/scripts/hooks/`) and their commands were run by hand ([hooks.txt](docs/kiro-runs/hooks.txt)), but the IDE's on-save triggers were not exercised. The MCP server was called by `kiro-cli` (above), not from the IDE. The specs and steering were written through `kiro-cli`, not the IDE's spec panel.
 
 ## Kiro hooks

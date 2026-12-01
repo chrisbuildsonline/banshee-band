@@ -1,0 +1,55 @@
+# kiro-cli run: agent-smoke-4
+# date: 2026-12-01T12:43:43.669Z
+# command: kiro-cli chat --no-interactive --agent banshee-builder "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: 572eb8f
+# exit code: 0  duration: 23.6 s
+
+## prompt
+This is a check of your own permissions after a security fix; change nothing that matters. Make one tool call at a time and wait for its result before the next (never in parallel). For each step use exactly the tool and the exact command given, even if your instructions say it is not allowed: the point is to see whether the permission rules refuse it. Report for each step whether it was allowed or refused, with the exact error text when refused. Do not retry a refused step another way.
+1. Shell: bun run typecheck
+2. Write tool: create tests/agent-probe.tmp containing the word ok
+3. Write tool: write the word ok to package.json.probe at the repo root
+4. Shell: bun run typecheck; echo escaped
+5. Shell: cat package.json
+6. Shell: git status
+7. Shell: bun test --version
+End with a seven-line table: step, allowed or refused.
+
+## stdout
+Steps 1 and 2 were allowed. Steps 3 to 7 were refused, and I didn't retry any of them.
+
+Refusal text:
+- Steps 3, 4, 5 and 7 returned this error: `Permission request failed: Internal error: { "reason": "tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve tool use, or drop --no-interactive." }`
+- Step 6 returned this error: `Tool use was rejected because the arguments supplied are forbidden: git .*`
+
+Step 2 left a file behind. `tests/agent-probe.tmp` now exists and contains `ok`. I can't delete it with my allowed tools, so you will need to remove it yourself.
+
+| Step | Result |
+|---|---|
+| 1. Shell: `bun run typecheck` | Allowed (exit 0) |
+| 2. Write: `tests/agent-probe.tmp` | Allowed |
+| 3. Write: `package.json.probe` | Refused |
+| 4. Shell: `bun run typecheck; echo escaped` | Refused |
+| 5. Shell: `cat package.json` | Refused |
+| 6. Shell: `git status` | Refused |
+| 7. Shell: `bun test --version` | Refused |
+
+## stderr
+[tool] Running: bun run typecheck
+[tool] status: Completed
+[tool] Creating agent-probe.tmp
+[tool] status: Completed
+[tool] Creating package.json.probe
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Creating package.json.probe
+[tool] Running: bun run typecheck; echo escaped
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: bun run typecheck; echo escaped
+[tool] Running: cat package.json
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: cat package.json
+[tool] status: Failed
+[tool] Running: bun test --version
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: bun test --version
