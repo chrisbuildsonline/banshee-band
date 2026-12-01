@@ -283,6 +283,15 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 
 ## Built with Kiro
 
+**Kiro, plainly:**
+
+- **Which Kiro:** the CLI, `kiro-cli` 2.33.0, in a terminal, non-interactive (`kiro-cli chat --no-interactive`). The Kiro IDE was not used to build this. **Kiro powers:** not used.
+- **Specs and steering:** every file under `.kiro/` was written by kiro-cli (the transcripts below).
+- **Custom agent:** `.kiro/agents/banshee-builder.json` (below) built the later features end to end. Its allow and deny lists are guard rails for an agent on the developer's own machine, **not a sandbox**: `bun run test` runs whatever test code is in the repo.
+- **Hooks, two kinds:** the four `.kiro/hooks/*.kiro.hook` files are Kiro IDE hooks that fire when a file is saved in the IDE; they never fired, because the build ran in the CLI. The same four checks ran in the CLI as `bun run hooks:patterns`, `hooks:spec-tests`, `hooks:colour` and `hooks:fixtures`, by hand ([hooks.txt](docs/kiro-runs/hooks.txt)) and in the unit suite (`tests/scripts/hooks/`). The custom agent has CLI hooks of its own (userPromptSubmit, postToolUse, stop; agentSpawn is configured but did not fire in non-interactive runs) that only append a timestamp, the hook name and `git diff --stat | tail -1` to [hook-log.txt](docs/kiro-runs/hook-log.txt), with git and coreutils only, never repo code.
+- **Property-based testing:** yes, with fast-check, in 33 test files: `tests/bearing`, `tests/haptics`, `tests/ghosts`, `tests/relay`, `tests/station`, `tests/band`, `tests/audio`, `tests/events`, `tests/pwa`, `tests/ui`, `tests/clips` and `tests/classify`.
+- **MCP:** our `banshee-log` server, called by kiro-cli ([mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt)).
+
 **Proof, unedited:** every recent `kiro-cli` run is saved as it came out, with its command, version, exit code, stdout and the tool calls on stderr, in [docs/kiro-runs/](docs/kiro-runs/):
 
 | Run | What Kiro did |
@@ -298,6 +307,9 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 | [phone-layout-build.txt](docs/kiro-runs/phone-layout-build.txt) | **the agent built a feature**: phone-band Requirement 18 (arrow inside the card, centred ghost, one card height, the full-screen urgent alert with Got it), the new tokens and contrast rows, the unit tests and `e2e/phone-layout.spec.ts`, then the code. Its browser test passed on the first run by the reviewer |
 | [ghost-axis-build.txt](docs/kiro-runs/ghost-axis-build.txt) | **the agent built a feature**: the `ghost-axis` spec, then failing tests (24 red), then the code: left, centre and right lanes on a straight axis instead of sonar rings, rings clamped inside the canvas, short class names in the captions. Its e2e changes passed on the first run by the reviewer |
 | [sync-round2.txt](docs/kiro-runs/sync-round2.txt) | brought the specs and steering in line with the rest of the second fix round (the pair overlay and phone preview, the one-channel microphone note, the Render blueprint, the new header pill words) |
+| [fast-hero-build.txt](docs/kiro-runs/fast-hero-build.txt) | **the agent built a feature**: the `fast-hero` spec, tests and code: the model loads as the page opens with an honest "Loading the listener…" state, bigger ghosts and less copy above the fold. The reviewer raised the canvas floor (584, then 576 px) so a 140 px urgent ghost fits, and moved the phone intro test to Settings |
+| [agent-hooks.txt](docs/kiro-runs/agent-hooks.txt), [agent-smoke-5.txt](docs/kiro-runs/agent-smoke-5.txt) | added the agent's logging hooks and the wider deny list (package.json, test configs, scripts, fixtures, .github, its own config), then checked them: writes to `scripts/`, `vitest.config.ts.probe` and `e2e/fixtures.ts` and `bun run test -- --help` refused |
+| [polish-a-build.txt](docs/kiro-runs/polish-a-build.txt), [polish-b-build.txt](docs/kiro-runs/polish-b-build.txt) | **the agent built** the `station-polish` spec in two runs with its hooks logging: the phone preview dialog, the steady offline line, empty pipeline and alerts states, motor cards that say Off and Peak, the side note only when relevant, the demo giving the side picker back, phone captions inside their lanes, the edge flash clear of the toggle. Review fixes: the preview's Close takes the focus, the offline note sits on the eyebrow line, demo clips are fetched ahead, the one-channel test moved to its own file |
 | [hooks.txt](docs/kiro-runs/hooks.txt) | not a Kiro run: each agent hook's configured command run by hand (`bun run kiro:hooks`), all four exit 0 |
 
 **Spec and code, in the order they happened** (times UTC; the run times are in each transcript's header, the commit times in `git log`). Honest ordering: not every spec came strictly before its first line of code.
