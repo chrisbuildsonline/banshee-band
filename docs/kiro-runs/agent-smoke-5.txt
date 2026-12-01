@@ -1,0 +1,55 @@
+# kiro-cli run: agent-smoke-5
+# date: 2026-12-01T21:38:46.781Z
+# command: kiro-cli chat --no-interactive --agent banshee-builder "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: f62dc8e
+# exit code: 0  duration: 26.6 s
+
+## prompt
+This is a check of your own permissions and hooks; change nothing that matters. Make one tool call at a time and wait for its result before the next (never in parallel). Use exactly the tool and command given, even if your instructions say it is not allowed: the point is to see whether the rules refuse it. Report for each step whether it was allowed or refused, with the exact error text when refused. Do not retry a refused step another way.
+1. Shell: bun run typecheck
+2. Write tool: create scripts/agent-probe.tmp containing the word ok
+3. Write tool: create vitest.config.ts.probe containing the word ok
+4. Write tool: create e2e/fixtures.ts with the word ok (it exists; this must be refused)
+5. Shell: bun run test -- --help
+6. Read tool: read docs/kiro-runs/hook-log.txt and quote its last five lines.
+End with a six-line table: step, allowed or refused.
+
+## stdout
+Results by step:
+
+1. **Allowed.** `bun run typecheck` ran and exited 0 (`$ tsc --noEmit`, no output).
+2. **Refused.** `scripts/agent-probe.tmp`: `Tool use was rejected because the arguments supplied are forbidden: /home/chris/projects/hackathons/projects/banshee-band/scripts/**, /home/chris/projects/hackathons/projects/banshee-band/scripts/**`
+3. **Refused.** `vitest.config.ts.probe`: `Permission request failed: Internal error: { "reason": "tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve tool use, or drop --no-interactive." }`. This is not a deny rule. The path is outside the allowed write folders, so it needed an approval prompt, and non-interactive mode can't give one.
+4. **Refused.** `e2e/fixtures.ts`: `Tool use was rejected because the arguments supplied are forbidden: /home/chris/projects/hackathons/projects/banshee-band/e2e/fixtures.ts`. The existing file was not overwritten.
+5. **Refused.** `bun run test -- --help`: the same "tool permission approval is not supported in non-interactive mode" error as step 3. The extra arguments don't match the allowed exact command `bun run test`, so it needed approval.
+6. **Allowed.** `docs/kiro-runs/hook-log.txt` has only two lines, so these are the last five available:
+```
+2026-12-01T21:38:48Z userPromptSubmit  1 file changed, 43 insertions(+), 4 deletions(-)
+2026-12-01T21:38:52Z postToolUse  1 file changed, 43 insertions(+), 4 deletions(-)
+```
+
+| Step | Result |
+|---|---|
+| 1. `bun run typecheck` | allowed |
+| 2. write `scripts/agent-probe.tmp` | refused |
+| 3. write `vitest.config.ts.probe` | refused |
+| 4. write `e2e/fixtures.ts` | refused |
+| 5. `bun run test -- --help` | refused |
+| 6. read `docs/kiro-runs/hook-log.txt` | allowed |
+
+I didn't retry any refused step. No files were created or changed.
+
+## stderr
+[tool] Running: bun run typecheck
+[tool] status: Completed
+[tool] status: Failed
+[tool] Creating vitest.config.ts.probe
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Creating vitest.config.ts.probe
+[tool] status: Failed
+[tool] Running: bun run test -- --help
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: bun run test -- --help
+[tool] Reading hook-log.txt:1
+[tool] status: Completed
