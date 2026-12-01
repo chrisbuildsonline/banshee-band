@@ -84,7 +84,8 @@ function start(): void {
   initThemeControl();
 
   const phone = createPhoneOutput();
-  const vibrates = phone.available(); // read once at load
+  // Read once at load. Like the station, only a touch device counts: desktop Chrome has navigator.vibrate but no motor.
+  const vibrates = phone.available() && (navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches);
   document.getElementById('phone-status-slot')!.append(statusPill(vibrates));
 
   const simulator = mountBandSimulator(document.getElementById('band-simulator')!);
@@ -108,7 +109,7 @@ function start(): void {
       }
       message.textContent = '';
       simulator.output.play(command);
-      if (phone.available()) phone.play(command);
+      if (vibrates) phone.play(command);
       if (band.output.available()) band.output.play(command);
     });
     chips.append(chip);

@@ -258,6 +258,16 @@ test.describe('band simulator page', () => {
     expect(problems, problems.join('\n')).toEqual([]);
   });
 
+  test('a desktop browser with navigator.vibrate but no touch screen does not claim phone vibration', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, hasTouch: false, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await open(page, 'stub');
+    await expect(page.locator('#phone-status')).toHaveText('No phone vibration here');
+    await choose(page, 'Left', 'Knock');
+    expect(await vibrateCalls(page)).toEqual([]);
+    await ctx.close();
+  });
+
   test('the live region is set once per choice and does not change while the segments run', async ({ page }) => {
     await open(page);
     await page.evaluate(() => {
