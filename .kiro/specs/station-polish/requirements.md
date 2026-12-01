@@ -111,6 +111,73 @@ This requirement amends `listening-station` Requirement 11.6 (the empty list lin
 4. `bun run typecheck`, `bun run test` and `bun run hooks:spec-tests` SHALL pass. The reviewer runs `bun run e2e` and `bun run build`.
 5. `README.md` SHALL name the spec `station-polish` in its list of specs (`tests/readme.test.ts` checks that every folder under `.kiro/specs` appears there), and `docs/devpost.md` SHALL count it (`tests/writeup.test.ts` checks "<n> specs" against the folders). Both files are outside what the builder agent may write: the reviewer makes both edits.
 
+### Requirement 7: The side-unknown note shows only when it applies
+
+**User story:** As a user, I do not want an explanation of "Side unknown" on screen when no ghost says it.
+
+This requirement amends `fast-hero` Requirement 5.4 and `listening-station` Requirement 19.5 (the note is no longer always visible). Its words (`SIDE_UNKNOWN_NOTE`) stay as they are. This is juror finding 6.
+
+#### Acceptance criteria
+
+1. THE note "Side unknown means both microphones heard the sound alike: ..." (`.bb-station-ghosts__unknown`) SHALL be hidden (the `hidden` attribute, `display: none`; not an empty paragraph) while no ghost on the field has the side `unknown`, and while no one-channel microphone note was given.
+2. THE note SHALL show while at least one ghost on the field has the side `unknown`, and after the Listen card gave the one-channel microphone note (`MONO_TEXT`) in the current listening session. THE one-channel flag SHALL end when listening stops or fails.
+3. THE note SHALL follow the field: a new ghost with an unknown side shows it, and it hides again when that ghost expires or the field is cleared, with no further action. THE field SHALL tell the station about each change of its ghosts through an `onChange` option of `mountGhostField`, called with copies of the layouts.
+4. THE rule SHALL be the pure function `showUnknownNote(sides, monoNoted)` of `src/station/side-note.ts`. THE note SHALL stay plain text, not focusable and not a live region.
+
+### Requirement 8: Play the demo gives the side picker back
+
+**User story:** As a user who chose a side in Try a sound, I want that choice to be there after the demo.
+
+This is juror finding 7.
+
+#### Acceptance criteria
+
+1. THE Try a sound card SHALL offer `side()` (the side chosen now) and `setSide(side)` (checks that radio, plays nothing).
+2. WHEN the demo runs, EACH step SHALL show its own side in the picker, and WHEN the demo ends the picker SHALL be set back to the side chosen before the demo started. THIS SHALL also hold when a step fails or a clip is missing (the restore is in the `finally` of the demo).
+3. THE chips SHALL still run with the side the demo step names, not with the picker's value read later.
+
+### Requirement 9: Ghost captions stay inside their lane on a phone
+
+**User story:** As a user on a 390 px phone, I want each ghost's caption to sit inside its lane, so that "Knock · Left · Medium" does not run across the dividers.
+
+This requirement amends `ghost-axis` Requirements 2.4 (the lane padding of a narrow field) and 4.3 (the caption wrap) for fields narrower than 600 px. From 600 px up nothing changes. This is juror finding 8.
+
+Terms: **Narrow field**: a field narrower than `NARROW_FIELD_PX` (600). **Caption lane**: the x range a caption may use: for a left ghost from 8 px to the left divider, for a right ghost from the right divider to 8 px short of the field's right edge, for a centre or unknown ghost between the dividers.
+
+#### Acceptance criteria
+
+1. IN a narrow field, THE padding SHALL be `fieldPaddingX(width)`: `FIELD_PADDING_X` (90) x `width / 600`, but not under `FIELD_PADDING_MIN_X` (48). From 600 px it SHALL be 90 as before. THE lanes SHALL stay equal thirds of the inner width (`width - 2 x padding`), and `laneEdges`, `laneX` and the dividers SHALL use this padding.
+2. IN a narrow field, THE caption SHALL be two centred lines when a measure is given: the class name, then "<side> · <urgency>" with " · x<n>" for a count of 2 or more. THE separator and the words SHALL be those of `labelText`, which SHALL NOT change.
+3. THE caption font SHALL be 13 px. WHERE a line is wider than the caption lane, THE font SHALL shrink to fit, but never under 12 px (`CAPTION_FONT_MIN_PX`). WHERE a line still does not fit at the chosen size, it SHALL wrap at the separators, then between words, then inside a word (`wrapCaption`), and never end in an ellipsis.
+4. EVERY caption line SHALL lie inside the caption lane: the layout SHALL expose `captionFontPx`, `captionLeft` and `captionRight`, and `captionCentreX(layout, lineWidth)` SHALL place each line centred under the ghost and clamped to that range. THE drawing SHALL use the same function and the same font size.
+5. A ghost box in a narrow field SHALL stay inside the field: no box wider than `2 x (padding - glow)`, and the base box SHALL NOT exceed `max(32, padding - 18)`, so a box still grows with urgency.
+6. THE ghost list items SHALL expose the caption for tests: `data-caption-font` (px), `data-caption-range` ("left,right" of the caption lane in field px) and `data-caption-boxes` (a JSON array with one `[left, right]` pair in field px for each caption line, as drawn).
+7. PROPERTY: FOR every field width from 280 to 600 and every event, every caption line of the layout, measured at the chosen font size, SHALL be no wider than the caption lane, and its centred box SHALL lie inside the lane.
+8. E2E at 390 x 844 after the demo: every caption line box of the left, centre and right ghosts lies inside its lane (between the dividers or the field edge), with a screenshot `e2e/screenshots/polish-390-captions.png`.
+
+### Requirement 10: The edge flash covers no control on the phone page
+
+**User story:** As a user of the phone page, I do not want the flash bar to cover the theme toggle or the brand.
+
+This requirement amends `phone-band` Requirement 10 (the edge flash) and 18. This is juror finding 9.
+
+#### Acceptance criteria
+
+1. THE top bar of the phone page (`.bb-phone-topbar`) SHALL have the same inline padding as the shell: `--bb-space-4` plus `--bb-space-3`, 28 px, clear of the 16 px flash bar on both sides. THE footer keeps it through the shell rule.
+2. AT widths 320, 375, 390 and 412 px, NO control or text of the page (the brand, the theme buttons, the status, the card, the pills, the footer) SHALL sit under the left or the right flash bar: the left edge of every such box SHALL be at least the bar's right edge, and its right edge at most the bar's left edge. THE test SHALL read bounding boxes for both sides, with the flash shown for the side.
+3. THE top bar SHALL not overflow the viewport at 320 px.
+
+### Requirement 11: Tests for Requirements 7 to 10
+
+**User story:** As a maintainer, I want tests that fail when one of the four fixes breaks.
+
+#### Acceptance criteria
+
+1. UNIT tests SHALL be written before the code: `tests/station/side-note.test.ts` (Requirement 7), `tests/station/station-polish-sources.test.ts` (Requirements 7 to 8: the wiring in the sources, the hidden rule), `tests/ghosts/caption-lane.test.ts` (Requirement 9, with a property test), the changed expectations of `tests/ghosts/layout.test.ts`, `tests/ghosts/properties.test.ts` and `tests/ghosts/draw.test.ts`, and `tests/station/phone-styles.test.ts` (Requirement 10).
+2. PLAYWRIGHT: `e2e/station-polish.spec.ts` SHALL cover Requirements 7 to 9 and `e2e/phone-layout.spec.ts` Requirement 10. THE e2e expectations the change breaks SHALL be updated. The reviewer runs them.
+3. THE feature SHALL add no dependency and no network request, and change nothing in `src/haptics/`, `src/audio/`, `src/classify/`, `src/bearing/` and `src/events/`.
+4. `bun run typecheck`, `bun run test` and `bun run hooks:spec-tests` SHALL pass.
+
 ## Out of scope
 
 - A "—" for a muted run: `latency` Requirement 6.6 stays.

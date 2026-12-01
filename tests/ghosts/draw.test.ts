@@ -129,6 +129,29 @@ describe('drawField furniture: the axis (ghost-axis R1)', () => {
   });
 });
 
+describe('drawField captions of a narrow field (station-polish R9.4)', () => {
+  it('draws each caption line in the layout font, centred inside the ghost lane', () => {
+    const size = { width: 390, height: 460 };
+    const measure = (s: string) => s.length * 7;
+    const layouts = layoutGhosts([at(-80, { class: 'knock', urgency: 'medium' }), at(0, { class: 'voice', urgency: 'low' }), at(80, { class: 'baby', urgency: 'high' })], size, measure);
+    const ghosts: DrawnGhost[] = layouts.map((layout, i) => ({ layout, shownAt: 0, expiresAt: Infinity, seq: i, bodyAlpha: 1, latest: i === 0, urgency: 'medium' }));
+    const r = recorder();
+    drawField(r.ctx, { size, dpr: 1, colours: COLOURS, ghosts, now: 0, motion: false, paths: new Map() });
+    const texts = r.calls.filter((c) => c.name === 'fillText' && !['Left', 'Centre', 'Right'].includes(String(c.args[0])));
+    expect(texts.length).toBe(layouts.reduce((n, l) => n + l.captionLines.length, 0));
+    for (const l of layouts) {
+      for (const line of l.captionLines) {
+        const call = texts.find((c) => c.args[0] === line && c.props.font === labelFont(COLOURS.font, l.captionFontPx));
+        expect(call, `${line} at ${l.captionFontPx}px`).toBeDefined();
+        const w = (line.length * 7);
+        const x = Number(call!.args[1]);
+        expect(x - w / 2).toBeGreaterThanOrEqual(l.captionLeft - 1e-6);
+        expect(x + w / 2).toBeLessThanOrEqual(l.captionRight + 1e-6);
+      }
+    }
+  });
+});
+
 describe('drawField rings and halo stay inside the canvas (ghost-axis R3)', () => {
   it('clamps the rings and the halo of four urgent ghosts in a low field, and the clamp is needed', () => {
     const size = { width: 390, height: 360 };

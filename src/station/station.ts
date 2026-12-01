@@ -13,6 +13,7 @@ import { sideOf } from '../haptics';
 import { GHOST_TRAIL_MS, SIDE_UNKNOWN_NOTE } from './constants';
 import { failureText, LIVE_FAILURE_TEXT, mutedText } from './format';
 import { mountDock } from './dock';
+import { showUnknownNote } from './side-note';
 import { mountEventList } from './list';
 import { mountListenCard } from './listen';
 import { createLive, type Live } from './live';
@@ -140,7 +141,23 @@ export function mountStation(root: HTMLElement): void {
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
   ghostCard.append(ghostHead);
   let empty: EmptyField | null = null;
-  const field = mountGhostField(ghostCard, { ttlMs: GHOST_TRAIL_MS, trail: true, atmosphere: true, overlay: () => empty?.box ?? null });
+  // The side-unknown note shows only while a ghost on the field has an unknown side, or after the one-channel
+  // microphone note was given (station-polish R6).
+  let unknownSides: string[] = [];
+  let monoNoted = false;
+  const syncUnknownNote = (): void => {
+    unknownNote.hidden = !showUnknownNote(unknownSides, monoNoted);
+  };
+  const field = mountGhostField(ghostCard, {
+    ttlMs: GHOST_TRAIL_MS,
+    trail: true,
+    atmosphere: true,
+    overlay: () => empty?.box ?? null,
+    onChange: (ghosts) => {
+      unknownSides = ghosts.map((g) => g.side);
+      syncUnknownNote();
+    },
+  });
   empty = mountEmptyField(ghostCard.querySelector<HTMLElement>('.bb-ghost-field') ?? ghostCard, { onDemo: () => void runDemo() });
   field.refreshOverlay();
   // The urgency key and the side-unknown note sit under the Recent row, outside the card, so the canvas keeps the
@@ -148,6 +165,7 @@ export function mountStation(root: HTMLElement): void {
   const unknownNote = document.createElement('p');
   unknownNote.className = 'bb-station-ghosts__unknown';
   unknownNote.textContent = SIDE_UNKNOWN_NOTE;
+  unknownNote.hidden = true;
   const ghostFoot = document.createElement('div');
   ghostFoot.className = 'bb-station-ghosts__foot';
   ghostFoot.dataset.ghostFoot = '';
@@ -328,6 +346,9 @@ export function mountStation(root: HTMLElement): void {
   async function runDemo(): Promise<void> {
     if (busy) return;
     busy = true;
+    // The person's side choice from before the demo; each step shows its own side in the picker, and this is put
+    // back when the demo ends, also when a step fails (station-polish R7).
+    const chosenBefore = trySound.side();
     try {
       // A press right after the page opens waits for the clip list.
       await manifest;
@@ -341,11 +362,13 @@ export function mountStation(root: HTMLElement): void {
           setRunning(LISTENING, clip.id);
           await new Promise((done) => setTimeout(done, wait));
         }
+        trySound.setSide(step.side);
         const ok = await runClip(clip, step.side);
         end = performance.now();
         if (!ok) break;
       }
     } finally {
+      trySound.setSide(chosenBefore);
       // Each run already ended its busy state (and a failed one left its message); only the demo button resets here.
       empty?.setBusy(false);
       busy = false;
@@ -362,6 +385,11 @@ export function mountStation(root: HTMLElement): void {
 
   function setListen(state: ListenState, message: string | null = null): void {
     listenState = state;
+    // A new session starts without the one-channel note; it is given again when the microphone is heard as one channel.
+    if (state !== 'listening' && state !== 'starting') {
+      monoNoted = false;
+      syncUnknownNote();
+    }
     listen.setState(state, message);
     for (const fn of listenWatchers) fn(state);
   }
@@ -385,7 +413,11 @@ export function mountStation(root: HTMLElement): void {
           if (u.kind === 'event') {
             if (show(u.result)) dock.collapse('live');
           }
-          else if (u.kind === 'mono') setListen('listening', MONO_TEXT);
+          else if (u.kind === 'mono') {
+            monoNoted = true;
+            syncUnknownNote();
+            setListen('listening', MONO_TEXT);
+          }
           else if (u.kind === 'failure') setListen('problem', LIVE_FAILURE_TEXT);
           else if (u.state !== 'starting') setListen(u.state, u.message);
         },

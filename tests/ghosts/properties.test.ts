@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { URGENCY_LEVELS, type SoundEvent } from '../../src/events';
 import { FIELD_PADDING_X, GHOST_BOX_MAX_PX, URGENCY_STYLE } from '../../src/ghosts/constants';
-import { ghostBasePx, ghostBlock, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
+import { ghostBasePx, ghostBlock, fieldPaddingX, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
 import { sideOf } from '../../src/haptics';
 import type { GhostInput } from '../../src/ghosts/types';
 import { validEvent } from '../events/arbitraries';
@@ -19,18 +19,20 @@ const certainAt = (bearingDeg: number, overrides: Partial<SoundEvent> = {}): Gho
 });
 
 describe('layout properties (R14.5)', () => {
-  it('keeps x inside [FIELD_PADDING_X, width - FIELD_PADDING_X] for any finite bearing and width', () => {
+  it('keeps x inside [padding, width - padding] for any finite bearing and width (padding 90 from 600 px, less below)', () => {
     fc.assert(
       fc.property(fc.double({ min: -1000, max: 1000, noNaN: true }), width, (b, w) => {
         const { x } = layoutGhost(certainAt(b), { width: w, height: 400 });
-        return x >= FIELD_PADDING_X && x <= w - FIELD_PADDING_X;
+        const pad = fieldPaddingX(w);
+        return x >= pad && x <= w - pad;
       }),
       RUNS,
     );
     fc.assert(
       fc.property(input, width, (i, w) => {
         const { x } = layoutGhost(i, { width: w, height: 400 });
-        return x >= FIELD_PADDING_X && x <= w - FIELD_PADDING_X;
+        const pad = fieldPaddingX(w);
+        return x >= pad && x <= w - pad;
       }),
       RUNS,
     );
@@ -42,7 +44,7 @@ describe('layout properties (R14.5)', () => {
       fc.property(fc.oneof(input, certain), width, height, (i, w, h) => {
         const { x, side } = layoutGhost(i, { width: w, height: h });
         const cx = w / 2;
-        const half = w / 2 - FIELD_PADDING_X;
+        const half = w / 2 - fieldPaddingX(w);
         const eps = 1e-9;
         expect(side).toBe(sideOf(i.event, i.bearingConfidence));
         if (side === 'left') return x <= cx - half / 3 + eps;
@@ -97,6 +99,9 @@ describe('layout properties (R14.5)', () => {
         const [low, medium, high] = URGENCY_LEVELS.map((u) => layoutGhost(certainAt(b, { urgency: u }), { width: w, height: h }));
         for (const k of ['scale', 'outlineWidth', 'glowBlur'] as const) if (!(low[k] < medium[k] && medium[k] < high[k])) return false;
         if (!(low.boxPx <= medium.boxPx && medium.boxPx <= high.boxPx)) return false;
+        // From 600 px the box is the base times the scale up to what the 90 px padding holds; a narrow field only
+        // keeps every box inside its thinner padding (station-polish R9.5).
+        if (w < 600) return [low, medium, high].every((l) => l.boxPx <= 2 * (fieldPaddingX(w) - l.glowBlur) + 1e-9);
         return [low, medium, high].every((l) => l.boxPx === Math.min(ghostBasePx(h, 1) * l.scale, 2 * (FIELD_PADDING_X - l.glowBlur)));
       }),
       RUNS,

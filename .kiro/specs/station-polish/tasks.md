@@ -59,3 +59,50 @@ Write the test first, see it fail for the right reason (a missing export, a wron
     - `tests/station/station-polish-styles.test.ts`, `tests/band/motor-view.test.ts`.
     - _Requirements: 6.1, 6.3, 6.4, 6.5_
   - **Gate:** all three commands exit 0 once the README and `docs/devpost.md` name the new spec. The reviewer runs `bun run e2e` and `bun run build`.
+
+
+## Second round: four more juror findings (Requirements 7 to 11)
+
+Same order as before: the unit tests first, then the e2e specs, then the code. Requirement 11 is the test plan of this round. The README and `docs/devpost.md` need no change for it (the spec count stays 22).
+
+- [x] 7. The side-unknown note (Requirement 7)
+  - [x] 7.1 `tests/station/side-note.test.ts`: `showUnknownNote` for an empty field, known sides, an unknown side and the one-channel flag. `tests/station/station-polish-sources.test.ts`: the note starts hidden, is set from `showUnknownNote`, listens to the field's `onChange` and to the mono update, and the `[hidden]` rule removes it from the layout.
+    - _Requirements: 7.1-7.4_
+  - [x] 7.2 `src/station/side-note.ts`, `onChange` in `src/ghosts/field.ts` and `types.ts`, the wiring in `src/station/station.ts`, the `[hidden]` rule in `station.css`.
+    - `tests/station/side-note.test.ts`, `tests/station/station-polish-sources.test.ts`.
+    - _Requirements: 7.1-7.4_
+  - [x] 7.3 `e2e/station-polish.spec.ts`: hidden on the empty field and after the demo, shown with a one-channel fake microphone.
+    - _Requirements: 7.1-7.3_
+
+- [x] 8. The side picker after the demo (Requirement 8)
+  - [x] 8.1 `tests/station/station-polish-sources.test.ts`: `side()` and `setSide()` on Try a sound, the choice read before the demo, each step shown, the restore in the `finally`.
+    - _Requirements: 8.1-8.3_
+  - [x] 8.2 `src/station/try-sound.ts` and `runDemo` in `src/station/station.ts`.
+    - `tests/station/station-polish-sources.test.ts`.
+    - _Requirements: 8.1-8.3_
+  - [x] 8.3 `e2e/station-polish.spec.ts`: the choice is back after the demo and after a failed step.
+    - _Requirements: 8.2_
+
+- [x] 9. Captions inside their lane (Requirement 9)
+  - [x] 9.1 `tests/ghosts/caption-lane.test.ts` (literals, the two lines, the font 12 to 13, the wrap, the property for widths 280 to 600), and the changed expectations in `tests/ghosts/layout.test.ts`, `tests/ghosts/properties.test.ts` and `tests/ghosts/draw.test.ts`.
+    - _Requirements: 9.1-9.7_
+  - [x] 9.2 `src/ghosts/constants.ts`, `layout.ts` (`fieldPaddingX`, `captionLane`, `captionCentreX`, the two-line caption), `types.ts`, `draw.ts` (the font and the lane clamp), `field.ts` (`data-caption-font`, `data-caption-range`, `data-caption-boxes`) and `index.ts`.
+    - `tests/ghosts/caption-lane.test.ts`, `tests/ghosts/layout.test.ts`, `tests/ghosts/properties.test.ts`, `tests/ghosts/draw.test.ts`.
+    - _Requirements: 9.1-9.6_
+  - [x] 9.3 `e2e/station-polish.spec.ts`: 390 x 844 after the demo, every caption line box inside its lane, the screenshot `polish-390-captions.png`.
+    - _Requirements: 9.8_
+
+- [x] 10. The edge flash clearance (Requirement 10)
+  - [x] 10.1 `tests/station/phone-styles.test.ts`: one rule gives the shell and the top bar the 28 px clearance, wider than the 16 px bar.
+    - _Requirements: 10.1_
+  - [x] 10.2 `src/ui/phone-page.css`: the top bar takes the shell's inline padding.
+    - `tests/station/phone-styles.test.ts`.
+    - _Requirements: 10.1_
+  - [x] 10.3 `e2e/phone-layout.spec.ts`: bounding boxes of the controls and text against both bars at 320, 375, 390 and 412 px.
+    - _Requirements: 10.2, 10.3_
+
+- [x] 11. The whole suite for this round
+  - [x] 11.1 Run `bun run typecheck`, `bun run test` and `bun run hooks:spec-tests`, one at a time. The reviewer runs `bun run e2e` and `bun run build`. Tick this task when the three pass.
+    - `tests/station/side-note.test.ts`, `tests/ghosts/caption-lane.test.ts`, `tests/station/phone-styles.test.ts`.
+    - _Requirements: 11.1-11.4_
+  - **Gate:** all three commands exit 0.

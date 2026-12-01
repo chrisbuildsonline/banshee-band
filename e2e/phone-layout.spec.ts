@@ -329,3 +329,62 @@ test('under reduced motion the urgent screen has no animation and a still large 
   expect(await phone.evaluate(() => getComputedStyle(document.querySelector('.bb-phone__stage .bb-ghost-glyph')!).transform)).toBe('none');
   await ctx.close();
 });
+
+// station-polish R10: the 16 px edge flash covers no control or text. The top bar has the shell's inline clearance, so
+// the brand and the theme control sit clear of both bars at every phone width.
+for (const width of WIDTHS) {
+  test(`${width} px: nothing sits under the left or the right edge flash bar, the top bar included`, async ({ page: station, browser, baseURL }) => {
+    await station.goto('/');
+    const paired = await pair(station);
+    const ctx = await phoneContext(browser, baseURL!, width);
+    const phone = await openPhone(ctx, paired);
+
+    for (const side of ['left', 'right'] as const) {
+      // The flash is on for the side while its alert is shown; the bars are fixed boxes whatever their opacity.
+      await send(station, paired, side, false);
+      await shown(phone, side);
+      const report = await phone.evaluate(() => {
+        const bar = (cls: string) => document.querySelector(cls)!.getBoundingClientRect();
+        const leftBar = bar('.bb-phone__edge--left');
+        const rightBar = bar('.bb-phone__edge--right');
+        // Controls and text: links, buttons, headings, paragraphs, spans with their own text and the brand mark.
+        const nodes = [...document.querySelectorAll('.bb-phone-topbar *, main *, footer *')].filter((el) => {
+          if (el.closest('[aria-hidden="true"]') && !el.matches('svg')) return false;
+          const own = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '');
+          return el.matches('a, button, h1, h2, svg.bb-brand__mark, .bb-segmented') || own;
+        });
+        const offenders: string[] = [];
+        let checked = 0;
+        for (const el of nodes) {
+          const r = el.getBoundingClientRect();
+          // A visually hidden label (1 px) is not text a person can see.
+          if (r.width <= 1 || r.height <= 1) continue;
+          checked++;
+          const name = `${el.tagName.toLowerCase()}.${typeof el.className === 'string' ? el.className : (el.getAttribute('class') ?? '')}`;
+          if (r.left < leftBar.right - 0.5) offenders.push(`${name} starts at ${r.left.toFixed(1)}, under the left bar (ends ${leftBar.right})`);
+          if (r.right > rightBar.left + 0.5) offenders.push(`${name} ends at ${r.right.toFixed(1)}, under the right bar (starts ${rightBar.left})`);
+        }
+        const brand = document.querySelector('.bb-phone-topbar .bb-brand')!.getBoundingClientRect();
+        const toggle = document.querySelector('.bb-phone-topbar .bb-segmented')!.getBoundingClientRect();
+        return {
+          offenders,
+          checked,
+          leftBarRight: leftBar.right,
+          rightBarLeft: rightBar.left,
+          brandLeft: brand.left,
+          toggleRight: toggle.right,
+          overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect(report.checked, `${width} ${side}: elements checked`).toBeGreaterThan(5);
+      expect(report.leftBarRight, 'the left bar is 16 px wide').toBe(16);
+      expect(report.rightBarLeft, 'the right bar is 16 px wide').toBe(width - 16);
+      // The two top-bar controls named in the finding, with the same 28 px clearance as the shell.
+      expect(report.brandLeft, `${width} ${side}: brand clear of the left bar`).toBeGreaterThanOrEqual(report.leftBarRight);
+      expect(report.toggleRight, `${width} ${side}: theme control clear of the right bar`).toBeLessThanOrEqual(report.rightBarLeft);
+      expect(report.offenders, `${width} ${side}`).toEqual([]);
+      expect(report.overflowX, `${width} ${side}: the top bar does not overflow`).toBeLessThanOrEqual(0);
+    }
+    await ctx.close();
+  });
+}

@@ -13,6 +13,10 @@ export interface TrySound {
   setBusy(text: string | null, clipId?: string): void;
   /** Shows a plain-words message (an error) in the live region. */
   setMessage(text: string): void;
+  /** The side chosen in the Side control now. */
+  side(): TrySide;
+  /** Sets the Side control (a radio checked, nothing played). Used by the demo to show each step's side and to put the person's choice back. */
+  setSide(side: TrySide): void;
 }
 
 /** Options of `mountTrySound`. */
@@ -126,6 +130,10 @@ export function mountTrySound(card: HTMLElement, options: TrySoundOptions): TryS
     },
     setMessage(text) {
       message.textContent = text;
+    },
+    side: chosenSide,
+    setSide(value) {
+      for (const radio of side.querySelectorAll<HTMLInputElement>('input[name="side"]')) radio.checked = radio.value === value;
     },
   };
 }

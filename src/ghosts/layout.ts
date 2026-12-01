@@ -1,9 +1,12 @@
 import { sideOf, type Side } from '../haptics';
 import {
   BEARING_RANGE_DEG,
+  CAPTION_FONT_MIN_PX,
+  CAPTION_FONT_PX,
   CENTRE_ZONE_DEG,
   CLASS_NAMES,
   FIELD_BOTTOM_PX,
+  FIELD_PADDING_MIN_X,
   FIELD_PADDING_X,
   FIELD_TOP_PX,
   GHOST_BOX_MAX_PX,
@@ -13,6 +16,7 @@ import {
   LABEL_HEIGHT_PX,
   LABEL_INSET_PX,
   MAX_GHOSTS,
+  NARROW_FIELD_PX,
   URGENCY_STYLE,
 } from './constants';
 import { wrapCaption, type Measure } from './caption';
@@ -47,12 +51,50 @@ export function ghostBlock(l: GhostLayout): Block {
 const lineMax = (width: number) => width - 2 * LABEL_INSET_PX;
 
 /**
+ * The horizontal padding of the bearing map in a field `width` px wide: `FIELD_PADDING_X` (90 px) from 600 px up, and
+ * below that the same share of the width (never under `FIELD_PADDING_MIN_X`), so a phone's lanes are not squeezed.
+ */
+export function fieldPaddingX(width: number): number {
+  return width >= NARROW_FIELD_PX ? FIELD_PADDING_X : Math.max(FIELD_PADDING_MIN_X, (FIELD_PADDING_X * width) / NARROW_FIELD_PX);
+}
+
+/**
  * The x of the two lane dividers in a field `width` px wide: the edges of the centre lane, `half / 3` either side
  * of the middle, where `half` is the inner half-width. The drawing and the layout share this one definition.
  */
 export function laneEdges(width: number): { left: number; right: number } {
-  const third = (width / 2 - FIELD_PADDING_X) / 3;
+  const third = (width / 2 - fieldPaddingX(width)) / 3;
   return { left: width / 2 - third, right: width / 2 + third };
+}
+
+/**
+ * The x range a caption of a ghost on `side` may use in a narrow field: its lane, from the field edge (8 px in) or
+ * the divider to the divider or the other field edge. Unknown uses the centre lane, where its ghost sits.
+ */
+export function captionLane(side: Side, width: number): { left: number; right: number } {
+  const edges = laneEdges(width);
+  if (side === 'left') return { left: LABEL_INSET_PX, right: edges.left };
+  if (side === 'right') return { left: edges.right, right: width - LABEL_INSET_PX };
+  return edges;
+}
+
+/** The centre x of a caption line `lineWidth` px wide: under the ghost, kept inside the layout's caption range. */
+export function captionCentreX(l: Pick<GhostLayout, 'x' | 'captionLeft' | 'captionRight'>, lineWidth: number): number {
+  return Math.min(Math.max(l.x, l.captionLeft + lineWidth / 2), l.captionRight - lineWidth / 2);
+}
+
+/**
+ * The two caption lines of a narrow field (the class name, then "<side> · <urgency>[ · xN]") and the font size that
+ * fits them in the lane `laneWidth` px wide: 13 px, shrunk towards 12 px when a line is wider. A line that still does
+ * not fit at the chosen size is wrapped (at the separators, then words) so it does. `measure` is at 13 px; widths
+ * scale with the font size.
+ */
+function narrowCaption(className: string, rest: string, laneWidth: number, measure: Measure): { lines: string[]; fontPx: number } {
+  const widest = Math.max(measure(className), measure(rest));
+  const wanted = widest > 0 ? Math.floor(((CAPTION_FONT_PX * laneWidth) / widest) * 10) / 10 : CAPTION_FONT_PX;
+  const fontPx = clamp(CAPTION_FONT_MIN_PX, wanted, CAPTION_FONT_PX);
+  const max = (laneWidth * CAPTION_FONT_PX) / fontPx;
+  return { lines: [...wrapCaption(className, max, measure), ...wrapCaption(rest, max, measure)], fontPx };
 }
 
 /**
@@ -64,7 +106,8 @@ export function laneEdges(width: number): { left: number; right: number } {
 export function laneX(side: Side, bearingDeg: number, width: number): number {
   const cx = width / 2;
   if (side === 'unknown') return cx;
-  const half = cx - FIELD_PADDING_X;
+  const pad = fieldPaddingX(width);
+  const half = cx - pad;
   const third = half / 3;
   const b = clamp(-BEARING_RANGE_DEG, bearingDeg, BEARING_RANGE_DEG);
   const outer = (BEARING_RANGE_DEG - CENTRE_ZONE_DEG);
@@ -72,38 +115,52 @@ export function laneX(side: Side, bearingDeg: number, width: number): number {
   if (side === 'centre') x = cx + clamp(-1, b / CENTRE_ZONE_DEG, 1) * third;
   else if (side === 'left') x = cx - third - clamp(0, (-b - CENTRE_ZONE_DEG) / outer, 1) * (half - third);
   else x = cx + third + clamp(0, (b - CENTRE_ZONE_DEG) / outer, 1) * (half - third);
-  return width >= 2 * FIELD_PADDING_X ? clamp(FIELD_PADDING_X, x, width - FIELD_PADDING_X) : x;
+  return width >= 2 * pad ? clamp(pad, x, width - pad) : x;
 }
 
 /**
  * Lays out one ghost. Pure: x follows the side first (left, centre and right are three lanes of the field) and the
- * bearing inside the lane (negative is left, clamped at 90 degrees, inside a 90 px padding), or the middle when the
- * side is unknown; y follows the row slot; size, outline and glow follow the urgency. The label is the short class
- * name, the side and the urgency. Nothing else of the event changes the result. With `measure` the label wraps into
- * `captionLines` that fit the field less 8 px a side (else it is one line); `rowLines`, the most lines of any
- * ghost on the field, sizes the box so every ghost keeps the same base size.
+ * bearing inside the lane (negative is left, clamped at 90 degrees, inside a 90 px padding, less on a field under
+ * 600 px), or the middle when the side is unknown; y follows the row slot; size, outline and glow follow the
+ * urgency. The label is the short class name, the side and the urgency. Nothing else of the event changes the
+ * result. With `measure` the label wraps into `captionLines` that fit the field less 8 px a side (else it is one
+ * line); on a field under 600 px it is two centred lines (the class name, then side and urgency) that fit the
+ * ghost's lane, at 13 px or down to 12 px. `rowLines`, the most lines of any ghost on the field, sizes the box so
+ * every ghost keeps the same base size.
  */
 export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { row: 0, rows: 1 }, measure?: Measure, rowLines?: number): GhostLayout {
   const { event } = input;
   const side = sideOf(event, input.bearingConfidence);
   const uncertain = side === 'unknown';
   const x = laneX(side, event.bearingDeg ?? 0, field.width);
+  const narrow = field.width < NARROW_FIELD_PX;
+  const pad = fieldPaddingX(field.width);
 
   const u = URGENCY_STYLE[event.urgency];
   const sideText = SIDE_TEXT[side];
   const repeats = input.count !== undefined && input.count > 1 ? ` · x${input.count}` : '';
   const labelText = `${CLASS_NAMES[event.class]} · ${sideText} · ${u.word}${repeats}`;
-  const captionLines = measure ? wrapCaption(labelText, lineMax(field.width), measure) : [labelText];
+  const range = narrow && measure ? captionLane(side, field.width) : { left: LABEL_INSET_PX, right: field.width - LABEL_INSET_PX };
+  let captionLines = [labelText];
+  let captionFontPx = CAPTION_FONT_PX;
+  if (measure && narrow) {
+    const c = narrowCaption(CLASS_NAMES[event.class], `${sideText} · ${u.word}${repeats}`, range.right - range.left, measure);
+    captionLines = c.lines;
+    captionFontPx = c.fontPx;
+  } else if (measure) captionLines = wrapCaption(labelText, lineMax(field.width), measure);
   const slotH = (field.height - FIELD_TOP_PX - FIELD_BOTTOM_PX) / slot.rows;
   // The box is the base size times the urgency scale, but never more than the slot holds with the glow and the
   // label: an urgent ghost is twice the base where there is room, and shrinks back towards the base where there is
   // not (four urgent ghosts in a low field).
-  const base = ghostBasePx(field.height, slot.rows, Math.max(rowLines ?? 1, captionLines.length));
+  let base = ghostBasePx(field.height, slot.rows, Math.max(rowLines ?? 1, captionLines.length));
+  // A narrow field keeps its urgent ghost inside the thinner padding: the base is at most what the padding holds.
+  if (narrow) base = Math.min(base, Math.max(GHOST_BOX_MIN_PX, Math.floor(pad - URGENCY_STYLE.high.glowBlur)));
   const room = slotH - u.glowBlur - GLOW_GAP_PX - Math.max(rowLines ?? 1, captionLines.length) * LABEL_HEIGHT_PX;
   // The lane padding holds half a box plus the glow, so a box never leaves the field: at most 2 * (padding - glow),
   // 144 px for an urgent ghost. A larger base size therefore raises low and medium boxes, and urgent stops at 144.
-  const fits = 2 * (FIELD_PADDING_X - u.glowBlur);
-  const boxPx = Math.max(base, Math.min(base * u.scale, room, fits));
+  const fits = 2 * (pad - u.glowBlur);
+  const raised = Math.max(base, Math.min(base * u.scale, room, fits));
+  const boxPx = narrow ? Math.min(raised, fits) : raised;
   const blockH = boxPx + u.glowBlur + GLOW_GAP_PX + captionLines.length * LABEL_HEIGHT_PX;
   const y = FIELD_TOP_PX + slot.row * slotH + (slotH - blockH) / 2 + boxPx / 2;
 
@@ -122,6 +179,9 @@ export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { 
     urgencyWord: u.word,
     labelText,
     captionLines,
+    captionFontPx,
+    captionLeft: range.left,
+    captionRight: range.right,
   };
 }
 

@@ -260,3 +260,117 @@ test.describe('screenshots', () => {
     });
   }
 });
+
+// Second round (R7 to R9): the side-unknown note, the side picker after the demo and the captions inside their lanes.
+const UNKNOWN_NOTE = 'Side unknown means both microphones heard the sound alike: steady tones such as an alarm, or a device that records the same sound on both channels.';
+const demoButton = (page: Page) => page.getByRole('button', { name: 'Play the demo' });
+const ghostItems = (page: Page) => page.locator('.bb-ghost-field__items li[data-class]');
+const note = (page: Page) => page.locator('.bb-station-ghosts__unknown');
+
+/** Presses Play the demo once the listener is ready and waits for the three ghosts and the end of the demo. */
+async function playDemo(page: Page): Promise<void> {
+  await expect(demoButton(page)).toBeInViewport({ timeout: MODEL_TIMEOUT });
+  await demoButton(page).click();
+  await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
+  // Busy ends with the last run: the chips take presses again.
+  await expect(page.locator('.bb-station-chip[aria-disabled="true"]')).toHaveCount(0, { timeout: MODEL_TIMEOUT });
+}
+
+test.describe('the side-unknown note shows only when it applies (R7)', () => {
+  test('hidden on the empty field and after a demo whose ghosts all have a side; the words are kept', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 60_000);
+    await page.setViewportSize(SIZES[0]);
+    await page.goto('/');
+    // Hidden (the attribute, not an empty line), with its words still in the page.
+    await expect(note(page)).toBeHidden();
+    await expect(note(page)).toHaveAttribute('hidden', '');
+    expect(await note(page).evaluate((e) => getComputedStyle(e).display)).toBe('none');
+    await expect(note(page)).toHaveText(UNKNOWN_NOTE);
+
+    await playDemo(page);
+    const sides = await ghostItems(page).evaluateAll((li) => li.map((l) => (l as HTMLElement).dataset.side));
+    expect(sides).not.toContain('unknown');
+    await expect(note(page)).toBeHidden();
+  });
+});
+
+test.describe('Play the demo gives the side picker back (R8)', () => {
+  const picked = (page: Page) => page.locator('input[name="side"]:checked').getAttribute('value');
+
+  test('the choice from before the demo is back when it ends', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 60_000);
+    await page.setViewportSize(SIZES[0]);
+    await page.goto('/');
+    await page.getByRole('radio', { name: 'Right', exact: true }).check();
+    expect(await picked(page)).toBe('right');
+    await playDemo(page);
+    expect(await picked(page)).toBe('right');
+  });
+
+  test('also when a step fails: the choice is back and the chips work again', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 60_000);
+    await page.setViewportSize(SIZES[0]);
+    // The second step's clip cannot be fetched, so the demo stops there.
+    await page.route('**/clips/doorbell-01.wav', (route) => route.abort());
+    await page.goto('/');
+    await page.getByRole('radio', { name: 'Left', exact: true }).check();
+    await expect(demoButton(page)).toBeInViewport({ timeout: MODEL_TIMEOUT });
+    await demoButton(page).click();
+    await expect(page.locator('.bb-station-try__message')).not.toHaveText('', { timeout: MODEL_TIMEOUT });
+    await expect(page.locator('.bb-station-chip[aria-disabled="true"]')).toHaveCount(0, { timeout: MODEL_TIMEOUT });
+    expect(await picked(page)).toBe('left');
+    await expect(ghostItems(page)).toHaveCount(1);
+  });
+});
+
+test.describe('captions inside their lanes on a phone (R9)', () => {
+  test('390 x 844 after the demo: every caption line box lies inside the lane of its ghost, and the shot is saved', async ({ page }) => {
+    test.setTimeout(MODEL_TIMEOUT + 60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await playDemo(page);
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.fonts.ready);
+    // The ghosts' fade-in is done when the layout data is read from a settled field.
+    await page.waitForTimeout(600);
+
+    const canvasWidth = await page.locator('[data-card="ghosts"] canvas').evaluate((c) => (c as HTMLCanvasElement).clientWidth);
+    expect(canvasWidth).toBeGreaterThan(300);
+    // The lanes, worked out here from the field width: the padding is 90 x width / 600 (not under 48), the lanes are
+    // equal thirds of the inner width, and a caption may reach the field edge (8 px in) on the outer side.
+    const pad = canvasWidth >= 600 ? 90 : Math.max(48, (90 * canvasWidth) / 600);
+    const third = (canvasWidth / 2 - pad) / 3;
+    const dividers = { left: canvasWidth / 2 - third, right: canvasWidth / 2 + third };
+    const lanes = {
+      left: { from: 0, to: dividers.left },
+      centre: { from: dividers.left, to: dividers.right },
+      unknown: { from: dividers.left, to: dividers.right },
+      right: { from: dividers.right, to: canvasWidth },
+    } as const;
+
+    const items = await ghostItems(page).evaluateAll((lis) =>
+      lis.map((li) => {
+        const d = (li as HTMLElement).dataset;
+        return { cls: d.class!, side: d.side as 'left' | 'centre' | 'right' | 'unknown', font: Number(d.captionFont), caption: d.caption!, boxes: JSON.parse(d.captionBoxes!) as [number, number][] };
+      }),
+    );
+    expect(items.map((i) => `${i.cls} ${i.side}`)).toEqual(['baby centre', 'doorbell right', 'knock left']);
+    for (const item of items) {
+      const lane = lanes[item.side];
+      const lines = item.caption.split('\n');
+      // Two centred lines at least: the class name, then the side and the urgency.
+      expect(lines.length, `${item.cls} caption lines`).toBeGreaterThanOrEqual(2);
+      expect(lines[0]).toBe(item.cls === 'baby' ? 'Baby' : item.cls === 'doorbell' ? 'Doorbell' : 'Knock');
+      expect(item.font).toBeGreaterThanOrEqual(12);
+      expect(item.font).toBeLessThanOrEqual(13);
+      expect(item.boxes).toHaveLength(lines.length);
+      for (const [left, right] of item.boxes) {
+        expect(left, `${item.cls} line starts inside its lane`).toBeGreaterThanOrEqual(lane.from - 0.5);
+        expect(right, `${item.cls} line ends inside its lane`).toBeLessThanOrEqual(lane.to + 0.5);
+      }
+    }
+    // The three ghosts have a side, so the note stays hidden.
+    await expect(note(page)).toBeHidden();
+    await page.locator('[data-card="ghosts"]').screenshot({ path: resolve(SCREENSHOTS, 'polish-390-captions.png') });
+  });
+});

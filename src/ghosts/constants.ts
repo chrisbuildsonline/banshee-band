@@ -44,6 +44,14 @@ export const DRIFT_PX = 4;
  * larger than `2 * (padding - glow)`, so a ghost never leaves the field, whatever `GHOST_BOX_MAX_PX` is.
  */
 export const FIELD_PADDING_X = 90;
+/** Fields narrower than this (a phone) use the narrow layout: scaled padding, two-line captions inside their lane. */
+export const NARROW_FIELD_PX = 600;
+/** Smallest horizontal padding of a narrow field, px. */
+export const FIELD_PADDING_MIN_X = 48;
+/** Caption font size, px (`labelFont`). A narrow field may shrink it, never below `CAPTION_FONT_MIN_PX`. */
+export const CAPTION_FONT_PX = 13;
+/** Smallest caption font size of a narrow field, px. */
+export const CAPTION_FONT_MIN_PX = 12;
 /** Top margin of the field, px. */
 export const FIELD_TOP_PX = 8;
 /** Bottom margin of the field, px; holds the axis and the words under it. */

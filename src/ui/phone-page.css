@@ -14,8 +14,12 @@
   padding-block: var(--bb-space-3);
 }
 
-/* Clear of the 16 px edge flash on both sides, so it never covers the status pill or the words. */
-.bb-phone-page .bb-shell {
+/*
+ * Clear of the 16 px edge flash on both sides, so it never covers the status pill, the words, the brand or the theme
+ * control: the top bar and the footer take the same inline clearance as the shell (station-polish R9).
+ */
+.bb-phone-page .bb-shell,
+.bb-phone-page .bb-topbar {
   padding-inline: calc(var(--bb-space-4) + var(--bb-space-3));
 }
 

@@ -1,7 +1,7 @@
 import type { Urgency } from '../events';
 import { fogAt, particlesAt, PARTICLE_FLASH_ALPHA, type Rect } from './atmosphere';
-import { ARC_INSET_PX, AXIS_WORD_GAP_PX, AXIS_Y_FROM_BOTTOM_PX, DIVIDER_ALPHA, DIVIDER_DASH, DRIFT_PX, FADE_MS, FIELD_TOP_PX, LABEL_HEIGHT_PX, LABEL_INSET_PX } from './constants';
-import { labelTop, laneEdges } from './layout';
+import { ARC_INSET_PX, AXIS_WORD_GAP_PX, AXIS_Y_FROM_BOTTOM_PX, CAPTION_FONT_PX, DIVIDER_ALPHA, DIVIDER_DASH, DRIFT_PX, FADE_MS, FIELD_TOP_PX, LABEL_HEIGHT_PX } from './constants';
+import { captionCentreX, labelTop, laneEdges } from './layout';
 import { clampRingRadius, ringsFor } from './ripple';
 import { dashFor, pathLength, shapeParts } from './outline';
 import { SHAPE_BOX } from './shapes';
@@ -101,9 +101,9 @@ function pathOf(state: DrawState, key: string, d: string = key): Path2D {
   return p;
 }
 
-/** The canvas font of the ghost labels (13 px, weight 500) in the token font family. Measured and drawn with the same. */
-export function labelFont(family: string): string {
-  return `500 13px ${family}`;
+/** The canvas font of the ghost labels (13 px by default, weight 500) in the token font family. Measured and drawn with the same. */
+export function labelFont(family: string, px: number = CAPTION_FONT_PX): string {
+  return `500 ${px}px ${family}`;
 }
 
 /**
@@ -282,15 +282,16 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   ctx.restore();
 
   ctx.globalAlpha = labelAlpha;
-  ctx.font = labelFont(colours.font);
+  ctx.font = labelFont(colours.font, l.captionFontPx);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillStyle = colours.text;
-  // The layout wrapped the label to fit; each line is centred under the ghost and kept 8 px inside the field.
+  // The layout wrapped the label to fit; each line is centred under the ghost and kept inside the layout's caption
+  // range (the field less 8 px, or the ghost's lane on a narrow field).
   const top = labelTop(l);
   const placed = l.captionLines.map((line) => {
     const w = ctx.measureText(line).width;
-    return { line, w, x: Math.min(Math.max(l.x, LABEL_INSET_PX + w / 2), size.width - LABEL_INSET_PX - w / 2) };
+    return { line, w, x: captionCentreX(l, w) };
   });
   // Over the atmosphere the label sits on a chip of the card surface, so the clear space around text reads as a
   // label, not a hole in the fog.

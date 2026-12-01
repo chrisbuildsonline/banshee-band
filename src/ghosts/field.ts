@@ -1,9 +1,9 @@
 import { excludedRects, flashStrength, PARTICLE_FLASH_MS, type Rect } from './atmosphere';
-import { LABEL_HEIGHT_PX } from './constants';
+import { LABEL_HEIGHT_PX, CAPTION_FONT_PX } from './constants';
 import { drawField, labelFont, parseDurationMs, type FieldColours } from './draw';
 import { acceptInput } from './input';
 import { sideOf } from '../haptics';
-import { labelTop, layoutGhosts } from './layout';
+import { captionCentreX, labelTop, layoutGhosts } from './layout';
 import { createGhostSet, resolveTtl } from './life';
 import { boxText, canvasSummary, dataX, EMPTY_TEXT, listItemText } from './text';
 import { trailAlpha } from './trail';
@@ -144,9 +144,9 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
   function updateExclude(): void {
     if (!withAtmosphere) return;
     const blocks: Rect[] = layouts.map((l) => {
-      const width = Math.max(0, ...l.captionLines.map((line) => measure(line)));
+      const width = Math.max(0, ...l.captionLines.map((line) => measureAt(line, l.captionFontPx)));
       const top = labelTop(l);
-      return { x: l.x - width / 2, y: top, width, height: l.captionLines.length * LABEL_HEIGHT_PX };
+      return { x: captionCentreX(l, width) - width / 2, y: top, width, height: l.captionLines.length * LABEL_HEIGHT_PX };
     });
     let overlay: Rect | null = null;
     const o = options.overlay?.();
@@ -158,11 +158,29 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     exclude = excludedRects(blocks, overlay, TEXT_PAD_PX);
   }
 
-  /** Label widths as drawn: the canvas's own measure in the label font. */
+  /** Label widths as drawn: the canvas's own measure in the label font (13 px; the layout scales it for a smaller font). */
   function measure(text: string): number {
+    return measureAt(text, CAPTION_FONT_PX);
+  }
+
+  /** The width of a label line at a font size, as the canvas measures it. */
+  function measureAt(text: string, px: number): number {
     if (!ctx) return 0;
-    ctx.font = labelFont(colours.font);
+    ctx.font = labelFont(colours.font, px);
     return ctx.measureText(text).width;
+  }
+
+  /** The caption's data attributes: its lines, font size, lane range and the x range of every line (field px, 2 decimals). */
+  function setCaptionData(li: HTMLElement, l: GhostLayout): void {
+    li.dataset.caption = l.captionLines.join('\n');
+    li.dataset.captionFont = String(l.captionFontPx);
+    li.dataset.captionRange = `${Number(l.captionLeft.toFixed(2))},${Number(l.captionRight.toFixed(2))}`;
+    const boxes = l.captionLines.map((line) => {
+      const w = measureAt(line, l.captionFontPx);
+      const x = captionCentreX(l, w);
+      return [Number((x - w / 2).toFixed(2)), Number((x + w / 2).toFixed(2))];
+    });
+    li.dataset.captionBoxes = JSON.stringify(boxes);
   }
 
   function relayout(): void {
@@ -171,7 +189,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
       if (!layouts[i]) return;
       li.dataset.x = dataX(layouts[i].x, size.width);
       li.dataset.box = boxText(layouts[i].boxPx);
-      li.dataset.caption = layouts[i].captionLines.join('\n');
+      setCaptionData(li, layouts[i]);
     });
   }
 
@@ -191,7 +209,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
         li.dataset.urgency = t.urgency;
         li.dataset.x = dataX(layouts[i].x, size.width);
         li.dataset.box = boxText(layouts[i].boxPx);
-        li.dataset.caption = layouts[i].captionLines.join('\n');
+        setCaptionData(li, layouts[i]);
         return li;
       }),
     );
@@ -237,6 +255,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     draw();
     if (!wantsLoop()) stopLoop();
     else startLoop();
+    options.onChange?.(layouts.map((l) => ({ ...l })));
   }
 
   function onExpiry(): void {

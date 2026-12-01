@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SOUND_CLASSES, type Urgency } from '../../src/events';
 import { CENTRE_DEG } from '../../src/haptics/constants';
 import { CENTRE_ZONE_DEG, CLASS_NAMES } from '../../src/ghosts/constants';
-import { ghostBasePx, ghostBlock, laneEdges, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
+import { fieldPaddingX, ghostBasePx, ghostBlock, laneEdges, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
 import { SHAPES } from '../../src/ghosts/shapes';
 import { at, ghostInput } from './helpers/inputs';
 
@@ -24,13 +24,15 @@ describe('layoutGhost: lanes and bearing (ghost-axis R2)', () => {
       const { left } = laneEdges(width);
       expect(l.side).toBe('left');
       expect(l.x).toBeLessThanOrEqual(left);
-      expect(l.x).toBeGreaterThanOrEqual(90);
+      expect(l.x).toBeGreaterThanOrEqual(fieldPaddingX(width));
     }
   });
 
   it('gives the lane edges the dividers use', () => {
     expect(laneEdges(600)).toEqual({ left: 230, right: 370 });
-    expect(laneEdges(200)).toEqual({ left: 100 - 10 / 3, right: 100 + 10 / 3 });
+    // Under 600 px the padding scales down (station-polish R9): 48 px at 200 px, so the inner half is 52.
+    expect(laneEdges(200).left).toBeCloseTo(100 - 52 / 3, 10);
+    expect(laneEdges(200).right).toBeCloseTo(100 + 52 / 3, 10);
   });
 
   it('keeps CENTRE_ZONE_DEG equal to the centre zone of sideOf', () => {
@@ -38,9 +40,9 @@ describe('layoutGhost: lanes and bearing (ghost-axis R2)', () => {
     expect(CENTRE_ZONE_DEG).toBe(15);
   });
 
-  it('keeps the padding on a 200 px field', () => {
-    expect(layoutGhost(at(-90), { width: 200, height: 400 }).x).toBe(90);
-    expect(layoutGhost(at(90), { width: 200, height: 400 }).x).toBe(110);
+  it('keeps the (scaled) padding on a 200 px field', () => {
+    expect(layoutGhost(at(-90), { width: 200, height: 400 }).x).toBe(48);
+    expect(layoutGhost(at(90), { width: 200, height: 400 }).x).toBe(152);
   });
 
   it('puts an uncertain ghost at the centre whatever the bearing says', () => {
@@ -205,7 +207,9 @@ describe('layoutGhosts: rows (R5)', () => {
 });
 
 describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
+  // Wide fields (600 px and more) wrap one line at the separators; the narrow fields are in caption-lane.test.ts.
   const mono = (s: string) => s.length * 14;
+  const wide = (s: string) => s.length * 30;
   const H360 = { width: 390, height: 360 };
   const long = (urgency: Urgency) => at(0, { class: 'vehicle', urgency });
 
@@ -216,16 +220,16 @@ describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
   });
 
   it('wraps a caption wider than the field minus 16 px, with the measure given', () => {
-    // "Vehicle · Centre · Medium" is 25 characters = 350 px; the line is 390 - 16 = 374 px.
-    expect(layoutGhosts([long('medium')], H360, mono)[0].captionLines).toHaveLength(1);
-    const [l] = layoutGhosts([long('medium')], { width: 280, height: 360 }, mono);
+    // "Vehicle · Centre · Medium" is 25 characters = 750 px at 30 px a character; the line is 600 - 16 = 584 px.
+    expect(layoutGhosts([long('medium')], { width: 600, height: 360 }, mono)[0].captionLines).toHaveLength(1);
+    const [l] = layoutGhosts([long('medium')], { width: 600, height: 360 }, wide);
     expect(l.captionLines).toEqual(['Vehicle · Centre', 'Medium']);
-    for (const line of l.captionLines) expect(mono(line)).toBeLessThanOrEqual(280 - 16);
+    for (const line of l.captionLines) expect(wide(line)).toBeLessThanOrEqual(600 - 16);
   });
 
   it('makes room for the extra lines: the block grows by a line, the base box shrinks, the base stays in 32 to 120', () => {
     const one = layoutGhosts([long('high')], { width: 600, height: 360 }, mono)[0];
-    const two = layoutGhosts([long('high')], { width: 280, height: 360 }, mono)[0];
+    const two = layoutGhosts([long('high')], { width: 600, height: 360 }, wide)[0];
     expect(two.captionLines).toHaveLength(2);
     expect(ghostBlock(two).bottom - labelTopOf(two)).toBe(32);
     expect(ghostBlock(one).bottom - labelTopOf(one)).toBe(16);
@@ -301,17 +305,21 @@ describe('bigger ghosts (fast-hero R4)', () => {
     for (const l of ls) expect(l.boxPx).toBeGreaterThanOrEqual(80);
   });
 
-  it('never makes a box wider than the lane padding holds: at most 2 * (90 - glow), so 144 px urgent, and it grows with urgency', () => {
+  it('never makes a box wider than the lane padding holds: at most 2 * (padding - glow), and it grows with urgency', () => {
+    // At 390 px the padding is 58.5 (station-polish R9), so an urgent box is at most 81 px and the base is at most 40.
+    const pad = fieldPaddingX(390);
     for (const height of [400, 720, 2000]) {
       const [low, medium, high] = (['low', 'medium', 'high'] as const).map((u) => layoutGhost(at(-90, { urgency: u }), { width: 390, height }));
-      expect(high.boxPx).toBeLessThanOrEqual(144);
-      expect(medium.boxPx).toBeLessThanOrEqual(2 * (90 - 8));
+      expect(high.boxPx).toBeLessThanOrEqual(2 * (pad - 18));
+      expect(medium.boxPx).toBeLessThanOrEqual(2 * (pad - 8));
       expect(low.boxPx).toBeLessThanOrEqual(120);
       expect(low.boxPx).toBeLessThanOrEqual(medium.boxPx);
       expect(medium.boxPx).toBeLessThanOrEqual(high.boxPx);
-      // Whole inside the field: half the box and the glow fit in the 90 px of padding.
+      // Whole inside the field: half the box and the glow fit in the padding.
       expect(low.x - low.boxPx / 2 - low.glowBlur).toBeGreaterThanOrEqual(0);
       expect(high.x - high.boxPx / 2 - high.glowBlur).toBeGreaterThanOrEqual(0);
     }
+    // A wide field keeps the old limit: 144 px urgent.
+    expect(layoutGhost(at(-90, { urgency: 'high' }), { width: 1440, height: 2000 }).boxPx).toBeLessThanOrEqual(144);
   });
 });

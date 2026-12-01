@@ -52,6 +52,11 @@ export interface GhostLayout {
   labelText: string;
   /** The label as drawn, one entry per line: `labelText` wrapped to the field width (`wrapCaption`), never shortened. */
   captionLines: string[];
+  /** Font size of the caption in px: 13, or 12 to 13 where a narrow field shrinks it to fit the lane. */
+  captionFontPx: number;
+  /** The x range the caption lines must stay inside: the field less 8 px a side, or (narrow field) the ghost's lane. */
+  captionLeft: number;
+  captionRight: number;
 }
 
 /** The vertical extent of a ghost body, its glow gap and its label lines, CSS px. */
@@ -78,6 +83,8 @@ export interface GhostFieldOptions {
   overlay?: () => HTMLElement | null;
   /** Seed of the motes. Default 1. */
   seed?: number;
+  /** Called after the set of ghosts changed (a sound arrived, merged, expired or was cleared), with copies of the layouts, newest first. */
+  onChange?: (ghosts: readonly GhostLayout[]) => void;
 }
 
 /** The mounted ghost field. */

@@ -12,7 +12,7 @@ export { SHAPE_BOX, SHAPES } from './shapes';
 export { dashFor, pathLength, shapeParts } from './outline';
 export { acceptInput } from './input';
 export { wrapCaption, type Measure } from './caption';
-export { ghostBasePx, ghostBlock, labelTop, laneEdges, laneX, layoutGhost, layoutGhosts } from './layout';
+export { captionCentreX, captionLane, fieldPaddingX, ghostBasePx, ghostBlock, labelTop, laneEdges, laneX, layoutGhost, layoutGhosts } from './layout';
 export { clampRingRadius } from './ripple';
 export { createGhostSet, resolveTtl, type GhostSet, type LiveGhost } from './life';
 export { boxText, canvasSummary, dataX, EMPTY_TEXT, listItemText, type GhostText } from './text';

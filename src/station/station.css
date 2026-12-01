@@ -583,6 +583,11 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   line-height: var(--bb-type-caption-line);
 }
 
+/* The note is in the page only while a ghost has an unknown side (station-polish R6): hidden, not empty. */
+.bb-station-ghosts__unknown[hidden] {
+  display: none;
+}
+
 /*
  * Latency figure: onset to output, a big number with its muted unit, a muted label over it and a muted note
  * under it. It sits on the card surface: no tile, no border, no new colour. Under the heading on the phone.
