@@ -13,7 +13,7 @@ describe('Phone band card words (phone-band R7.3, R7.6)', () => {
     expect(cardStatusText({ kind: 'paired', bands: 3, localOnly: false, hasUrl: true })).toBe('3 phone bands connected');
     expect(cardStatusText({ kind: 'lost' })).toBe('Lost the phone relay. Reconnecting…');
     expect(cardStatusText({ kind: 'full' })).toBe('This room already has 8 devices. Press New room.');
-    expect(cardStatusText({ kind: 'too-many' })).toMatch(/already has 4 phone rooms open/);
+    expect(cardStatusText({ kind: 'too-many' })).toMatch(/already has the most phone rooms the server allows/);
   });
 
   it('says what the phone told the station', () => {

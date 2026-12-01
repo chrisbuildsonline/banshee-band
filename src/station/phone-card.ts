@@ -54,7 +54,7 @@ export function cardStatusText(s: CardState): string {
     case 'full':
       return 'This room already has 8 devices. Press New room.';
     case 'too-many':
-      return 'This computer already has 4 phone rooms open. Close another station tab, or try again in a minute.';
+      return 'This computer already has the most phone rooms the server allows. Close another station tab, or try again in a minute.';
   }
 }
 
