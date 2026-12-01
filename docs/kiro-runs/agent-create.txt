@@ -1,0 +1,69 @@
+# kiro-cli run: agent-create
+# date: 2026-12-01T10:10:16.748Z
+# command: kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write,execute_bash "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: e5a8d71
+# exit code: 0  duration: 31.8 s
+
+## prompt
+Create a custom Kiro agent for this repo. Read .kiro/steering/*.md, .kiro/settings/mcp.json, package.json and ~/.kiro/agents/agent_config.json.example first.
+
+Write exactly one file: .kiro/agents/banshee-builder.json. It is the agent we will run with `kiro-cli chat --no-interactive --agent banshee-builder` to build features of Banshee Band end to end: it writes or updates a spec in .kiro/specs/<feature>/ (requirements in WHEN/SHALL form, design, numbered tasks that each name a test file, a Gate line), then implements the tasks test first, runs the tests and ticks the tasks.
+
+What the config must say:
+- name "banshee-builder", a one-line description.
+- prompt: a short system prompt (plain text, a few sentences) that makes it follow the steering (tokens only, no hard-coded colours, accessibility rules, privacy), work spec first and test first, never call real network services, never start dev servers or run the Playwright e2e suite (the reviewer runs those), never run git commit or git push, and end every run with a summary of the files it changed and the test commands it ran with their results.
+- resources: the steering files (file://.kiro/steering/**/*.md) and README.md, so every run starts with them.
+- tools and allowedTools so it can run unattended: reading, writing, grep, glob and shell. Include the banshee-log MCP server from .kiro/settings/mcp.json (includeMcpJson true) and allow its two read-only tools.
+- toolsSettings: limit writes to src/**, tests/**, e2e/**, .kiro/specs/**, design/** and public/** (never .kiro/steering, .kiro/agents, .kiro/hooks, docs/kiro-runs or package.json), and limit shell to the test and check commands: bunx vitest run ..., bun run typecheck, bun run hooks:spec-tests, bun test, ls, cat, grep, sed -n, wc. Deny git commit, git push, rm -rf and any server start (vite, bun run dev, bun run preview, playwright).
+- Use only fields that appear in the example file, so `kiro-cli agent validate --path .kiro/agents/banshee-builder.json` passes. Run that command after writing the file and fix anything it reports.
+
+Do not change any other file. Do not commit. End with the final JSON and the validate output.
+
+## stdout
+I wrote `.kiro/agents/banshee-builder.json`. `kiro-cli agent validate --path .kiro/agents/banshee-builder.json` exited 0 and printed nothing, so there were no errors to fix. I haven't run the agent itself. `git status` shows only the new `.kiro/agents/` folder from me. `scripts/kiro-run.ts` also shows as modified, but I didn't touch it.
+
+I read the steering files, `mcp.json`, `package.json` and the example config. Only the contents of `product.md`, `tech.md`, `structure.md`, `accessibility.md` and `privacy.md` were in the context you gave me, so I didn't read `pattern-language.md` or `halloween-style.md`. The agent loads all of them through the resource glob. The config uses only fields that appear in the example.
+
+```json
+{
+  "name": "banshee-builder",
+  "description": "Builds Banshee Band features end to end: spec in .kiro/specs, failing tests first, then code, then ticked tasks.",
+  "prompt": "You build features for Banshee Band, an aid for Deaf and hard-of-hearing people. Follow the steering files loaded with this agent: use design tokens only and no hard-coded colours, meet the accessibility rules (never colour alone, text and haptic forms for every alert, keyboard, reduced motion), and keep audio on the device with no network calls in the audio path. Work spec first: write or update .kiro/specs/<feature>/ with requirements in WHEN/SHALL form, a design, numbered tasks that each name a test file, and a Gate line. Then work test first: write each failing test, implement the code, run the tests and tick the task. Never call real network services. Never start a dev server or preview server and never run the Playwright e2e suite, because the reviewer runs those. Never run git commit or git push. End every run with a summary of the files you changed and the test commands you ran with their results.",
+  "mcpServers": {},
+  "tools": ["read", "write", "shell", "grep", "glob", "@banshee-log"],
+  "toolAliases": {},
+  "allowedTools": ["read", "write", "shell", "grep", "glob", "@banshee-log/recent_events", "@banshee-log/event_stats"],
+  "resources": ["file://.kiro/steering/**/*.md", "file://README.md"],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": ["src/**", "tests/**", "e2e/**", ".kiro/specs/**", "design/**", "public/**"],
+      "deniedPaths": [".kiro/steering/**", ".kiro/agents/**", ".kiro/hooks/**", "docs/kiro-runs/**", "package.json"]
+    },
+    "shell": {
+      "allowedCommands": ["bunx vitest run.*", "bun run typecheck", "bun run hooks:spec-tests", "bun test.*", "ls.*", "cat .*", "grep .*", "sed -n .*", "wc .*"],
+      "deniedCommands": ["git commit.*", "git push.*", "rm -rf.*", ".*vite.*", ".*bun run dev.*", ".*bun run preview.*", ".*playwright.*"],
+      "autoAllowReadonly": false
+    }
+  },
+  "includeMcpJson": true,
+  "model": null
+}
+```
+
+The file on disk is formatted with one array item per line. The JSON above is the same content, compacted.
+
+- **Tools:** the `@banshee-log` server is in `tools`, but only `recent_events` and `event_stats` are in `allowedTools`. `replay_clip` isn't pre-approved, so it would stop an unattended run for approval.
+- **Write limits:** `allowedPaths` only auto-approves writes to the listed folders. A write elsewhere, or to a denied path such as `package.json`, will be refused or will stop the run for approval.
+- **Shell patterns:** the allowed and denied command entries are regular expressions. I haven't tested them against real runs, so check that `bunx vitest run tests/...` is allowed and that a `git commit` is blocked.
+- **Broad deny patterns:** `.*vite.*` also blocks any command that mentions "vite" in its arguments, for example a `grep vite`.
+
+## stderr
+[tool] Running: cat ~/.kiro/agents/agent_config.json.example; echo ----; cat .kiro/settings/mcp.json; echo ----; cat package.json; ls .kiro/steering .kiro/agents
+[tool] status: Completed
+[tool] Creating banshee-builder.json
+[tool] Running: kiro-cli agent validate --path .kiro/agents/banshee-builder.json 2>&1; git status --short
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: which kiro-cli; kiro-cli agent validate --path .kiro/agents/banshee-builder.json; echo "exit=$?"; kiro-cli agent --help 2>&1 | head -20
+[tool] status: Completed

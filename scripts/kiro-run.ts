@@ -1,7 +1,8 @@
 // `bun run kiro:run <name> <prompt file> [trusted tools]`: runs one kiro-cli chat in this repo, non-interactive,
 // and saves the whole run unedited to docs/kiro-runs/<name>.txt: a header (date, command, kiro-cli version,
 // git commit, exit code), the prompt, then kiro-cli's raw stdout and stderr. Tool calls show on stderr.
-// Trusted tools default to fs_read,fs_write; pass e.g. "fs_read,@banshee-log" to let an MCP server answer.
+// Trusted tools default to fs_read,fs_write; pass e.g. "fs_read,@banshee-log" to let an MCP server answer, or
+// "agent:<name>" to run as a custom agent from .kiro/agents/ (its own allowed tools then apply).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -14,7 +15,8 @@ if (!name || !/^[a-z0-9-]+$/.test(name) || !promptFile) {
 }
 
 const prompt = readFileSync(promptFile, 'utf8').trim();
-const args = ['chat', '--no-interactive', `--trust-tools=${tools}`, prompt];
+const agent = tools.startsWith('agent:') ? tools.slice('agent:'.length) : null;
+const args = agent ? ['chat', '--no-interactive', '--agent', agent, prompt] : ['chat', '--no-interactive', `--trust-tools=${tools}`, prompt];
 const text = (cmd: string, a: string[]) => spawnSync(cmd, a, { cwd: root, encoding: 'utf8' }).stdout?.trim() ?? '';
 const version = text('kiro-cli', ['--version']);
 const commit = text('git', ['rev-parse', '--short', 'HEAD']);
@@ -25,7 +27,7 @@ const seconds = ((Date.now() - started.getTime()) / 1000).toFixed(1);
 const out = [
   `# kiro-cli run: ${name}`,
   `# date: ${started.toISOString()}`,
-  `# command: kiro-cli chat --no-interactive --trust-tools=${tools} "<prompt below>"`,
+  agent ? `# command: kiro-cli chat --no-interactive --agent ${agent} "<prompt below>"` : `# command: kiro-cli chat --no-interactive --trust-tools=${tools} "<prompt below>"`,
   `# version: ${version}`,
   `# repo commit before the run: ${commit}`,
   `# exit code: ${r.status}  duration: ${seconds} s`,

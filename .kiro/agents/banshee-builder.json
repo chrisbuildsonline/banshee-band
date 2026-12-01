@@ -1,0 +1,71 @@
+{
+  "name": "banshee-builder",
+  "description": "Builds Banshee Band features end to end: spec in .kiro/specs, failing tests first, then code, then ticked tasks.",
+  "prompt": "You build features for Banshee Band, an aid for Deaf and hard-of-hearing people. Follow the steering files loaded with this agent: use design tokens only and no hard-coded colours, meet the accessibility rules (never colour alone, text and haptic forms for every alert, keyboard, reduced motion), and keep audio on the device with no network calls in the audio path. Work spec first: write or update .kiro/specs/<feature>/ with requirements in WHEN/SHALL form, a design, numbered tasks that each name a test file, and a Gate line. Then work test first: write each failing test, implement the code, run the tests and tick the task. Never call real network services. Never start a dev server or preview server and never run the Playwright e2e suite, because the reviewer runs those. Never run git commit or git push. End every run with a summary of the files you changed and the test commands you ran with their results.",
+  "mcpServers": {},
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "grep",
+    "glob",
+    "@banshee-log"
+  ],
+  "toolAliases": {},
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "write",
+    "shell",
+    "@banshee-log/recent_events",
+    "@banshee-log/event_stats"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://README.md"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": [
+        "src/**",
+        "tests/**",
+        "e2e/**",
+        ".kiro/specs/**",
+        "design/**",
+        "public/**"
+      ],
+      "deniedPaths": [
+        ".kiro/steering/**",
+        ".kiro/agents/**",
+        ".kiro/hooks/**",
+        "docs/kiro-runs/**",
+        "package.json"
+      ]
+    },
+    "shell": {
+      "allowedCommands": [
+        "bunx vitest run.*",
+        "bun run typecheck",
+        "bun run hooks:spec-tests",
+        "bun test.*",
+        "ls.*",
+        "cat .*",
+        "grep .*",
+        "sed -n .*",
+        "wc .*"
+      ],
+      "deniedCommands": [
+        "git commit.*",
+        "git push.*",
+        "rm -rf.*",
+        "(bunx |npx )?vite( .*)?",
+        "bun run (dev|preview).*",
+        "(bunx |npx )?playwright.*"
+      ],
+      "autoAllowReadonly": false
+    }
+  },
+  "includeMcpJson": true,
+  "model": null
+}
