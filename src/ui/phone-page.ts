@@ -3,7 +3,7 @@
 // the side, flashes the screen edge on that side, and says it in words. One tap is needed before a page may
 // vibrate. Nothing is stored; only /relay/ of this origin is called.
 import { createGlyph } from '../ghosts';
-import { browserEnv, createPoster, isToken, joinRoom, normaliseRoom, phoneVibration, phoneView, type RelayMessage, type RoomState } from '../relay';
+import { browserEnv, createPoster, isToken, joinRoom, normaliseRoom, phoneVibration, phoneView, PREVIEW_ALERTS, PREVIEW_STEP_MS, type RelayMessage, type RoomState } from '../relay';
 import { initThemeControl } from './theme';
 
 type Alert = Extract<RelayMessage, { kind: 'alert' }>;
@@ -18,6 +18,7 @@ export const PHONE_STATES = Object.freeze({
   connected: { word: 'Station connected', glyph: 'dot', tint: 'accent', draw: '<circle cx="6" cy="6" r="4" fill="currentColor"/>' },
   'no-station': { word: 'Station not found', glyph: 'cross', tint: 'neutral', draw: '<path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
   reconnecting: { word: 'Reconnecting…', glyph: 'triangle', tint: 'neutral', draw: '<path d="M6 1.5 11 10.5H1z" fill="currentColor"/>' },
+  preview: { word: 'Preview', glyph: 'play', tint: 'neutral', draw: '<path d="M3.5 2v8l7-4z" fill="currentColor"/>' },
 } as const);
 
 /** The page's lines, word for word. */
@@ -33,6 +34,7 @@ export const PHONE_TEXT = Object.freeze({
   gone: 'This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again.',
   idle: 'Waiting for a sound',
   gotIt: 'Got it',
+  preview: 'A preview: these alerts are examples, not sounds heard here. Pair a phone on the station to wear the band.',
 });
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -71,6 +73,8 @@ function main(): void {
   const params = new URLSearchParams(location.search);
   const room = normaliseRoom(params.get('room'));
   const key = params.get('key');
+  // ?preview=1 plays example alerts in a loop, with no station and no relay (the station's preview panel).
+  const preview = params.get('preview') === '1';
 
   const stage = el('section', 'bb-card bb-phone__stage');
   stage.setAttribute('aria-label', 'Latest alert');
@@ -92,7 +96,7 @@ function main(): void {
   visual.append(createGlyph('other', 'low'));
   visual.dataset.idle = '';
 
-  if (!room || !isToken(key)) {
+  if (!preview && (!room || !isToken(key))) {
     // A bad link shows only what to do: no ghost and no "Waiting for a sound" beside it.
     stage.remove();
     notes.append(el('p', 'bb-phone__note bb-phone__note--lead', PHONE_TEXT.badLink));
@@ -103,7 +107,7 @@ function main(): void {
   const nav = navigator as Navigator & { vibrate?: (p: number | number[]) => boolean; wakeLock?: { request(type: 'screen'): Promise<unknown> } };
   const canVibrate = typeof nav.vibrate === 'function';
   let armed = false;
-  const post = createPoster(env, room, 'band', key);
+  const post = room && isToken(key) ? createPoster(env, room, 'band', key) : () => undefined;
   const hello = () => post({ v: 1, kind: 'hello', vibrate: canVibrate, armed });
 
   const pill = el('span', 'bb-status');
@@ -187,7 +191,7 @@ function main(): void {
     // The station's label words: "Left · Medium", "Centre · Urgent".
     detail.textContent = `${view.sideWord} · ${view.urgencyWord}`;
     before.textContent = PHONE_TEXT.beforeTap;
-    before.hidden = armed || !canVibrate;
+    before.hidden = preview || armed || !canVibrate;
     // An urgent alert takes over the screen; one that is not urgent ends it (R18.4, R18.8).
     setUrgent(view.urgent);
     document.body.dataset.edge = view.edge;
@@ -196,6 +200,19 @@ function main(): void {
     live.textContent = '';
     queueMicrotask(() => (live.textContent = view.announcement));
   };
+
+  if (preview || !room || !isToken(key)) {
+    setState('preview');
+    wear.hidden = true;
+    tapLine.textContent = PHONE_TEXT.preview;
+    // Example alerts every few seconds would be noise to a screen reader; the words on screen still change.
+    live.setAttribute('aria-live', 'off');
+    let i = 0;
+    const next = () => show(PREVIEW_ALERTS[i++ % PREVIEW_ALERTS.length]);
+    next();
+    setInterval(next, PREVIEW_STEP_MS);
+    return;
+  }
 
   const onState = (s: RoomState) => {
     if (s === 'reconnecting') setState('reconnecting');
