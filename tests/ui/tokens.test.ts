@@ -99,9 +99,11 @@ describe('shape and single accent', () => {
     expect(unlisted, `Colour tokens without a Hue entry: ${unlisted.join(', ')}`).toEqual([]);
   });
 
-  it('has exactly one accent family: every hue-bearing token is neutral or accent', () => {
+  it('has one accent family and one urgent family: every hue-bearing token is neutral, accent or urgent', () => {
     const families = new Set(Object.values(hues).filter((h) => h !== 'neutral'));
-    expect([...families]).toEqual(['accent']);
+    expect([...families].sort()).toEqual(['accent', 'urgent']);
+    const urgentMisnamed = Object.entries(hues).filter(([name, h]) => h === 'urgent' && !/^--bb-urgent-.+$/.test(name)).map(([name]) => name);
+    expect(urgentMisnamed, `Urgent hue on a token outside --bb-urgent-*: ${urgentMisnamed.join(', ')}`).toEqual([]);
     const misnamed = Object.entries(hues).filter(([name, h]) => h === 'accent' && !ACCENT_FAMILY.test(name)).map(([name]) => name);
     expect(misnamed, `Accent hue on a token outside the accent family: ${misnamed.join(', ')}`).toEqual([]);
   });

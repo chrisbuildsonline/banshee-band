@@ -18,6 +18,9 @@ export interface FieldColours {
   border: string;
   /** Card surface: the chip behind each label while the atmosphere is drawn. */
   surface: string;
+  /** Body and outline of an urgent ghost (the urgent family); its glow comes from `glow`. */
+  urgentFill: string;
+  urgentOutline: string;
   font: string;
   /** Drift period in ms; 0 means no drift. */
   driftMs: number;
@@ -72,6 +75,8 @@ const UNCERTAIN_TRACE_ALPHA = 0.3;
 const ARROW_LENGTH = 5;
 const ARROW_WIDTH = 6;
 const ARC_SAG = 12;
+/** One breath of an urgent ghost's halo, ms. */
+const HALO_PERIOD_MS = 900;
 /** The label chip over the atmosphere: padding and corner radius, px. */
 const LABEL_CHIP_PAD_X = 8;
 const LABEL_CHIP_PAD_Y = 3;
@@ -158,9 +163,28 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
 
   const labelAlpha = fade;
   const alpha = fade * (g.bodyAlpha ?? 1);
+  const urgent = g.urgency === 'high';
+  const fill = urgent ? colours.urgentFill : colours.fill;
+  const outline = urgent ? colours.urgentOutline : colours.outline;
   ctx.save();
   ctx.globalAlpha = alpha;
   if (l.uncertain) uncertainArc(ctx, size.width, l.y, colours.border);
+  // An urgent ghost wears a halo in the urgent glow that breathes (just over one beat a second, far under 3 flashes
+  // a second); without motion it is a still halo at its middle strength.
+  if (urgent) {
+    const glow = colours.glow[l.glowToken] ?? outline;
+    const beat = motion ? 0.5 + 0.5 * Math.sin((2 * Math.PI * now) / HALO_PERIOD_MS) : 0.5;
+    const r = l.boxPx * (0.85 + 0.15 * beat);
+    const halo = ctx.createRadialGradient(l.x, l.y + dy, l.boxPx * 0.2, l.x, l.y + dy, r);
+    halo.addColorStop(0, glow);
+    halo.addColorStop(1, 'transparent');
+    ctx.globalAlpha = alpha * (0.3 + 0.3 * beat);
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(l.x, l.y + dy, r, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.globalAlpha = alpha;
+  }
 
   const parts = shapeParts(l.shape);
   const path = pathOf(state, l.shape);
@@ -172,11 +196,11 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   ctx.translate(-SHAPE_BOX / 2, -SHAPE_BOX / 2);
 
   // Glow and body: the canvas shadow of the fill. shadowBlur is in device pixels, so scale it by dpr.
-  ctx.shadowColor = colours.glow[l.glowToken] ?? colours.outline;
+  ctx.shadowColor = colours.glow[l.glowToken] ?? outline;
   ctx.shadowBlur = l.glowBlur * state.dpr;
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
-  ctx.fillStyle = colours.fill;
+  ctx.fillStyle = fill;
   ctx.fill(path, 'evenodd');
   ctx.shadowBlur = 0;
   // The glow spills into the eye holes; cut them clear so they show the card surface.
@@ -193,18 +217,18 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   ctx.save();
   ctx.clip(path, 'evenodd');
   ctx.globalAlpha = alpha * SHADE_ALPHA;
-  ctx.fillStyle = colours.outline;
+  ctx.fillStyle = outline;
   ctx.fill(path, 'evenodd');
   ctx.globalAlpha = alpha;
   ctx.translate(SHADE_OFFSET.x, SHADE_OFFSET.y);
-  ctx.fillStyle = colours.fill;
+  ctx.fillStyle = fill;
   ctx.fill(strokePath, 'evenodd');
   ctx.restore();
 
   ctx.lineWidth = l.outlineWidth;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'butt';
-  ctx.strokeStyle = colours.outline;
+  ctx.strokeStyle = outline;
   // The outline and the details are stroked, never the eyes, so a heavy outline cannot close an eye.
   ctx.setLineDash([]);
   if (!l.uncertain) ctx.stroke(strokePath);
@@ -262,8 +286,9 @@ function clipOut(ctx: CanvasRenderingContext2D, W: number, H: number, exclude: r
 function atmosphere(ctx: CanvasRenderingContext2D, state: DrawState, a: Atmosphere): void {
   const { width: W, height: H } = state.size;
   const { colours, motion } = state;
+  // The fog is slow and faint and lies under every label chip, so it is not clipped: a clipped hole would show as a
+  // dark box while a label fades in. The motes and rings are clipped out of the text.
   ctx.save();
-  clipOut(ctx, W, H, a.exclude);
   const fog = fogAt(motion ? a.tSec : 0, state.size);
   for (const blob of motion ? fog : fog.slice(0, 1)) {
     const g = ctx.createRadialGradient(blob.x, blob.y, 0, blob.x, blob.y, blob.radius);
@@ -273,6 +298,7 @@ function atmosphere(ctx: CanvasRenderingContext2D, state: DrawState, a: Atmosphe
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
+  clipOut(ctx, W, H, a.exclude);
   const flash = motion ? Math.max(0, Math.min(1, a.flash)) : 0;
   ctx.fillStyle = colours.fill;
   for (const p of particlesAt(motion ? a.tSec : 0, state.size, a.seed)) {
@@ -287,6 +313,7 @@ function atmosphere(ctx: CanvasRenderingContext2D, state: DrawState, a: Atmosphe
     for (const g of state.ghosts) {
       const l = g.layout;
       ctx.strokeStyle = colours.glow[l.glowToken] ?? colours.outline;
+      ctx.lineWidth = g.urgency === 'high' ? 3 : 2;
       for (const ring of ringsFor(state.now - g.shownAt, g.urgency ?? 'low', g.latest === true)) {
         ctx.globalAlpha = ring.alpha * (g.bodyAlpha ?? 1);
         ctx.beginPath();

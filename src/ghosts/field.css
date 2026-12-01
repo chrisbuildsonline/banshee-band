@@ -65,6 +65,15 @@
   overflow: visible;
 }
 
+/* An urgent glyph wears the urgent family, like the urgent ghost on the canvas. */
+.bb-ghost-glyph[data-urgency="high"] path[data-part="fill"] {
+  fill: var(--bb-urgent-fill);
+}
+
+.bb-ghost-glyph[data-urgency="high"] path[data-part="stroke"] {
+  stroke: var(--bb-urgent-outline);
+}
+
 /* The whole shape is filled (the eyes are holes); only the outline and the details are stroked. */
 .bb-ghost-glyph path[data-part="fill"] {
   fill: var(--bb-ghost-fill);

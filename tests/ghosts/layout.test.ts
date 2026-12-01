@@ -7,17 +7,17 @@ import { at, ghostInput } from './helpers/inputs';
 const FIELD = { width: 600, height: 400 };
 
 describe('layoutGhost: bearing and position (R3)', () => {
-  it('maps -90, -45, 0, 45, 90 linearly inside the 72 px padding', () => {
-    expect([-90, -45, 0, 45, 90].map((b) => layoutGhost(at(b), FIELD).x)).toEqual([72, 186, 300, 414, 528]);
+  it('maps -90, -45, 0, 45, 90 linearly inside the 90 px padding', () => {
+    expect([-90, -45, 0, 45, 90].map((b) => layoutGhost(at(b), FIELD).x)).toEqual([90, 195, 300, 405, 510]);
   });
 
   it('clamps bearings beyond 90 degrees to the nearer edge', () => {
-    expect([91, 180, -91, -180].map((b) => layoutGhost(at(b), FIELD).x)).toEqual([528, 528, 72, 72]);
+    expect([91, 180, -91, -180].map((b) => layoutGhost(at(b), FIELD).x)).toEqual([510, 510, 90, 90]);
   });
 
   it('keeps the padding on a 200 px field', () => {
-    expect(layoutGhost(at(-90), { width: 200, height: 400 }).x).toBe(72);
-    expect(layoutGhost(at(90), { width: 200, height: 400 }).x).toBe(128);
+    expect(layoutGhost(at(-90), { width: 200, height: 400 }).x).toBe(90);
+    expect(layoutGhost(at(90), { width: 200, height: 400 }).x).toBe(110);
   });
 
   it('puts an uncertain ghost at the centre whatever the bearing says', () => {
@@ -59,7 +59,7 @@ describe('layoutGhost: bearing and position (R3)', () => {
     const l = layoutGhost(at(-10), FIELD);
     expect(l.sideText).toBe('Centre');
     expect(l.x).toBeLessThan(300);
-    expect(l.x).toBeCloseTo(300 - (10 / 90) * 228, 10);
+    expect(l.x).toBeCloseTo(300 - (10 / 90) * 210, 10);
   });
 });
 
@@ -69,9 +69,10 @@ describe('layoutGhost: urgency and text (R4)', () => {
     const medium = layoutGhost(at(0, { urgency: 'medium' }), FIELD);
     const high = layoutGhost(at(0, { urgency: 'high' }), FIELD);
     expect([low.scale, low.outlineWidth, low.glowBlur, low.glowToken, low.urgencyWord]).toEqual([1, 1.5, 4, '--bb-ghost-glow-1', 'Low']);
-    expect([medium.scale, medium.outlineWidth, medium.glowBlur, medium.glowToken, medium.urgencyWord]).toEqual([1.25, 2.5, 8, '--bb-ghost-glow-2', 'Medium']);
-    expect([high.scale, high.outlineWidth, high.glowBlur, high.glowToken, high.urgencyWord]).toEqual([1.5, 3.5, 12, '--bb-ghost-glow-3', 'Urgent']);
-    expect([low.boxPx, medium.boxPx, high.boxPx]).toEqual([72, 90, 108]);
+    expect([medium.scale, medium.outlineWidth, medium.glowBlur, medium.glowToken, medium.urgencyWord]).toEqual([1.2, 2.5, 8, '--bb-ghost-glow-2', 'Medium']);
+    expect([high.scale, high.outlineWidth, high.glowBlur, high.glowToken, high.urgencyWord]).toEqual([2, 3.5, 18, '--bb-urgent-glow', 'Urgent']);
+    // Urgent is twice the low size where the slot has room (fix round 1).
+    expect([low.boxPx, medium.boxPx, high.boxPx]).toEqual([72, 72 * 1.2, 144]);
   });
 
   it('builds the label text with middle dots', () => {
@@ -149,12 +150,13 @@ describe('layoutGhosts: rows (R5)', () => {
     expect(fourLow[0].y).toBe(36);
 
     const fourHigh = layoutGhosts([0, 1, 2, 3].map(() => at(0, { urgency: 'high' })), H360);
-    expect(fourHigh[0].boxPx).toBe(48);
+    // Four urgent ghosts in a low field: the box shrinks from twice the base to what the 78 px slot holds.
+    expect(fourHigh[0].boxPx).toBe(42);
     expect(ghostBlock(fourHigh[0]).bottom - ghostBlock(fourHigh[0]).top).toBe(78);
-    expect(fourHigh[0].y).toBe(32);
+    expect(fourHigh[0].y).toBe(29);
     expect(ghostBlock(fourHigh[3]).bottom).toBe(320);
 
-    expect(layoutGhosts([at(0, { urgency: 'high' })], { width: 600, height: 480 })[0].boxPx).toBe(108);
+    expect(layoutGhosts([at(0, { urgency: 'high' })], { width: 600, height: 480 })[0].boxPx).toBe(144);
   });
 
   it('does not modify the input array and keeps x independent of the row', () => {
@@ -192,7 +194,7 @@ describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
     expect(ghostBlock(two).bottom - labelTopOf(two)).toBe(32);
     expect(ghostBlock(one).bottom - labelTopOf(one)).toBe(16);
     expect(ghostBasePx(360, 1, 2)).toBe(72);
-    expect(ghostBasePx(360, 3, 2)).toBe(Math.floor((104 - 30 - 16) / 1.5));
+    expect(ghostBasePx(360, 3, 2)).toBe(Math.max(32, Math.floor((104 - 36 - 16) / 2)));
     expect(ghostBasePx(360, 4, 3)).toBe(32);
     expect(ghostBasePx(1000, 1, 3)).toBe(72);
   });
@@ -207,7 +209,7 @@ describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
             const ls = layoutGhosts(inputs, { width, height }, mono);
             const lines = Math.max(...ls.map((l) => l.captionLines.length));
             const slot = (height - 48) / n;
-            if (32 * 1.5 + 30 + (lines - 1) * 16 > slot) continue; // smaller than the smallest ghost can go
+            if (32 + 36 + (lines - 1) * 16 > slot) continue; // smaller than the smallest ghost can go
             const blocks = ls.map(ghostBlock);
             blocks.forEach((b, i) => {
               expect(b.top).toBeGreaterThanOrEqual(8 - 1e-9);
@@ -227,16 +229,17 @@ const labelTopOf = (l: ReturnType<typeof layoutGhost>) => l.y + l.boxPx / 2 + l.
 describe('ghostBasePx (R5.2)', () => {
   it('follows the formula and its clamps', () => {
     expect(ghostBasePx(360, 4)).toBe(32);
-    expect(ghostBasePx(360, 3)).toBe(49);
+    expect(ghostBasePx(360, 3)).toBe(34);
     expect(ghostBasePx(360, 1)).toBe(72);
     expect(ghostBasePx(480, 1)).toBe(72);
     expect(ghostBasePx(480, 2)).toBe(72);
     expect(ghostBasePx(200, 4)).toBe(32);
-    expect(ghostBasePx(408, 4)).toBe(40);
+    expect(ghostBasePx(408, 4)).toBe(32);
+    expect(ghostBasePx(600, 2)).toBe(72);
   });
 
-  it('gives four ghosts in a 360 px field boxes of 32, 40 and 48 by urgency', () => {
+  it('gives four ghosts in a 360 px field boxes of 32, 38.4 and 42 by urgency (urgent capped by its slot)', () => {
     const ls = layoutGhosts([at(0, { urgency: 'low' }), at(0, { urgency: 'medium' }), at(0, { urgency: 'high' }), at(0, { urgency: 'low' })], { width: 390, height: 360 });
-    expect(ls.map((l) => l.boxPx)).toEqual([32, 40, 48, 32]);
+    expect(ls.map((l) => l.boxPx)).toEqual([32, 38.4, 42, 32]);
   });
 });

@@ -6,6 +6,8 @@ export interface GhostInput {
   event: SoundEvent;
   /** The bearing estimate's confidence (not the classifier's), 0..1. Anything else makes the ghost uncertain. */
   bearingConfidence: number;
+  /** How many sounds this ghost stands for: repeats of the same class from the same side merged into one (2 or more shows "x2"). */
+  count?: number;
 }
 
 /** The drawing area in CSS pixels. */

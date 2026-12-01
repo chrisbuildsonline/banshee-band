@@ -7,12 +7,16 @@ export interface LiveGhost {
   shownAt: number;
   expiresAt: number;
   seq: number;
+  /** Sounds merged into this ghost (1 for a single sound). */
+  count: number;
 }
 
 /** The pure set of live ghosts. Time is passed in. */
 export interface GhostSet {
   /** Adds a ghost as the newest; drops the oldest beyond four. */
   add(input: GhostInput, now: number): void;
+  /** Merges a repeat into the newest ghost: its input, shown again at `now`, one more in its count. No-op when empty. */
+  repeat(input: GhostInput, now: number): void;
   /** Removes ghosts with `expiresAt <= now`. True if anything was removed. */
   prune(now: number): boolean;
   /** Live ghosts, newest first. */
@@ -40,7 +44,13 @@ export function createGhostSet(ttlMs: number, trail = false): GhostSet {
     add(input, now) {
       if (trail) list = list.map((g) => ({ ...g, expiresAt: g.shownAt + ttl })).filter((g) => g.expiresAt > now);
       const expiresAt = trail ? Number.POSITIVE_INFINITY : now + ttl;
-      list = [{ input, shownAt: now, expiresAt, seq: seq++ }, ...list].slice(0, MAX_GHOSTS);
+      list = [{ input, shownAt: now, expiresAt, seq: seq++, count: 1 }, ...list].slice(0, MAX_GHOSTS);
+    },
+    repeat(input, now) {
+      const [newest, ...rest] = list;
+      if (!newest) return;
+      const count = newest.count + 1;
+      list = [{ ...newest, input: { ...input, count }, shownAt: now, expiresAt: trail ? Number.POSITIVE_INFINITY : now + ttl, count }, ...rest];
     },
     prune(now) {
       const kept = list.filter((g) => g.expiresAt > now);

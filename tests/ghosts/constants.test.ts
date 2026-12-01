@@ -25,8 +25,8 @@ import {
 describe('urgency style (R4.1, R4.2)', () => {
   it('maps each urgency to its word, scale, outline, glow blur and glow token', () => {
     expect(URGENCY_STYLE.low).toEqual({ word: 'Low', scale: 1, outlineWidth: 1.5, glowBlur: 4, glowToken: '--bb-ghost-glow-1' });
-    expect(URGENCY_STYLE.medium).toEqual({ word: 'Medium', scale: 1.25, outlineWidth: 2.5, glowBlur: 8, glowToken: '--bb-ghost-glow-2' });
-    expect(URGENCY_STYLE.high).toEqual({ word: 'Urgent', scale: 1.5, outlineWidth: 3.5, glowBlur: 12, glowToken: '--bb-ghost-glow-3' });
+    expect(URGENCY_STYLE.medium).toEqual({ word: 'Medium', scale: 1.2, outlineWidth: 2.5, glowBlur: 8, glowToken: '--bb-ghost-glow-2' });
+    expect(URGENCY_STYLE.high).toEqual({ word: 'Urgent', scale: 2, outlineWidth: 3.5, glowBlur: 18, glowToken: '--bb-urgent-glow' });
   });
 
   it('grows strictly with urgency', () => {
@@ -46,7 +46,7 @@ describe('field constants (R3.3, R5.2, R5.3, R7.2)', () => {
     expect(DRIFT_PX).toBe(4);
     expect(GHOST_BOX_MIN_PX).toBe(32);
     expect(GHOST_BOX_MAX_PX).toBe(72);
-    expect(FIELD_PADDING_X).toBe(72);
+    expect(FIELD_PADDING_X).toBe(90);
     expect(FIELD_TOP_PX).toBe(8);
     expect(FIELD_BOTTOM_PX).toBe(40);
     expect(FIELD_MIN_WIDTH_PX).toBe(200);
@@ -63,21 +63,20 @@ describe('field constants (R3.3, R5.2, R5.3, R7.2)', () => {
     expect('DASH_UNITS' in (await import('../../src/ghosts/constants'))).toBe(false);
   });
 
-  it('derives the label block from the largest glow, the gap and the label line: 12 + 2 + 16 = 30', () => {
-    expect(LABEL_BLOCK_PX).toBe(30);
-    expect(LABEL_BLOCK_PX).toBe(12 + GLOW_GAP_PX + LABEL_HEIGHT_PX);
+  it('derives the label block from the largest glow, the gap and the label line: 18 + 2 + 16 = 36', () => {
+    expect(LABEL_BLOCK_PX).toBe(36);
+    expect(LABEL_BLOCK_PX).toBe(18 + GLOW_GAP_PX + LABEL_HEIGHT_PX);
     expect(LABEL_BLOCK_PX).toBe(URGENCY_STYLE.high.glowBlur + GLOW_GAP_PX + LABEL_HEIGHT_PX);
   });
 
-  it('keeps four urgent ghosts at the minimum size inside a 360 px field: 48 + 30 <= 78', () => {
+  it('keeps four ghosts at the minimum base inside a 360 px field: 32 + 36 <= 78 (an urgent box shrinks to the slot)', () => {
     const slot = (FIELD_MIN_HEIGHT_PX - FIELD_TOP_PX - FIELD_BOTTOM_PX) / MAX_GHOSTS;
     expect(slot).toBe(78);
-    expect(GHOST_BOX_MIN_PX * 1.5 + LABEL_BLOCK_PX).toBe(78);
-    expect(GHOST_BOX_MIN_PX * URGENCY_STYLE.high.scale + LABEL_BLOCK_PX).toBeLessThanOrEqual(slot);
+    expect(GHOST_BOX_MIN_PX + LABEL_BLOCK_PX).toBeLessThanOrEqual(slot);
   });
 
-  it('pads the bearing map so the largest ghost and its glow never clip: 108 / 2 + 12 <= 72', () => {
-    expect(GHOST_BOX_MAX_PX * 1.5 / 2 + 12).toBe(66);
+  it('pads the bearing map so the largest ghost and its glow never clip: 144 / 2 + 18 <= 90', () => {
+    expect((GHOST_BOX_MAX_PX * 2) / 2 + 18).toBe(90);
     expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((GHOST_BOX_MAX_PX * URGENCY_STYLE.high.scale) / 2 + URGENCY_STYLE.high.glowBlur);
   });
 

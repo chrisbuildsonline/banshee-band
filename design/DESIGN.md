@@ -8,7 +8,7 @@ Visual direction comes from current product work rather than admin templates: fl
 
 1. **Calm.** The screen is quiet until a sound arrives. Lots of space, few lines, no boxes inside boxes.
 2. **Spooky but readable.** Readability beats atmosphere every time. Atmosphere lives in the ghosts, the Night canvas and the flavour titles. It never sits behind text.
-3. **One accent.** Violet is the only hue. It marks links, selection, focus, charts and ghosts. Everything else is a neutral.
+3. **One accent, one alarm.** Violet is the accent: links, selection, focus, charts and ghosts. One warm hue, the urgent family (raspberry pink), marks urgent ghosts only, so the sound you must not miss stands out at a glance; it always comes with the bigger size, the pulsing halo and the word "Urgent". Everything else is a neutral.
 4. **First thing on a screen** is a title, a status, or the one primary action.
 5. **Never colour alone.** Every state has a word and a glyph. Every ghost urgency has a size, an outline weight and a word.
 6. **An aid, not a safety device.** Use this exact sentence wherever the UI states it:
@@ -45,7 +45,10 @@ All colour values are in the Token reference table. This table says what each co
 | `--bb-ghost-outline` | accent | Ghost outline. Weight carries urgency (see Ghosts). |
 | `--bb-ghost-glow-1` | accent | Glow colour, low urgency. |
 | `--bb-ghost-glow-2` | accent | Glow colour, medium urgency. |
-| `--bb-ghost-glow-3` | accent | Glow colour, urgent. |
+| `--bb-ghost-glow-3` | accent | Glow colour, urgent (kept for the styleguide swatch; urgent ghosts use the urgent family). |
+| `--bb-urgent-fill` | urgent | Body of an urgent ghost and its glyph. |
+| `--bb-urgent-outline` | urgent | Outline of an urgent ghost and its glyph. |
+| `--bb-urgent-glow` | urgent | Glow, halo and ripple rings of an urgent ghost. |
 
 Choices and where they come from:
 
@@ -103,7 +106,7 @@ Short, tinted, `radius-pill`, `label` type, min height 32px (status pills are no
 | Paused | Paused | ❚❚ pause bars | neutral |
 | Band connected | Band connected | ● filled dot | accent |
 | Band not connected | Band not connected | ○ open circle | neutral |
-| Fallback active | Phone vibration fallback | ▲ triangle | neutral |
+| Phone in use | Phone vibration | ▯ phone outline | neutral |
 | Error | Problem | ✕ cross | strong |
 | Microphone starting (Listen card) | Starting | ○ open circle | neutral |
 | Microphone stopped (Listen card) | Stopped | ■ square | neutral |
@@ -113,7 +116,7 @@ Short, tinted, `radius-pill`, `label` type, min height 32px (status pills are no
 
 The two band simulator rows say what the device can do (whether `navigator.vibrate` exists), not that a fallback is active or a band is missing, so they reuse the triangle and open-circle shapes with their own labels. The page reads this once at load.
 
-The station header pill (`src/station/status.ts`) follows the output in use, not only the choice: **Band connected** (filled dot, accent tint) when Buzz on is Wristband and the band is connected; **Phone vibration fallback** when the phone is in use; otherwise **Band not connected**. A chosen Wristband that is not connected (never connected, or lost) is not in use, so the pill says Band not connected and the screen takes over at once. Problem wins until the page resets it. Band connected shares the filled dot with Listening, but the two never sit side by side (Listening is in the Listen card, Band connected in the header) and the word carries the meaning.
+The station header pill (`src/station/status.ts`) follows the output in use, not only the choice: **Band connected** (filled dot, accent tint) when Buzz on is Wristband and the band is connected; **Phone vibration** (a phone outline, not a warning sign) when the phone is in use, which needs a touch device that can vibrate (a desktop browser with `navigator.vibrate` but no touch counts as no phone); otherwise **Band not connected**. A chosen Wristband that is not connected (never connected, or lost) is not in use, so the pill says Band not connected and the screen takes over at once. Problem wins until the page resets it. Band connected shares the filled dot with Listening, but the two never sit side by side (Listening is in the Listen card, Band connected in the header) and the word carries the meaning.
 
 ### Wristband connect control
 
@@ -232,6 +235,10 @@ Ratios are WCAG 2.x, computed from the hex values in `tokens.css` by `tests/ui/t
 
 | Pair | Foreground | Background | Theme | Ratio | Threshold |
 |---|---|---|---|---|---|
+| Urgent ghost body on card | `--bb-urgent-fill` | `--bb-color-surface` | Day | 4.31 | 3 |
+| Urgent ghost body on card | `--bb-urgent-fill` | `--bb-color-surface` | Night | 13.26 | 3 |
+| Urgent ghost outline on card | `--bb-urgent-outline` | `--bb-color-surface` | Day | 7.64 | 3 |
+| Urgent ghost outline on card | `--bb-urgent-outline` | `--bb-color-surface` | Night | 6.64 | 3 |
 | QR modules on the QR plate | `--bb-qr-fg` | `--bb-qr-bg` | Day | 18.58 | 7 |
 | QR modules on the QR plate | `--bb-qr-fg` | `--bb-qr-bg` | Night | 18.58 | 7 |
 | Body text on canvas | `--bb-color-text` | `--bb-color-canvas` | Day | 16.29 | 4.5 |
@@ -338,7 +345,7 @@ Desktop (1440px), a 12-column grid with 24px gaps:
 
 ```
 +--------------------------------------------------------------------------------+
-| Banshee Band   [Band simulator] [⚙ Settings] [▲ Phone vibration fallback] Day|Night |
+| Banshee Band   [Band simulator] [⚙ Settings] [▯ Phone vibration] Day|Night |
 |                                                                                |
 | Sounds you cannot hear, felt and seen                                          |
 | Listening station                                                              |
@@ -370,7 +377,7 @@ Desktop (1440px), a 12-column grid with 24px gaps:
 ```
 
 Regions in DOM order (the tab order follows it):
-1. Header: brand link, "Band simulator" secondary pill link, the "Settings" secondary pill with a gear glyph (opens the Settings sheet, see Settings), the status pill (Band connected when Buzz on is Wristband and the band is connected; Phone vibration fallback when the phone can vibrate and Buzz on is Phone vibration; otherwise Band not connected; Problem when the sound model fails), the Day/Night control.
+1. Header: brand link, "Band simulator" secondary pill link, the "Settings" secondary pill with a gear glyph (opens the Settings sheet, see Settings), the status pill (Band connected when Buzz on is Wristband and the band is connected; Phone vibration when the phone can vibrate (touch and `navigator.vibrate`) and Buzz on is Phone vibration; otherwise Band not connected; Problem when the sound model fails), the Day/Night control.
 2. Title block: the eyebrow, `display` "Listening station" and the lede beside it on the right (under it near 720px). The lede says to start listening or choose a sample clip, that the microphone is used only after the press and the sound stays on the device, and that without a wristband the band is shown on screen.
 3. Listen card, top of the right column (columns 8 to 12, grid row 2): `heading` "Listen" and the muted sentence on the left; the Start listening primary pill (or Stop) and the Listen status pill on the right; a polite message line under them (the model loading, or the plain reason the microphone could not start). Then the Try a sound card under it in the same column: heading, the muted simulated-side sentence, the Left/Centre/Right segmented control (default Centre) across the card, one secondary pill chip per clip with a 24px low ghost glyph (three to a row, at least 128px each, fewer to a row where the column is narrower), and a polite message line. Between the two cards in the DOM sits the phone dock's "Try a sound" pill, which never shows from 720px up.
 4. Ghost field card, columns 1 to 7 over grid rows 2 and 3, so it starts right under the title block, at least 480px: the canvas (448px on desktop) on thin `accent-tint` sonar rings around the listener mark, "All quiet" over an empty field, the "Recent:" list as its DOM text equivalent, and an urgency key (the same ghost at Low, Medium and Urgent). At 1440 x 900 the top of the card and the whole canvas are in the first view. It keeps its own height and sticks inside its grid rows while the right column, which grows with every row, scrolls past.
@@ -730,6 +737,9 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-motion-shimmer` | `3200ms` | `same` | One loop of the light on the demo button's border |
 | `--bb-motion-beam` | `6000ms` | `same` | One loop of the border beam on the Listen card while listening |
 | `--bb-motion-fog` | `60s` | `same` | One fog drift loop in the ghost field (mirrors `FOG_LOOP_S`) |
+| `--bb-urgent-fill` | `#E0336F` | `#FFD3E2` | Urgent ghost body |
+| `--bb-urgent-outline` | `#A3134A` | `#FF6B9D` | Urgent ghost outline |
+| `--bb-urgent-glow` | `#FF4D8D` | `#FF3D7F` | Urgent ghost glow, halo and rings |
 | `--bb-qr-bg` | `#FFFFFF` | `same` | QR code plate, light in both themes (the Phone band card) |
 | `--bb-qr-fg` | `#111318` | `same` | QR code modules, dark in both themes (18.58:1 on the plate) |
 | `--bb-field-min` | `480px` | `same` | Lowest ghost field card on a desktop |

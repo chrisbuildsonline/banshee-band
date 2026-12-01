@@ -5,6 +5,7 @@ import { FIELD_PADDING_X, GHOST_BOX_MAX_PX, URGENCY_STYLE } from '../../src/ghos
 import { ghostBasePx, ghostBlock, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
 import type { GhostInput } from '../../src/ghosts/types';
 import { validEvent } from '../events/arbitraries';
+import { ghostInput } from './helpers/inputs';
 
 const RUNS = { seed: 20261031, numRuns: 150 };
 const width = fc.integer({ min: 200, max: 3000 });
@@ -103,9 +104,11 @@ describe('row properties (R14.5)', () => {
       fc.property(fc.integer({ min: 1, max: 4 }), height, (rows, h) => {
         const slotH = (h - 8 - 40) / rows;
         const base = ghostBasePx(h, rows);
-        const unclamped = Math.floor((slotH - 30) / 1.5);
-        if (unclamped >= 32 && 1.5 * base + 30 > slotH + 1e-9) return false;
-        return URGENCY_LEVELS.every((u) => base * URGENCY_STYLE[u].scale + URGENCY_STYLE[u].glowBlur + 2 + 16 <= slotH + 1e-9);
+        // Every urgency's laid-out block (box, glow, gap, label) fits its slot; an urgent box never drops below the base.
+        return URGENCY_LEVELS.every((u) => {
+          const ls = layoutGhosts(Array.from({ length: rows }, () => ghostInput({ urgency: u, bearingDeg: 0 }, 0.9)), { width: 600, height: h });
+          return ls.every((l) => l.boxPx >= base - 1e-9 && l.boxPx <= base * URGENCY_STYLE[u].scale + 1e-9 && l.boxPx + URGENCY_STYLE[u].glowBlur + 2 + 16 <= slotH + 1e-9);
+        });
       }),
       RUNS,
     );

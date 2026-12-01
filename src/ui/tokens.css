@@ -52,6 +52,11 @@
   --bb-ghost-glow-2: #6E47EA;
   --bb-ghost-glow-3: #4A22B5;
 
+  /* Urgent: one warm hue for urgent ghosts only, so urgency reads at a glance (with size, glow and the word) */
+  --bb-urgent-fill: #E0336F;
+  --bb-urgent-outline: #A3134A;
+  --bb-urgent-glow: #FF4D8D;
+
   /* Shape */
   --bb-radius-card: 20px;
   --bb-radius-control: 12px;
@@ -144,6 +149,12 @@
     --bb-ghost-glow-1: #8C74E0;
     --bb-ghost-glow-2: #B49CFF;
     --bb-ghost-glow-3: #E0D6FF;
+  --bb-urgent-fill: #FFD3E2;
+  --bb-urgent-outline: #FF6B9D;
+  --bb-urgent-glow: #FF3D7F;
+    --bb-urgent-fill: #FFD3E2;
+    --bb-urgent-outline: #FF6B9D;
+    --bb-urgent-glow: #FF3D7F;
 
     /* Shape */
     --bb-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 16px 40px rgba(0, 0, 0, 0.5);
@@ -180,6 +191,9 @@
   --bb-ghost-glow-1: #8C74E0;
   --bb-ghost-glow-2: #B49CFF;
   --bb-ghost-glow-3: #E0D6FF;
+  --bb-urgent-fill: #FFD3E2;
+  --bb-urgent-outline: #FF6B9D;
+  --bb-urgent-glow: #FF3D7F;
 
   /* Shape */
   --bb-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 16px 40px rgba(0, 0, 0, 0.5);

@@ -12,8 +12,9 @@ export interface UrgencyStyle {
 /** Urgency to drawing style. Size, outline, glow and word all grow together, so glow is never the only cue. */
 export const URGENCY_STYLE: Readonly<Record<Urgency, Readonly<UrgencyStyle>>> = Object.freeze({
   low: Object.freeze({ word: 'Low', scale: 1, outlineWidth: 1.5, glowBlur: 4, glowToken: '--bb-ghost-glow-1' }),
-  medium: Object.freeze({ word: 'Medium', scale: 1.25, outlineWidth: 2.5, glowBlur: 8, glowToken: '--bb-ghost-glow-2' }),
-  high: Object.freeze({ word: 'Urgent', scale: 1.5, outlineWidth: 3.5, glowBlur: 12, glowToken: '--bb-ghost-glow-3' }),
+  medium: Object.freeze({ word: 'Medium', scale: 1.2, outlineWidth: 2.5, glowBlur: 8, glowToken: '--bb-ghost-glow-2' }),
+  // Urgent is twice the low size, in the urgent colour, with a pulsing halo (fix round 1): the one to not miss.
+  high: Object.freeze({ word: 'Urgent', scale: 2, outlineWidth: 3.5, glowBlur: 18, glowToken: '--bb-urgent-glow' }),
 });
 
 /** Smallest base box edge in px (`basePx` at scale 1). */
@@ -38,8 +39,8 @@ export const TRAIL_ALPHA: readonly number[] = Object.freeze([1, 0.8, 0.65, 0.55]
 export const FADE_MS = 400;
 /** Vertical drift amplitude, px. */
 export const DRIFT_PX = 4;
-/** Horizontal padding of the bearing map, px: half the largest box (54) plus the largest glow (12) fits in it. */
-export const FIELD_PADDING_X = 72;
+/** Horizontal padding of the bearing map, px: half the largest urgent box (72) plus its glow (18) fits in it. */
+export const FIELD_PADDING_X = 90;
 /** Top margin of the field, px. */
 export const FIELD_TOP_PX = 8;
 /** Bottom margin of the field, px; holds the listener mark. */

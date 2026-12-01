@@ -41,7 +41,7 @@ describe('uiStateTables', () => {
     const t = uiStateTables();
     expect(Object.keys(t).sort()).toEqual(['ghost urgency', 'listen pill', 'station pill', 'wristband row']);
     expect(t['station pill'].map((s) => s.state).sort()).toEqual(['band-off', 'band-on', 'fallback', 'problem']);
-    expect(t['ghost urgency'].find((s) => s.state === 'high')).toMatchObject({ word: 'Urgent', colour: '--bb-ghost-glow-3' });
+    expect(t['ghost urgency'].find((s) => s.state === 'high')).toMatchObject({ word: 'Urgent', colour: '--bb-urgent-glow' });
   });
 
   it('has no colour-only state today', () => {

@@ -13,17 +13,19 @@ export interface GhostText {
   cls: SoundClass;
   side: Side;
   urgency: Urgency;
+  /** Repeats merged into the ghost; more than 1 adds "x2". */
+  count?: number;
 }
 
 /** "Knock, left, urgent" or "Baby, side unknown, urgent". */
-export function listItemText(cls: SoundClass, side: Side, urgency: Urgency): string {
-  return `${CLASS_NAMES[cls]}, ${SIDE_WORD[side]}, ${URGENCY_WORD[urgency]}`;
+export function listItemText(cls: SoundClass, side: Side, urgency: Urgency, count = 1): string {
+  return `${CLASS_NAMES[cls]}, ${SIDE_WORD[side]}, ${URGENCY_WORD[urgency]}${count > 1 ? `, x${count}` : ''}`;
 }
 
 /** The canvas label: "Sound field. Now: Alarm, right, urgent; Knock, left, medium", or "No sounds yet". */
 export function canvasSummary(items: readonly GhostText[], heading = 'Now:'): string {
   if (items.length === 0) return EMPTY_TEXT;
-  return `Sound field. ${heading} ${items.map((i) => listItemText(i.cls, i.side, i.urgency)).join('; ')}`;
+  return `Sound field. ${heading} ${items.map((i) => listItemText(i.cls, i.side, i.urgency, i.count)).join('; ')}`;
 }
 
 /** `x / width` as a decimal with at most four decimals and no trailing zeros. */

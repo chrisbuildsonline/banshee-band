@@ -2,6 +2,7 @@ import { excludedRects, flashStrength, PARTICLE_FLASH_MS, type Rect } from './at
 import { LABEL_HEIGHT_PX } from './constants';
 import { drawField, labelFont, parseDurationMs, type FieldColours } from './draw';
 import { acceptInput } from './input';
+import { sideOf } from '../haptics';
 import { labelTop, layoutGhosts } from './layout';
 import { createGhostSet, resolveTtl } from './life';
 import { canvasSummary, dataX, EMPTY_TEXT, listItemText } from './text';
@@ -9,7 +10,9 @@ import { trailAlpha } from './trail';
 import type { FieldSize, GhostField, GhostFieldOptions, GhostLayout } from './types';
 import './field.css';
 
-const GLOW_TOKENS = ['--bb-ghost-glow-1', '--bb-ghost-glow-2', '--bb-ghost-glow-3'];
+/** A repeat this soon after the newest ghost of the same class and side merges into it, ms. */
+export const MERGE_MS = 10_000;
+const GLOW_TOKENS = ['--bb-ghost-glow-1', '--bb-ghost-glow-2', '--bb-ghost-glow-3', '--bb-urgent-glow'];
 /** The atmosphere loop draws at most this often, ms (30 frames a second). */
 const FRAME_MS = 33;
 /** Space kept clear around text, px. */
@@ -36,6 +39,8 @@ function readColours(canvas: HTMLCanvasElement): FieldColours {
     muted: colour('--bb-color-text-muted'),
     border: colour('--bb-color-border'),
     surface: colour('--bb-color-surface'),
+    urgentFill: colour('--bb-urgent-fill'),
+    urgentOutline: colour('--bb-urgent-outline'),
     font: read('--bb-font-family') || 'sans-serif',
     driftMs: parseDurationMs(read('--bb-motion-ghost-drift')),
   };
@@ -171,7 +176,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
 
   function updateText(): void {
     const items = set.items();
-    const texts = items.map((g, i) => ({ cls: g.input.event.class, side: layouts[i].side, urgency: g.input.event.urgency }));
+    const texts = items.map((g, i) => ({ cls: g.input.event.class, side: layouts[i].side, urgency: g.input.event.urgency, count: g.count }));
     canvas.setAttribute('aria-label', canvasSummary(texts, heading));
     if (texts.length === 0) {
       list.replaceChildren(el('li', 'bb-ghost-field__item bb-ghost-field__item--empty', EMPTY_TEXT));
@@ -179,7 +184,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     }
     list.replaceChildren(
       ...texts.map((t, i) => {
-        const li = el('li', 'bb-ghost-field__item', listItemText(t.cls, t.side, t.urgency));
+        const li = el('li', 'bb-ghost-field__item', listItemText(t.cls, t.side, t.urgency, t.count));
         li.dataset.class = t.cls;
         li.dataset.side = t.side;
         li.dataset.urgency = t.urgency;
@@ -288,7 +293,17 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
       const accepted = acceptInput(input);
       if (!accepted) return false;
       const at = performance.now();
-      set.add(accepted, at);
+      // In trail mode a repeat of the newest ghost (same class, same side, within MERGE_MS) joins it as "x2"
+      // instead of stacking a copy: a knock that goes on is one ghost, not four.
+      const newest = set.items()[0];
+      const same =
+        trail &&
+        newest !== undefined &&
+        at - newest.shownAt < MERGE_MS &&
+        newest.input.event.class === accepted.event.class &&
+        sideOf(newest.input.event, newest.input.bearingConfidence) === sideOf(accepted.event, accepted.bearingConfidence);
+      if (same) set.repeat(accepted, at);
+      else set.add(accepted, at);
       flashes.push({ at, strength: flashStrength(accepted.event.loudnessDb) });
       onSetChange();
       return true;
