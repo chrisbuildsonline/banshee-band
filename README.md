@@ -87,6 +87,17 @@ docker build -t banshee-band . && docker run --rm -p 4173:4173 banshee-band
 
 Then open http://localhost:4173 and press a **Try a sound** chip. The band simulator is at http://localhost:4173/band.html. The microphone needs `localhost` or HTTPS, so open it on the same machine (or put HTTPS in front of it).
 
+**Host it over HTTPS** (Coolify, Traefik or any reverse proxy): run the same image and point the proxy at its port. The image's command serves the app and the phone relay together on `$PORT`.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PORT` | `4173` | The port `vite preview` serves the app and the relay on |
+| `BANSHEE_PUBLIC_URL` | none | The public origin, e.g. `https://banshee-band.example.com`. The phone QR code then uses it, so a phone opens it from any network over HTTPS, and the card drops the "same Wi-Fi" line |
+| `BANSHEE_TRUST_PROXY` | off | `1` behind a proxy: the relay counts rooms per client from the last `X-Forwarded-For` entry (the one the proxy added) instead of the proxy's own address. Leave it off when the app is reached directly, or a client could pick its own address |
+| `BANSHEE_PUBLIC_HOST` | none | For a home server in Docker: `<LAN address>:<port>`, because a container only knows its bridge address |
+
+Without `BANSHEE_PUBLIC_URL`, a station opened over HTTPS (or any address that is not localhost) uses its own origin for the phone link, so the protocol always follows the page. The relay is Server-Sent Events: the proxy must not buffer `text/event-stream` responses (Traefik does not by default; the relay also sends `X-Accel-Buffering: no` for nginx). Limits for a public host: 256 rooms in all, 6 per client, 8 devices per room, rooms dropped 30 s after their station leaves.
+
 **Run the tests** (the `test` target): `bun run typecheck`, `bun run build`, `bun run test` and `bun run e2e` (Chromium from the Playwright image). It stops at the first failure, prints every e2e result as a list and ends with `GATE PASSED` or `GATE FAILED`.
 
 ```sh

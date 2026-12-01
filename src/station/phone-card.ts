@@ -9,7 +9,9 @@ import {
   createRoom,
   encodeQr,
   fetchRelayInfo,
+  isPublicOrigin,
   joinRoom,
+  phoneOrigin,
   phoneUrl,
   qrToSvg,
   savedRoom,
@@ -61,10 +63,18 @@ export function phoneLineText(hello: { vibrate: boolean; armed: boolean } | null
   return hello.armed ? 'Ready to vibrate' : 'Waiting for the tap on the phone';
 }
 
-/** What the card needs from the page. */
+/** What the card needs from the page: the relay environment, this tab's storage and the page's own origin. */
 export interface PhoneCardDeps {
   env: RelayEnv;
   storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+  pageOrigin?: string;
+}
+
+/** The card's one-line intro: a hosted station works from any network, a home server needs the same Wi-Fi. Pure. */
+export function phoneIntroText(publicMode: boolean): string {
+  return publicMode
+    ? 'Any phone can be the band, on any network: scan the code, then tap Wear the band on the phone.'
+    : 'Any phone on the same Wi-Fi can be the band: scan the code, then tap Wear the band on the phone.';
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -79,7 +89,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   card.setAttribute('aria-labelledby', 'phone-band-title');
   const title = el('h2', 'bb-heading', 'Phone band');
   title.id = 'phone-band-title';
-  const intro = el('p', 'bb-station-phone__intro', 'Any phone on the same Wi-Fi can be the band: scan the code, then tap Wear the band on the phone.');
+  const intro = el('p', 'bb-station-phone__intro', phoneIntroText(false));
   const status = el('p', 'bb-station-phone__status');
   status.setAttribute('role', 'status');
   const phoneLine = el('p', 'bb-station-phone__line');
@@ -110,7 +120,9 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   let post: ((m: RelayMessage) => void) | null = null;
   let bands = 0;
   let state: CardState = { kind: 'checking' };
-  const localOnly = () => !!info && !info.listensBeyondLocalhost && !info.publicHost;
+  // Public: the phone opens an origin any network can reach (BANSHEE_PUBLIC_URL, or a station served over HTTPS).
+  const publicMode = () => !!info && isPublicOrigin(phoneOrigin(info, deps.pageOrigin));
+  const localOnly = () => !!info && !publicMode() && !info.listensBeyondLocalhost && !info.publicHost;
 
   const render = () => {
     status.textContent = cardStatusText(state);
@@ -124,14 +136,15 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   };
 
   function showCode(): void {
-    const link = room && info ? phoneUrl(info, room.room, room.bandToken) : null;
+    const link = room && info ? phoneUrl(info, room.room, room.bandToken, deps.pageOrigin) : null;
     code.hidden = !link || localOnly();
     if (!link) return;
     const symbol = encodeQr(link);
     qr.innerHTML = symbol ? qrToSvg(symbol) : '';
     qr.setAttribute('aria-label', `QR code. Scan it with the phone camera to open ${link}`);
     url.textContent = link;
-    const rest = (info?.addresses ?? []).slice(1).map((a) => phoneUrl({ ...info!, addresses: [a], publicHost: null }, room!.room, room!.bandToken)).filter(Boolean) as string[];
+    // Other LAN addresses only matter for a home server; a hosted station has one public address.
+    const rest = publicMode() ? [] : ((info?.addresses ?? []).slice(1).map((a) => phoneUrl({ ...info!, addresses: [a], publicHost: null, publicUrl: null }, room!.room, room!.bandToken)).filter(Boolean) as string[]);
     othersList.replaceChildren(...rest.map((u) => el('li', '', u)));
     others.hidden = rest.length === 0;
   }
@@ -143,7 +156,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
     phoneLine.textContent = '';
     post = createPoster(deps.env, r.room, 'station', r.stationToken);
     showCode();
-    set({ kind: 'paired', bands: 0, localOnly: localOnly(), hasUrl: !code.hidden || !!(info && phoneUrl(info, r.room, r.bandToken)) });
+    set({ kind: 'paired', bands: 0, localOnly: localOnly(), hasUrl: !code.hidden || !!(info && phoneUrl(info, r.room, r.bandToken, deps.pageOrigin)) });
     leave = joinRoom(deps.env, r.room, 'station', r.stationToken, {
       onState(s) {
         if (s === 'reconnecting') set({ kind: 'lost' });
@@ -162,7 +175,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
       onPresence(c) {
         bands = c.band;
         if (bands === 0) phoneLine.textContent = '';
-        set({ kind: 'paired', bands, localOnly: localOnly(), hasUrl: !!(info && room && phoneUrl(info, room.room, room.bandToken)) });
+        set({ kind: 'paired', bands, localOnly: localOnly(), hasUrl: !!(info && room && phoneUrl(info, room.room, room.bandToken, deps.pageOrigin)) });
       },
       onMessage(m) {
         if (m.kind === 'hello') phoneLine.textContent = phoneLineText(m);
@@ -202,6 +215,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   void (online ? fetchRelayInfo(deps.env) : Promise.resolve(null)).then((found) => {
     info = found;
     if (!found) return set({ kind: 'no-relay' });
+    intro.textContent = phoneIntroText(publicMode());
     const saved = savedRoom(deps.storage);
     if (saved) join(saved);
     else set({ kind: 'unpaired', localOnly: localOnly() });

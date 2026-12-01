@@ -49,7 +49,8 @@ function pwa(): Plugin {
 
 export default defineConfig({
   server: { port: 5173, strictPort: true },
-  preview: { port: 5288, strictPort: true },
+  // The preview server is the production server (the Docker image); hosted behind a proxy it answers for any host name.
+  preview: { port: 5288, strictPort: true, allowedHosts: true },
   plugins: [relayPlugin(), pwa()],
   build: {
     rolldownOptions: {

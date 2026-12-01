@@ -18,7 +18,7 @@ const alert = { v: 1, kind: 'alert', class: 'knock', side: 'left', urgency: 'med
 
 describe('rooms (phone-band R2.1-R2.3)', () => {
   it('has the agreed constants and an alphabet of 32 distinct characters without I, O, 0, 1', () => {
-    expect([ROOM_LENGTH, MAX_MESSAGE_BYTES, MAX_LISTENERS_PER_ROOM, MAX_ROOMS]).toEqual([6, 4096, 8, 32]);
+    expect([ROOM_LENGTH, MAX_MESSAGE_BYTES, MAX_LISTENERS_PER_ROOM, MAX_ROOMS]).toEqual([6, 4096, 8, 256]);
     expect(ROOM_ALPHABET).toHaveLength(32);
     expect(new Set(ROOM_ALPHABET).size).toBe(32);
     for (const c of 'IO01') expect(ROOM_ALPHABET).not.toContain(c);

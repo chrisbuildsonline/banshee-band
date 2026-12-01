@@ -10,7 +10,7 @@ let base = '';
 const hub = createHub({ maxListeners: 3, maxPerOwner: 3 });
 
 beforeAll(async () => {
-  const handle = createRelayHandler({ hub, heartbeatMs: 50, info: () => ({ addresses: ['192.168.1.23'], port: 4173, listensBeyondLocalhost: true, publicHost: null }) });
+  const handle = createRelayHandler({ hub, heartbeatMs: 50, info: () => ({ addresses: ['192.168.1.23'], port: 4173, listensBeyondLocalhost: true, publicHost: null, publicUrl: null }) });
   server = createServer((req, res) => handle(req, res, () => {
     res.statusCode = 418;
     res.end('next');
@@ -75,7 +75,7 @@ describe('relay server (phone-band R4)', () => {
   it('answers /relay/info and passes other paths on', async () => {
     const r = await fetch(`${base}/relay/info`);
     expect(r.headers.get('content-type')).toBe('application/json');
-    expect(await r.json()).toEqual({ ok: true, v: 1, addresses: ['192.168.1.23'], port: 4173, listensBeyondLocalhost: true, publicHost: null });
+    expect(await r.json()).toEqual({ ok: true, v: 1, addresses: ['192.168.1.23'], port: 4173, listensBeyondLocalhost: true, publicHost: null, publicUrl: null });
     expect((await fetch(`${base}/index.html`)).status).toBe(418);
   });
 
@@ -210,5 +210,34 @@ describe('relay server (phone-band R4)', () => {
     expect(await sse.next()).toEqual({ event: 'refused', data: { error: 'room-full' } });
     for (const s of open) s.close();
     await fetch(`${base}/relay/${r.room}?token=${r.stationToken}`, { method: 'DELETE' });
+  });
+});
+
+describe('behind a reverse proxy (BANSHEE_TRUST_PROXY)', () => {
+  /** A one-off server with its own hub (2 rooms per client) and the proxy setting. */
+  async function serve(trustProxy: boolean): Promise<{ url: string; close(): Promise<void> }> {
+    const handle = createRelayHandler({ hub: createHub({ maxPerOwner: 2 }), trustProxy, info: () => ({ addresses: [], port: 0, listensBeyondLocalhost: true, publicHost: null, publicUrl: 'https://banshee.example' }) });
+    const s = createServer((req, res) => handle(req, res, () => res.end()));
+    await new Promise<void>((done) => s.listen(0, '127.0.0.1', done));
+    return { url: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, close: () => new Promise((done) => (s.closeAllConnections(), s.close(() => done()))) };
+  }
+  const make = (url: string, ip: string) => fetch(`${url}/relay/rooms`, { method: 'POST', headers: { 'X-Forwarded-For': `203.0.113.9, ${ip}` } });
+
+  it('counts rooms per forwarded client when trusted, so two judges behind one proxy do not share a cap', async () => {
+    const s = await serve(true);
+    expect((await make(s.url, '198.51.100.1')).status).toBe(200);
+    expect((await make(s.url, '198.51.100.1')).status).toBe(200);
+    expect((await make(s.url, '198.51.100.1')).status).toBe(429);
+    expect((await make(s.url, '198.51.100.2')).status).toBe(200);
+    expect(await (await fetch(`${s.url}/relay/info`)).json()).toMatchObject({ publicUrl: 'https://banshee.example' });
+    await s.close();
+  });
+
+  it('ignores X-Forwarded-For when not trusted: one socket address, one cap', async () => {
+    const s = await serve(false);
+    expect((await make(s.url, '198.51.100.1')).status).toBe(200);
+    expect((await make(s.url, '198.51.100.2')).status).toBe(200);
+    expect((await make(s.url, '198.51.100.3')).status).toBe(429);
+    await s.close();
   });
 });

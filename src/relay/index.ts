@@ -5,7 +5,7 @@
  */
 export * from './protocol';
 export { createHub, type CreateResult, type Hub, type HubEvent, type JoinResult, type RoomTokens } from './hub';
-export { isLoopback, isRelayInfo, phoneUrl, rankAddresses, type RelayInfo } from './addresses';
+export { isLoopback, isPublicOrigin, isRelayInfo, originOf, phoneOrigin, phoneUrl, rankAddresses, type RelayInfo } from './addresses';
 export { CUE_GAP_MS, phoneVibration, TICK_GAP_MS, TICK_MS } from './phone-pattern';
 export { phoneView, type PhoneView } from './phone-view';
 export { encodeQr, qrToSvg, type Qr } from './qr';

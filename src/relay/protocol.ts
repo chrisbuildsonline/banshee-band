@@ -15,10 +15,10 @@ export const ROOM_LENGTH = 6;
 export const MAX_MESSAGE_BYTES = 4096;
 /** Most listeners (stations and phones together) in one room. */
 export const MAX_LISTENERS_PER_ROOM = 8;
-/** Most rooms one relay holds. */
-export const MAX_ROOMS = 32;
+/** Most rooms one relay holds (a public host serves many judges at once). */
+export const MAX_ROOMS = 256;
 /** Most rooms one client address may hold at once. */
-export const MAX_ROOMS_PER_CLIENT = 4;
+export const MAX_ROOMS_PER_CLIENT = 6;
 /** A room with phones but no station is dropped this long after its station left, ms. */
 export const ROOM_IDLE_MS = 30_000;
 /** Longest alert label, characters. */

@@ -6,16 +6,21 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import type { Plugin } from 'vite';
-import { isLoopback, rankAddresses } from '../src/relay/addresses.ts';
+import { isLoopback, originOf, rankAddresses } from '../src/relay/addresses.ts';
 import { createHub, type Hub, type HubEvent } from '../src/relay/hub.ts';
 import { allowedFrom, encodeMessage, isRoomId, isToken, MAX_MESSAGE_BYTES, RELAY_ROLES, roomIdFromBytes, validateMessage, type RelayRole } from '../src/relay/protocol.ts';
 
 /** What the handler needs: the hub, the network facts of /relay/info and the keep-alive period. */
 export interface RelayHandlerOptions {
   hub: Hub;
-  info(): { addresses: string[]; port: number; listensBeyondLocalhost: boolean; publicHost: string | null };
+  info(): { addresses: string[]; port: number; listensBeyondLocalhost: boolean; publicHost: string | null; publicUrl: string | null };
   /** Keep-alive comment period on an open stream, ms (default 15000). */
   heartbeatMs?: number;
+  /**
+   * Behind a reverse proxy (BANSHEE_TRUST_PROXY=1) every request comes from the proxy's address, so the per-client
+   * room cap counts the client the proxy reports: the last X-Forwarded-For entry, the one the proxy itself added.
+   */
+  trustProxy?: boolean;
   /** Token and room-code randomness; tests may pass fixed ones. */
   newToken?(): string;
   randomBytes?(n: number): Uint8Array;
@@ -38,7 +43,12 @@ export function newToken(): string {
 }
 
 /** The client address a room is counted against (the per-client room cap). */
-function clientOf(req: IncomingMessage): string {
+function clientOf(req: IncomingMessage, trustProxy: boolean): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (trustProxy && forwarded) {
+    const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded).split(',').map((s) => s.trim()).filter(Boolean).at(-1);
+    if (last) return last;
+  }
   return req.socket.remoteAddress ?? 'unknown';
 }
 
@@ -169,7 +179,7 @@ export function createRelayHandler(o: RelayHandlerOptions): (req: IncomingMessag
         const tokens = { station: (o.newToken ?? newToken)(), band: (o.newToken ?? newToken)() };
         for (let tries = 0; tries < 5; tries++) {
           const room = roomIdFromBytes(o.randomBytes?.(6) ?? randomBytes(6));
-          const made = o.hub.create(room, tokens, clientOf(req));
+          const made = o.hub.create(room, tokens, clientOf(req, o.trustProxy === true));
           if (made.ok) return json(res, 200, { ok: true, room, stationToken: tokens.station, bandToken: tokens.band });
           if (made.error === 'too-many-rooms') return fail(res, 429, 'too-many-rooms');
         }
@@ -201,6 +211,11 @@ export function createRelayHandler(o: RelayHandlerOptions): (req: IncomingMessag
   };
 }
 
+/** `BANSHEE_PUBLIC_URL` (the public origin of a hosted station, e.g. https://banshee.example) when valid, else null. */
+function publicUrl(): string | null {
+  return originOf(process.env.BANSHEE_PUBLIC_URL);
+}
+
 /** `BANSHEE_PUBLIC_HOST` (host or host:port) when it is a plain host, else null. */
 function publicHost(): string | null {
   const v = process.env.BANSHEE_PUBLIC_HOST?.trim();
@@ -223,8 +238,10 @@ export function relayPlugin(): Plugin {
           port: bound?.port ?? 0,
           listensBeyondLocalhost: bound ? !isLoopback(bound.address) : false,
           publicHost: publicHost(),
+          publicUrl: publicUrl(),
         };
       },
+      trustProxy: process.env.BANSHEE_TRUST_PROXY === '1',
     });
     server.middlewares.use(handler);
   };

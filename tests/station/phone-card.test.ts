@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardStatusText, phoneLineText } from '../../src/station/phone-card';
+import { cardStatusText, phoneIntroText, phoneLineText } from '../../src/station/phone-card';
 
 describe('Phone band card words (phone-band R7.3, R7.6)', () => {
   it('says each state in words', () => {
@@ -21,5 +21,13 @@ describe('Phone band card words (phone-band R7.3, R7.6)', () => {
     expect(phoneLineText({ vibrate: true, armed: true })).toBe('Ready to vibrate');
     expect(phoneLineText({ vibrate: true, armed: false })).toBe('Waiting for the tap on the phone');
     expect(phoneLineText({ vibrate: false, armed: true })).toBe('Screen only: this phone cannot vibrate');
+  });
+});
+
+describe('Phone band card intro (hosted or at home)', () => {
+  it('drops "same Wi-Fi" when the station is public', () => {
+    expect(phoneIntroText(true)).not.toMatch(/Wi-Fi/);
+    expect(phoneIntroText(true)).toMatch(/any network/);
+    expect(phoneIntroText(false)).toMatch(/same Wi-Fi/);
   });
 });
