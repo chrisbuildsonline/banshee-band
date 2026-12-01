@@ -5,7 +5,7 @@ Rules for this video, from the hackathon and from who it is for:
 - **It must make sense with the sound off.** Most of the people this is for are Deaf or hard of hearing. Every spoken line is also a burned-in caption (large, high contrast, two lines at most, on screen for the whole line), and every sound the app reacts to is named on screen as a caption card ("KNOCK, LEFT") before the app shows it. No information is in the audio alone.
 - Captions are the script below, word for word. The voice track and the music bed are extras.
 - Public on YouTube, under 3:00, no third-party trademarks, no copyrighted music.
-- The app is shown in a browser window, at the hosted URL (https://banshee-band.5-78-152-178.sslip.io until the final one is confirmed), never `localhost`.
+- The app is shown in a browser window, at the hosted URL (https://banshee-band.onrender.com), never `localhost`.
 
 | Time | On screen | Caption (and voice) |
 |---|---|---|
