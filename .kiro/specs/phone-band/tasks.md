@@ -124,3 +124,12 @@ Before task 1 read `.kiro/steering/*.md`, `design/DESIGN.md` (Principles, Pills,
   - [x] 14.4 Phone page: the link `phone.html?room=<room>&key=<band token>`; when its room is gone (`not-found` refusal or `closed`) the page says "This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again." and does not retry. Proved by `e2e/phone-band.spec.ts`.
     - _Requirements: 10.2, 11.1, 11.9, 14.9_
   - **Gate:** `tests/relay/hub.test.ts`, `tests/relay/server.test.ts`, `tests/relay/client.test.ts`, `tests/relay/reconnect.test.ts`, `e2e/phone-band.spec.ts` and `e2e/relay.spec.ts` pass.
+
+- [x] 15. Hosting over HTTPS behind a proxy
+  - [x] 15.1 Server: the relay reads `BANSHEE_PUBLIC_URL`, `BANSHEE_TRUST_PROXY`, `BANSHEE_TRUSTED_PROXIES` and `BANSHEE_PUBLIC_HOST`. With proxy trust on, rooms are counted per client from the last `X-Forwarded-For` entry, and only for requests that come from a trusted proxy address; from any other address the socket address counts. `/relay/info` carries `publicUrl`, and `vite preview` answers only for `localhost`, IP addresses and the host names of `BANSHEE_PUBLIC_URL` and `BANSHEE_PUBLIC_HOST`. Proved by `tests/relay/server.test.ts` (trusted proxies, `X-Forwarded-For` only from a trusted proxy, `publicUrl` in `/relay/info`, preview host names).
+    - _Requirements: 17_
+  - [x] 15.2 Addresses and station card: `phoneOrigin`, and `phoneUrl` with the page origin and with `BANSHEE_PUBLIC_URL`; `isPublicOrigin` tells a public origin from a local one. In public mode the card intro does not say "same Wi-Fi". Proved by `tests/relay/addresses.test.ts` (`phoneOrigin`, `phoneUrl`, `isPublicOrigin`) and `tests/station/phone-card.test.ts` (the public-mode intro without "same Wi-Fi").
+    - _Requirements: 17_
+  - [x] 15.3 End to end: the phone band flow still works with the public settings in place. Proved by `e2e/phone-band.spec.ts`.
+    - _Requirements: 17_
+  - **Gate:** `tests/relay/server.test.ts`, `tests/relay/addresses.test.ts`, `tests/station/phone-card.test.ts` and `e2e/phone-band.spec.ts` pass.

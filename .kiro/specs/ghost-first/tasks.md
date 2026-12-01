@@ -96,3 +96,17 @@ Each task group ends in a gate. Write the test first, see it fail for the right 
   - [ ] 9.2 Run `bun run typecheck`, `bun run test`, `bun run e2e` and `bun run build`. All four must be green. Run `bun run hooks:spec-tests`; if a requirement can only be checked by review (the diff check, the screenshots), add it to `scripts/hooks/spec-gaps.json` with its reason. Write the commit summary: what is built, the e2e checks that changed and why, the measured WASM numbers, and the five choices under "Choices of this design that need a yes or no" in `design.md`.
     - _Requirements: 11.8, 11.4_
   - **Gate:** all four commands exit 0; `bun run hooks:spec-tests` passes; the diff matches 9.1.
+
+- [x] 10. Wrist strip, phone dock and phone vibration (added after the build)
+  - [x] 10.1 Mount the wrist strip in the ghost field's head with `mountBuzzStrip` in `src/station/buzz-strip.ts`: a left and a right motor lit with the pattern as it plays, from the same `HapticCommand` and timing as the band simulator, and the name of the last pattern in words. It holds no focusable element and is not a live region. Under reduced motion it shows the playing state as a static change.
+    - `e2e/station.spec.ts`: the 1440 x 900 layout with the Phone band card and its Pair a phone pill in the first view, and the 390 x 844 dock that lays over the field without squeezing it, with the Try a sound chips in two rows.
+    - _Requirements: 12_
+  - [x] 10.2 Count phone vibration as an output only on a touch device, so a desktop browser that exposes `navigator.vibrate` and has no motor does not claim it. The output pill reads "Phone vibration" with a phone glyph and no warning triangle.
+    - `e2e/station.spec.ts`: "a desktop without touch" does not claim phone vibration.
+    - `tests/station/status.test.ts`: the "Phone vibration" pill with a phone glyph.
+    - _Requirements: 12_
+  - [x] 10.3 Merge a repeated sound into one ghost marked x2, and run the three-clip demo through the strip and the dock.
+    - `tests/ghosts/repeat.test.ts`: repeats merged as x2.
+    - `e2e/demo.spec.ts`: the demo at 1440 x 900 and 390 x 844.
+    - _Requirements: 12_
+  - **Gate:** `tests/station/status.test.ts` and `tests/ghosts/repeat.test.ts` pass; `e2e/station.spec.ts` and `e2e/demo.spec.ts` pass at 1440 x 900 and 390 x 844; `typecheck`, `test` and `bun run build` pass.
