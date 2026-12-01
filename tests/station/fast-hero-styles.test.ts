@@ -77,9 +77,9 @@ describe('the ghost field is the hero (fast-hero R4, R5)', () => {
     expect(css).not.toMatch(/bb-station-ghosts__note/);
   });
 
-  it('lets the canvas be at least 584 px high on a desktop (space-8 times 9.125, room for a 140 px urgent ghost in three rows) and gives the card 16 px of padding', () => {
+  it('lets the canvas be at least 576 px high on a desktop (space-8 times 9, room for a 140 px urgent ghost in three rows) and gives the card 16 px of padding', () => {
     const desktop = media(css, '(min-width: 720px)');
-    expect(desktop).toMatch(/\.bb-station-ghosts \.bb-ghost-field__canvas\s*\{[^}]*min-height:\s*calc\(var\(--bb-space-8\) \* 9\.125\)/);
+    expect(desktop).toMatch(/\.bb-station-ghosts \.bb-ghost-field__canvas\s*\{[^}]*min-height:\s*calc\(var\(--bb-space-8\) \* 9\)/);
     expect(desktop).toMatch(/\.bb-station-ghosts\s*\{[^}]*padding:\s*var\(--bb-space-4\)/);
   });
 

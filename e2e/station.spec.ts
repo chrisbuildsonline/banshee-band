@@ -132,7 +132,7 @@ test.describe('listening station', () => {
     await expect(page.locator('footer')).toContainText(AID);
     await expect(page.locator('footer').getByRole('link')).toHaveAttribute('href', '/styleguide.html');
     // The hero is one line now (ghost-first R3): the tagline over the title; the Listen card keeps the privacy sentence.
-    await expect(page.locator('.bb-station-title .bb-eyebrow')).toHaveText('Sounds you cannot hear, felt and seen');
+    await expect(page.locator('.bb-station-title .bb-eyebrow')).toContainText('Sounds you cannot hear, felt and seen');
     await expect(page.locator('[data-card="listen"]')).toContainText('on this device');
 
     // One primary pill (Start listening). The listener now preloads at mount (fast-hero R1), so the model is requested
@@ -313,8 +313,8 @@ test.describe('listening station', () => {
       'button:Play the demo',
       // The Phone band card's pair pill (phone-band R7.1: after Listen and Try a sound).
       'button:Pair a phone',
-      // Then the preview panel's summary (fix round 2).
-      'summary:No phone? Preview the phone band',
+      // Then the preview dialog's button (station-polish R1).
+      'button:No phone? Preview the phone band',
       'a:Styleguide',
     ]);
 
@@ -388,10 +388,11 @@ test.describe('listening station', () => {
     const pairPill = (await page.getByRole('button', { name: 'Pair a phone' }).boundingBox())!;
     expect(pairPill.y + pairPill.height).toBeLessThanOrEqual(900);
     const below = Math.max(ghosts.y + ghosts.height, phoneCard.y + phoneCard.height);
+    // Side by side under the first view. Before the first sound the alerts card is only as tall as its one hint
+    // line (station-polish R5), so the two no longer share a height.
     for (const b of [alerts, sim]) {
       expect(b.y).toBeGreaterThanOrEqual(below);
       expect(Math.abs(b.y - alerts.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(b.height - alerts.height)).toBeLessThanOrEqual(1);
     }
     expect(alerts.x + alerts.width).toBeLessThanOrEqual(sim.x);
     expect(pipeline.y).toBeGreaterThanOrEqual(Math.max(alerts.y + alerts.height, sim.y + sim.height));
@@ -576,14 +577,17 @@ test.describe('listening station', () => {
 
   test('empty states before the first run, and the status pill for a phone that can vibrate', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('No sounds yet. Choose a sound to try.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Sounds you play or hear land here, newest first.', { exact: true })).toBeVisible();
+    await expect(page.getByText('No sounds yet. Choose a sound to try.', { exact: true })).toBeAttached();
     await expect(rows(page)).toHaveCount(0);
     await expect(page.locator('#latest-alert')).toHaveText('No sound yet');
     await expect(idle(page)).toBeVisible();
     await expect(idle(page)).toContainText('All quiet');
     await expect(page.getByRole('list', { name: 'Urgency key' }).getByRole('listitem')).toHaveText(['Low', 'Medium', 'Urgent']);
     await expect(stages(page)).toHaveCount(5);
-    await expect(stages(page).getByText('— ms', { exact: true })).toHaveCount(5);
+    // Before the first run no stage shows a time at all (station-polish R3.4).
+    await expect(stages(page).getByText('— ms', { exact: true })).toHaveCount(0);
+    await expect(stages(page).locator('.bb-stage__time')).toHaveText(['', '', '', '', '']);
     await expect(stages(page).locator('[data-ms]')).toHaveCount(0);
     await expect(page.locator('#station-status [role="status"]')).toHaveText('Phone vibration');
     await expect(page.locator('#station-status svg')).toHaveAttribute('data-glyph', 'phone');
@@ -628,7 +632,7 @@ test.describe('ghost first view (ghost-first R3, R5, R6, R7)', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
-    await expect(page.locator('.bb-station-title .bb-eyebrow')).toHaveText('Sounds you cannot hear, felt and seen');
+    await expect(page.locator('.bb-station-title .bb-eyebrow')).toContainText('Sounds you cannot hear, felt and seen');
     await expect(page.locator('.bb-station-title p:not(.bb-eyebrow):not([data-offline-note])')).toHaveCount(0);
     const title = await box(page, '.bb-station-title');
     expect(title.height).toBeLessThanOrEqual(140);

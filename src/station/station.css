@@ -225,16 +225,18 @@
   display: none;
 }
 
-/* Shown once the service worker has cached the app, the model and the clips. */
+/*
+ * Shown once the service worker has cached the app, the model and the clips. The line keeps its space from the
+ * first paint (invisible, so also out of the accessibility tree) so nothing moves when it appears.
+ */
+/* On the eyebrow's own line, so it takes no height of its own and nothing moves when it shows. */
 .bb-station-title__offline {
-  flex-basis: 100%;
   color: var(--bb-color-text-muted);
-  font-size: var(--bb-type-caption-size);
-  line-height: var(--bb-type-caption-line);
+  font-weight: var(--bb-type-body-weight);
 }
 
 html:not([data-offline-ready]) .bb-station-title__offline {
-  display: none;
+  visibility: hidden;
 }
 
 .bb-station-listen__start[aria-disabled="true"] {
@@ -611,6 +613,14 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   font-variant-numeric: tabular-nums;
 }
 
+/* Before the first run: the line stands in the number's place, as muted caption text, not as a big figure. */
+.bb-latency__number--empty {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+  font-weight: var(--bb-type-caption-weight);
+}
+
 .bb-latency__label,
 .bb-latency__unit,
 .bb-latency__note {
@@ -674,6 +684,48 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 }
 
 .bb-station-alerts__empty[hidden] {
+  display: none;
+}
+
+/*
+ * Before the first sound the card is one helpful line, as tall as that line. The heading, the Latest alert, the
+ * Recent sounds heading, its list and its empty text stay in the accessibility tree (the live region keeps its
+ * role and name) but are visually hidden with the clip technique, never display: none.
+ */
+.bb-station-alerts[data-empty] {
+  position: relative;
+  align-self: start;
+}
+
+.bb-station-alerts[data-empty] > :is(.bb-station-alerts__eyebrow, .bb-station-alert, .bb-station-alerts__head, .bb-station-alerts__empty, .bb-station-rows) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.bb-station-alerts__hint {
+  display: grid;
+  justify-items: center;
+  gap: var(--bb-space-3);
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-body-size);
+  line-height: var(--bb-type-body-line);
+  text-align: center;
+}
+
+.bb-station-alerts__hint .bb-ghost-glyph {
+  width: var(--bb-space-8);
+  height: var(--bb-space-8);
+  opacity: 0.5;
+}
+
+.bb-station-alerts__hint[hidden] {
   display: none;
 }
 
@@ -1365,7 +1417,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   .bb-station-ghosts .bb-ghost-field__canvas {
     flex: 1 1 0;
     height: auto;
-    min-height: calc(var(--bb-space-8) * 9.125);
+    min-height: calc(var(--bb-space-8) * 9);
   }
 
   /*
@@ -1387,6 +1439,12 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     grid-column: 1 / span 6;
     grid-row: 4;
     align-self: stretch;
+  }
+
+  /* Empty, the card keeps the row's height beside the simulator, with the waiting ghost in its middle. */
+  .bb-station-alerts[data-empty] {
+    align-self: stretch;
+    align-content: center;
   }
 
   .bb-station-sim {

@@ -2,7 +2,7 @@ import type { SoundClass, Urgency } from '../events';
 import { CLASS_NAMES, URGENCY_STYLE, createGlyph } from '../ghosts';
 import type { Side } from '../haptics';
 import { MAX_ROWS } from './constants';
-import { alertText, formatClock, sideWord } from './format';
+import { alertText, EMPTY_ALERT_HINT, EMPTY_ALERT_TEXT, EMPTY_LIST_TEXT, formatClock, sideWord } from './format';
 
 /** One sound in the list: the class, the side from `sideOf`, the urgency and the wall-clock time of the run. */
 export interface EventRow {
@@ -23,8 +23,6 @@ export interface EventList {
   destroy(): void;
 }
 
-const EMPTY_LIST = 'No sounds yet. Choose a sound to try.';
-const EMPTY_ALERT = 'No sound yet';
 const PILL_TINT: Readonly<Record<Urgency, string>> = { low: 'neutral', medium: 'accent', high: 'strong' };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -71,17 +69,22 @@ export function mountEventList(card: HTMLElement): EventList {
   const recentTitle = el('h2', 'bb-heading', 'Recent sounds');
   recentTitle.id = 'recent-title';
   recentHead.append(recentTitle);
-  const empty = el('p', 'bb-station-alerts__empty', EMPTY_LIST);
+  const empty = el('p', 'bb-station-alerts__empty', EMPTY_LIST_TEXT);
   const list = el('ul', 'bb-station-rows');
   list.setAttribute('aria-labelledby', recentTitle.id);
+  // Before the first sound the card is this one line; the texts above stay for screen readers (station-polish R5).
+  const hint = el('p', 'bb-station-alerts__hint', EMPTY_ALERT_HINT);
+  // A faint ghost over the line, so the empty card reads as waiting, not broken (decoration: aria-hidden in the glyph).
+  hint.prepend(createGlyph('other', 'low'));
 
-  const added = [alertTitle, alert, recentHead, empty, list];
+  const added = [alertTitle, alert, recentHead, empty, list, hint];
   card.append(...added);
 
   function showEmptyAlert(): void {
-    alert.replaceChildren(el('p', 'bb-station-alert__empty', EMPTY_ALERT));
+    alert.replaceChildren(el('p', 'bb-station-alert__empty', EMPTY_ALERT_TEXT));
   }
   showEmptyAlert();
+  card.toggleAttribute('data-empty', true);
 
   return {
     add(row) {
@@ -91,14 +94,19 @@ export function mountEventList(card: HTMLElement): EventList {
       list.prepend(rowElement(row));
       while (list.children.length > MAX_ROWS) list.lastElementChild!.remove();
       empty.hidden = true;
+      hint.hidden = true;
+      card.removeAttribute('data-empty');
     },
     clear() {
       list.replaceChildren();
       empty.hidden = false;
+      hint.hidden = false;
+      card.toggleAttribute('data-empty', true);
       showEmptyAlert();
     },
     destroy() {
       for (const node of added) node.remove();
+      card.removeAttribute('data-empty');
     },
   };
 }

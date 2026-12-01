@@ -186,25 +186,21 @@
   min-width: calc(var(--bb-space-8) * 2.5);
 }
 
-/* No phone? The phone page's preview in a phone-sized frame, only while the panel is open. */
-.bb-station-phone__preview summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--bb-target-min);
-  color: var(--bb-color-accent);
-  font-size: var(--bb-type-label-size);
-  font-weight: var(--bb-type-heading-weight);
-  cursor: pointer;
+/* No phone? The phone page's preview opens in a centred dialog (station-polish R1), the same recipe as the code. */
+.bb-station-phone__preview-open {
+  justify-self: start;
 }
 
 .bb-station-phone__frame {
   display: grid;
   justify-items: center;
+  width: 100%;
 }
 
+/* The frame's height follows the viewport, so the frame, the caption and Close all fit at 390 x 844. */
 .bb-station-phone__iframe {
   width: min(100%, calc(var(--bb-space-8) * 5.75));
-  height: calc(var(--bb-space-8) * 10);
+  height: min(calc(var(--bb-space-8) * 10), calc(100dvh - var(--bb-space-8) * 5));
   border: var(--bb-space-1) solid var(--bb-color-border);
   border-radius: var(--bb-radius-card);
   background-color: var(--bb-color-canvas);

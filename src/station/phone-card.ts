@@ -1,8 +1,8 @@
 // The Phone band card (phone-band R7, hardened): pair a phone on the same network as the band. Pressing "Pair a
 // phone" asks the app's own server for a room; the QR code carries the room and the band's key, and the station
 // joins with its own key. Every alert is then also posted to the phone (one more output). The code opens large in a
-// centred modal dialog (it closes itself when a phone joins), and "No phone? Preview the phone band" plays the
-// phone page's preview inline.
+// centred modal dialog (it closes itself when a phone joins), and "No phone? Preview the phone band" opens the
+// phone page's preview in a second centred dialog.
 import { URGENCY_BY_CLASS } from './pipeline';
 import {
   closeRoom,
@@ -64,6 +64,15 @@ export function phoneLineText(hello: { vibrate: boolean; armed: boolean } | null
   if (!hello.vibrate) return 'Screen only: this phone cannot vibrate';
   return hello.armed ? 'Ready to vibrate' : 'Waiting for the tap on the phone';
 }
+
+/** The text of the button that opens the phone band preview. */
+export const PREVIEW_BUTTON_TEXT = 'No phone? Preview the phone band';
+/** The name of the preview dialog and the title of its iframe. */
+export const PREVIEW_TITLE = 'Phone band preview';
+/** The phone page in preview mode: no room, no key, no relay. */
+export const PREVIEW_SRC = 'phone.html?preview=1';
+/** The one-line caption in the preview dialog. */
+export const PREVIEW_CAPTION = 'These alerts are examples, not sounds heard here.';
 
 /** What the card needs from the page: the relay environment, this tab's storage and the page's own origin. */
 export interface PhoneCardDeps {
@@ -134,18 +143,35 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   dialog.addEventListener('close', () => show.focus());
   dialog.append(dialogTitle, dialogIntro, code, dialogLine, done);
 
-  // No phone at hand: the phone page's own preview, in a frame, only while the panel is open.
-  const preview = el('details', 'bb-station-phone__preview');
+  // No phone at hand: the phone page's own preview in a centred dialog (station-polish R1). The iframe is made when
+  // the dialog opens and removed when it closes, so no example alert runs while it is shut.
+  const previewOpen = el('button', 'bb-pill bb-pill--secondary bb-station-phone__preview-open', PREVIEW_BUTTON_TEXT);
+  previewOpen.type = 'button';
+  previewOpen.setAttribute('aria-haspopup', 'dialog');
+  const previewDialog = el('dialog', 'bb-station-phone__dialog bb-station-phone__preview-dialog');
+  previewDialog.setAttribute('aria-labelledby', 'phone-preview-title');
+  const previewHeading = el('h2', 'bb-heading', PREVIEW_TITLE);
+  previewHeading.id = 'phone-preview-title';
   const previewBox = el('div', 'bb-station-phone__frame');
-  preview.append(el('summary', '', 'No phone? Preview the phone band'), previewBox);
-  preview.addEventListener('toggle', () => {
-    if (!preview.open) return previewBox.replaceChildren();
-    const frame = el('iframe', 'bb-station-phone__iframe');
-    frame.title = 'Phone band preview';
-    frame.src = 'phone.html?preview=1';
-    previewBox.replaceChildren(frame);
+  const previewCaption = el('p', 'bb-station-phone__intro', PREVIEW_CAPTION);
+  const previewClose = el('button', 'bb-pill bb-pill--secondary bb-station-phone__done', 'Close');
+  previewClose.type = 'button';
+  previewClose.addEventListener('click', () => previewDialog.close());
+  previewDialog.append(previewHeading, previewBox, previewCaption, previewClose);
+  previewDialog.addEventListener('close', () => {
+    previewBox.replaceChildren();
+    previewOpen.focus();
   });
-  card.append(title, intro, status, phoneLine, actions, preview, dialog);
+  previewOpen.addEventListener('click', () => {
+    const frame = el('iframe', 'bb-station-phone__iframe');
+    frame.title = PREVIEW_TITLE;
+    frame.src = PREVIEW_SRC;
+    previewBox.replaceChildren(frame);
+    previewDialog.showModal();
+    // On Close, not in the frame: Escape typed inside the frame goes to the phone page and would not close this.
+    previewClose.focus();
+  });
+  card.append(title, intro, status, phoneLine, actions, previewOpen, dialog, previewDialog);
 
   let info: RelayInfo | null = null;
   let room: StationRoom | null = null;

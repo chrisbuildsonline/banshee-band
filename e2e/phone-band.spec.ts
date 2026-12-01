@@ -131,7 +131,7 @@ test('the Phone band card shows the QR code and the address when the relay repor
   // The code is in the pair overlay, a modal dialog: the page behind it is inert, so the theme is set directly.
   for (const theme of ['night', 'day'] as const) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await card.locator('dialog').screenshot({ path: resolve(SCREENSHOTS, `phone-card-1440-${theme}.png`) });
+    await card.getByRole('dialog', { name: 'Scan with your phone' }).screenshot({ path: resolve(SCREENSHOTS, `phone-card-1440-${theme}.png`) });
   }
 });
 

@@ -67,18 +67,65 @@ test('the overlay closes by itself when a phone opens the link', async ({ page, 
   await ctx.close();
 });
 
-test('No phone? Preview the phone band plays example alerts inline, and closing it stops them', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  const card = page.locator('[data-card="phone-band"]');
-  await card.getByText('No phone? Preview the phone band').click();
-  const frame = page.frameLocator('iframe[title="Phone band preview"]');
-  await expect(frame.locator('.bb-phone__class')).toHaveText('Knock', { timeout: 15_000 });
-  await expect(frame.getByRole('status')).toHaveText('Preview');
-  await expect(frame.locator('.bb-phone__class')).toHaveText('Doorbell', { timeout: 6_000 });
-  await card.locator('iframe').scrollIntoViewIfNeeded();
-  await card.screenshot({ path: resolve(SCREENSHOTS, 'phone-preview-1440-night.png') });
-  expect(await axe(page), 'station with the preview open').toEqual([]);
-  await card.getByText('No phone? Preview the phone band').click();
-  await expect(card.locator('iframe')).toHaveCount(0);
-});
+const previewDialog = (page: Page) => page.getByRole('dialog', { name: 'Phone band preview' });
+const previewButton = (page: Page) => page.getByRole('button', { name: 'No phone? Preview the phone band' });
+
+// station-polish R1: the preview is a button that opens a centred dialog, not a panel below the fold.
+for (const [w, h] of [[1440, 900], [390, 844]] as const) {
+  test(`${w} px: No phone? Preview the phone band opens a centred dialog with the whole frame in view, and closing removes the frame`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    const button = previewButton(page);
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    // The iframe exists only while the dialog is open.
+    await expect(page.locator('iframe')).toHaveCount(0);
+
+    await button.click();
+    await expect(previewDialog(page)).toBeVisible();
+    const iframe = page.locator('iframe[title="Phone band preview"]');
+    await expect(iframe).toHaveCount(1);
+    await expect(iframe).toHaveAttribute('src', 'phone.html?preview=1');
+    await expect(previewDialog(page).locator('iframe')).toHaveCount(1);
+    await expect(previewDialog(page)).toContainText('These alerts are examples, not sounds heard here.');
+
+    const frameBox = (await iframe.boundingBox())!;
+    expect(frameBox.x).toBeGreaterThanOrEqual(0);
+    expect(frameBox.y).toBeGreaterThanOrEqual(0);
+    expect(frameBox.x + frameBox.width).toBeLessThanOrEqual(w);
+    expect(frameBox.y + frameBox.height).toBeLessThanOrEqual(h);
+    expect(Math.abs(frameBox.x + frameBox.width / 2 - w / 2)).toBeLessThanOrEqual(2);
+    const box = (await previewDialog(page).boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - w / 2)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.y + box.height / 2 - h / 2)).toBeLessThanOrEqual(2);
+    const closeBox = (await previewDialog(page).getByRole('button', { name: 'Close' }).boundingBox())!;
+    expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(h);
+    expect(closeBox.height).toBeGreaterThanOrEqual(44);
+
+    // The example alerts run inside the frame.
+    const frame = page.frameLocator('iframe[title="Phone band preview"]');
+    await expect(frame.locator('.bb-phone__class')).toHaveText('Knock', { timeout: 15_000 });
+    await expect(frame.getByRole('status')).toHaveText('Preview');
+    for (const theme of ['night', 'day'] as const) {
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+      expect(await axe(page), `the preview dialog in ${theme}`).toEqual([]);
+    }
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'night'));
+    await page.screenshot({ path: resolve(SCREENSHOTS, `phone-preview-${w}-night.png`) });
+
+    // Escape closes it, removes the frame and puts the focus back on the button.
+    await page.keyboard.press('Escape');
+    await expect(previewDialog(page)).toBeHidden();
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    // Close does the same.
+    await button.click();
+    await expect(previewDialog(page)).toBeVisible();
+    await expect(page.locator('iframe[title="Phone band preview"]')).toHaveCount(1);
+    await previewDialog(page).getByRole('button', { name: 'Close' }).click();
+    await expect(previewDialog(page)).toBeHidden();
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+}

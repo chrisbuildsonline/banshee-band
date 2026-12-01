@@ -218,6 +218,19 @@ export function mountStation(root: HTMLElement): void {
    * The page's one classifier, shared by the demo, Try a sound and Listen; a failed load can be tried again.
    * `preloadClassifier` starts it at mount, and every path that needs it awaits this same promise (fast-hero R1).
    */
+  // The demo's clips are fetched once, as soon as the model is ready, so a press only decodes and classifies.
+  // A failed fetch is forgotten, so the press tries again and shows the clip's own message.
+  const clipBytes = new Map<string, Promise<ArrayBuffer>>();
+  function loadClip(id: string): Promise<ArrayBuffer> {
+    let bytes = clipBytes.get(id);
+    if (!bytes) {
+      bytes = fetchClip(id);
+      clipBytes.set(id, bytes);
+      bytes.catch(() => clipBytes.delete(id));
+    }
+    return bytes.then((b) => b.slice(0));
+  }
+
   async function loadClassifier(): Promise<Classifier> {
     if (classifier) return classifier;
     if (!loading) {
@@ -225,6 +238,7 @@ export function mountStation(root: HTMLElement): void {
       loading = createClassifier({ backend: 'wasm' }).then(
         (c) => {
           empty?.setLoading(false);
+          for (const step of DEMO_STEPS) loadClip(step.clip).catch(() => undefined);
           return (classifier = c);
         },
         (e) => {
@@ -278,7 +292,7 @@ export function mountStation(root: HTMLElement): void {
     }
     setRunning(LISTENING, clip.id);
     // One deps object for the page, so the runner numbers its events station-1, station-2, ...
-    deps ??= { loadClip: (id) => fetchClip(id), classifier: c, engine: createSettingsEngine(settings, { rateLimitMs: 0 }), outputs, ...clocks };
+    deps ??= { loadClip, classifier: c, engine: createSettingsEngine(settings, { rateLimitMs: 0 }), outputs, ...clocks };
     const result = await runSound(deps, clip.id, chosen);
     setRunning(null);
     if (!result.ok) {

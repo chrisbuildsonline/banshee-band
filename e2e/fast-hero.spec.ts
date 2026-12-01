@@ -144,7 +144,7 @@ test.describe('the ghost field is the hero (fast-hero R4, R5, R6)', () => {
     await ready(page);
 
     const c = (await canvas(page).boundingBox())!;
-    expect(c.height).toBeGreaterThanOrEqual(584);
+    expect(c.height).toBeGreaterThanOrEqual(576);
     expect(c.width).toBeGreaterThanOrEqual(720);
     expect(c.y).toBeGreaterThanOrEqual(0);
     expect(c.y + c.height).toBeLessThanOrEqual(900);
