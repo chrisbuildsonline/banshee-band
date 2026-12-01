@@ -229,6 +229,8 @@ test.describe('keyboard', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
+    // The listener preloads (fast-hero R1): the demo button reads Play the demo once it is ready.
+    await expect(page.locator('.bb-station-empty__demo')).toHaveText('Play the demo', { timeout: MODEL_TIMEOUT });
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const stops: Stop[] = [];
     for (let i = 0; i < 40; i++) {

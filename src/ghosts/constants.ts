@@ -19,8 +19,8 @@ export const URGENCY_STYLE: Readonly<Record<Urgency, Readonly<UrgencyStyle>>> = 
 
 /** Smallest base box edge in px (`basePx` at scale 1). */
 export const GHOST_BOX_MIN_PX = 32;
-/** Largest base box edge in px (an urgent ghost is 1.5 times this). */
-export const GHOST_BOX_MAX_PX = 72;
+/** Largest base box edge in px (an urgent ghost is twice this where the slot has room). Raised from 72 by fast-hero R4. */
+export const GHOST_BOX_MAX_PX = 120;
 /** Space between the glow edge and the label, px. */
 export const GLOW_GAP_PX = 2;
 /** Height of the label line (13 px text), px. */
@@ -39,7 +39,10 @@ export const TRAIL_ALPHA: readonly number[] = Object.freeze([1, 0.8, 0.65, 0.55]
 export const FADE_MS = 400;
 /** Vertical drift amplitude, px. */
 export const DRIFT_PX = 4;
-/** Horizontal padding of the bearing map, px: half the largest urgent box (72) plus its glow (18) fits in it. */
+/**
+ * Horizontal padding of the bearing map, px: half an urgent box of 144 px plus its glow (18) fits in it. A box is never
+ * larger than `2 * (padding - glow)`, so a ghost never leaves the field, whatever `GHOST_BOX_MAX_PX` is.
+ */
 export const FIELD_PADDING_X = 90;
 /** Top margin of the field, px. */
 export const FIELD_TOP_PX = 8;

@@ -5,7 +5,7 @@ import { acceptInput } from './input';
 import { sideOf } from '../haptics';
 import { labelTop, layoutGhosts } from './layout';
 import { createGhostSet, resolveTtl } from './life';
-import { canvasSummary, dataX, EMPTY_TEXT, listItemText } from './text';
+import { boxText, canvasSummary, dataX, EMPTY_TEXT, listItemText } from './text';
 import { trailAlpha } from './trail';
 import type { FieldSize, GhostField, GhostFieldOptions, GhostLayout } from './types';
 import './field.css';
@@ -170,6 +170,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     list.querySelectorAll<HTMLElement>('li[data-class]').forEach((li, i) => {
       if (!layouts[i]) return;
       li.dataset.x = dataX(layouts[i].x, size.width);
+      li.dataset.box = boxText(layouts[i].boxPx);
       li.dataset.caption = layouts[i].captionLines.join('\n');
     });
   }
@@ -189,6 +190,7 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
         li.dataset.side = t.side;
         li.dataset.urgency = t.urgency;
         li.dataset.x = dataX(layouts[i].x, size.width);
+        li.dataset.box = boxText(layouts[i].boxPx);
         li.dataset.caption = layouts[i].captionLines.join('\n');
         return li;
       }),

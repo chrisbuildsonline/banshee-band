@@ -1,7 +1,17 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CLASS_NAMES } from '../../src/ghosts/constants';
-import { canvasSummary, dataX, EMPTY_TEXT, listItemText } from '../../src/ghosts/text';
+import { boxText, canvasSummary, dataX, EMPTY_TEXT, listItemText } from '../../src/ghosts/text';
+
+describe('data-box (fast-hero R8)', () => {
+  it('writes the box of a ghost in px with at most one decimal and no trailing zeros', () => {
+    expect(boxText(144)).toBe('144');
+    expect(boxText(86.4)).toBe('86.4');
+    expect(boxText(86.44)).toBe('86.4');
+    expect(boxText(143.99999999999997)).toBe('144');
+    expect(boxText(32)).toBe('32');
+  });
+});
 
 describe('text equivalents (R8)', () => {
   it('writes list item texts in plain words', () => {

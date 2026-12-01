@@ -32,3 +32,8 @@ export function canvasSummary(items: readonly GhostText[], heading = 'Now:'): st
 export function dataX(x: number, width: number): string {
   return String(Number((x / width).toFixed(4)));
 }
+
+/** A ghost's box edge in canvas px (`data-box`): at most one decimal and no trailing zeros. */
+export function boxText(boxPx: number): string {
+  return String(Number(boxPx.toFixed(1)));
+}

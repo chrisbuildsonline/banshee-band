@@ -499,7 +499,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   gap: var(--bb-space-1);
 }
 
-/* The ghost field's head: its title and note on the left, the wrist strip on the right (wraps under on a phone). */
+/* The ghost field's head: its title on the left, the wrist strip on the right (wraps under on a phone). */
 .bb-station-ghosts__head {
   display: flex;
   flex-wrap: wrap;
@@ -511,11 +511,6 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 .bb-station-ghosts__titles {
   flex: 1 1 0;
   min-width: 0;
-}
-
-/* Phone: the title and the wrist strip share one row; the legend line leaves the first screen with the key. */
-.bb-station-ghosts__titles .bb-station-ghosts__note {
-  display: none;
 }
 
 /*
@@ -579,7 +574,6 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   font-weight: var(--bb-type-label-weight);
 }
 
-.bb-station-ghosts__note,
 .bb-station-ghosts__unknown,
 .bb-station-pipeline__note {
   color: var(--bb-color-text-muted);
@@ -914,9 +908,10 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   min-height: calc(var(--bb-space-8) * 3.75);
 }
 
-/* The first-visit hint (ghost-first R2): one line on a desktop, a short block on a phone. Not a live region. */
+/* The first-visit hint (ghost-first R2): one line on a desktop. Not shown on a phone (fast-hero R6): the field's own
+   Play the demo button says the same, and How it works stays in Settings (Show intro again). Not a live region. */
 .bb-station-hint {
-  display: grid;
+  display: none;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--bb-space-1) var(--bb-space-2);
@@ -1053,6 +1048,30 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   fill: currentColor;
 }
 
+/*
+ * The loading ring (fast-hero R1): shown instead of the play icon while the listener loads. A ring in the accent
+ * colour with one open quarter, so it reads as a ring that turns and, still, as a ring. It is decoration: the words
+ * "Loading the listener…" and aria-busy carry the state.
+ */
+.bb-shimmer__spinner {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--bb-space-4);
+  height: var(--bb-space-4);
+  border: 2px solid var(--bb-color-accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+.bb-shimmer__spinner[hidden],
+.bb-shimmer__label svg[hidden] {
+  display: none;
+}
+
+.bb-shimmer[aria-busy="true"] {
+  cursor: progress;
+}
+
 .bb-shimmer[aria-disabled="true"] {
   cursor: progress;
 }
@@ -1074,6 +1093,16 @@ html:not([data-offline-ready]) .bb-station-title__offline {
 
   .bb-shimmer {
     animation: bb-ring-turn var(--bb-motion-shimmer) linear infinite;
+  }
+
+  @keyframes bb-spinner-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .bb-shimmer__spinner {
+    animation: bb-spinner-turn var(--bb-motion-spin) linear infinite;
   }
 
   .bb-station-listen[data-listening] {
@@ -1319,17 +1348,24 @@ html:not([data-offline-ready]) .bb-station-title__offline {
    * over or under a card below it. No z-index on any card.
    */
   .bb-station-ghosts {
-    gap: var(--bb-space-4);
+    gap: var(--bb-space-3);
+    padding: var(--bb-space-4);
     grid-column: 1 / span 8;
     grid-row: 2 / span 2;
     align-self: start;
-    height: clamp(var(--bb-field-min), calc(100svh - var(--bb-field-top, var(--bb-space-8)) - var(--bb-space-4)), var(--bb-field-max));
+    min-height: clamp(var(--bb-field-min), calc(100svh - var(--bb-field-top, var(--bb-space-8)) - var(--bb-space-3)), var(--bb-field-max));
+  }
+
+  /* The canvas is the hero (fast-hero R5): at least 560 px high, and 720 px wide in the 8 columns at 1440 px. */
+  .bb-station-ghosts .bb-ghost-field {
+    gap: var(--bb-space-2);
+    min-height: auto;
   }
 
   .bb-station-ghosts .bb-ghost-field__canvas {
     flex: 1 1 0;
     height: auto;
-    min-height: calc(var(--bb-space-7) * 7.5);
+    min-height: calc(var(--bb-space-8) * 9.125);
   }
 
   /*
@@ -1363,10 +1399,6 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     display: contents;
   }
 
-  .bb-station-ghosts__titles .bb-station-ghosts__note {
-    display: block;
-  }
-
   /* The ghost field's foot: the urgency key and the side-unknown note side by side, so the canvas keeps its height. */
   .bb-station-hint {
     display: flex;
@@ -1380,11 +1412,26 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     grid-column: auto;
   }
 
+  /*
+   * The urgency key and the side-unknown note (fast-hero R5): under the Recent row, in a row of their own below the
+   * field's 8 columns, so the canvas has the room. Their words say the same as the ghosts' labels, so nothing depends
+   * on them being above the fold.
+   */
   .bb-station-ghosts__foot {
     display: grid;
+    grid-column: 1 / span 8;
+    grid-row: 5;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: var(--bb-space-5);
+    gap: var(--bb-space-3) var(--bb-space-5);
+  }
+
+  .bb-station-key__caption {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--bb-color-text-muted);
+    font-size: var(--bb-type-caption-size);
+    line-height: var(--bb-type-caption-line);
   }
 
   .bb-station-ghosts__foot .bb-station-key__item {
@@ -1414,7 +1461,7 @@ html:not([data-offline-ready]) .bb-station-title__offline {
    * note stays right under the heading.
    */
   .bb-station-pipeline {
-    grid-row: 5;
+    grid-row: 6;
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr) auto;

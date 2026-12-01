@@ -1,10 +1,10 @@
 // The empty ghost field (ghost-first R4): "All quiet", the one-click demo button and what it plays. Real DOM over
-// the canvas, so the keyboard and a screen reader reach it; hidden while the field shows a ghost.
+// the canvas, so the keyboard and a screen reader reach it; hidden while the field shows a ghost. While the
+// classifier loads the button shows a spinner and "Loading the listener…" (fast-hero R1).
 import { createGlyph } from '../ghosts';
+import { DEMO_LABEL, DEMO_LOADING, demoView } from './demo-view';
 
-/** The demo button's two labels. */
-export const DEMO_LABEL = 'Play the demo';
-export const DEMO_LOADING = 'Loading the sound model';
+export { DEMO_LABEL, DEMO_LOADING };
 /** What the demo plays, under the button. */
 export const DEMO_NOTE = 'Plays three sample sounds: a knock on the left, a doorbell on the right and a baby crying in the centre.';
 
@@ -13,7 +13,7 @@ export interface EmptyField {
   /** The overlay's inner box, the part the atmosphere keeps clear. */
   box: HTMLElement;
   button: HTMLButtonElement;
-  /** Shows the loading label (and `aria-disabled`) while the model loads. */
+  /** Shows the loading state (spinner, words, `aria-busy`, `aria-disabled`) while the classifier loads. */
   setLoading(loading: boolean): void;
   /** `aria-disabled` while any run is in progress. */
   setBusy(busy: boolean): void;
@@ -37,10 +37,17 @@ export function mountEmptyField(host: HTMLElement, options: { onDemo(): void }):
   button.className = 'bb-shimmer bb-station-empty__demo';
   const label = document.createElement('span');
   label.className = 'bb-shimmer__label';
-  label.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>';
+  const spinner = document.createElement('span');
+  spinner.className = 'bb-shimmer__spinner';
+  spinner.setAttribute('aria-hidden', 'true');
+  const play = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  play.setAttribute('viewBox', '0 0 16 16');
+  play.setAttribute('aria-hidden', 'true');
+  const playPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  playPath.setAttribute('d', 'M5 3.5v9l7.5-4.5z');
+  play.append(playPath);
   const words = document.createElement('span');
-  words.textContent = DEMO_LABEL;
-  label.append(words);
+  label.append(spinner, play, words);
   button.append(label);
   const note = document.createElement('p');
   note.className = 'bb-station-ghosts__idle-text';
@@ -52,10 +59,17 @@ export function mountEmptyField(host: HTMLElement, options: { onDemo(): void }):
   let loading = false;
   let busy = false;
   const sync = () => {
-    words.textContent = loading ? DEMO_LOADING : DEMO_LABEL;
-    if (loading || busy) button.setAttribute('aria-disabled', 'true');
+    const view = demoView({ loading, busy });
+    words.textContent = view.label;
+    spinner.hidden = !view.spinner;
+    play.toggleAttribute('hidden', !view.playIcon);
+    button.toggleAttribute('data-loading', view.spinner);
+    if (view.ariaDisabled) button.setAttribute('aria-disabled', 'true');
     else button.removeAttribute('aria-disabled');
+    if (view.ariaBusy) button.setAttribute('aria-busy', 'true');
+    else button.removeAttribute('aria-busy');
   };
+  sync();
   button.addEventListener('click', () => {
     if (!loading && !busy) options.onDemo();
   });

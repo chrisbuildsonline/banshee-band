@@ -112,6 +112,7 @@
   --bb-motion-shimmer: 3200ms;
   --bb-motion-beam: 6000ms;
   --bb-motion-fog: 60s;
+  --bb-motion-spin: 1000ms;
 
   /* QR plate: dark modules on a light plate in both themes, so a camera reads it in Night too */
   --bb-qr-bg: #FFFFFF;
@@ -119,7 +120,7 @@
 
   /* Ghost field card height on a desktop */
   --bb-field-min: 480px;
-  --bb-field-max: 720px;
+  --bb-field-max: 760px;
 }
 
 /* Night theme from the OS setting, unless the user chose Day. Keep identical to the block below. */
@@ -213,5 +214,6 @@
     --bb-motion-shimmer: 0s;
     --bb-motion-beam: 0s;
     --bb-motion-fog: 0s;
+    --bb-motion-spin: 0s;
   }
 }

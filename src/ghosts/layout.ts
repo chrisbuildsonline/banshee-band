@@ -25,7 +25,7 @@ const clamp = (min: number, v: number, max: number) => Math.min(max, Math.max(mi
 
 /**
  * Base box edge (px, scale 1) of every ghost in a field of `height` px with `rows` rows, when the longest caption
- * has `lines` lines: the largest that fits an urgent block in a slot, in [32, 72].
+ * has `lines` lines: the largest that fits an urgent block in a slot, in [32, 120].
  */
 export function ghostBasePx(height: number, rows: number, lines = 1): number {
   const slotH = (height - FIELD_TOP_PX - FIELD_BOTTOM_PX) / rows;
@@ -100,7 +100,10 @@ export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { 
   // not (four urgent ghosts in a low field).
   const base = ghostBasePx(field.height, slot.rows, Math.max(rowLines ?? 1, captionLines.length));
   const room = slotH - u.glowBlur - GLOW_GAP_PX - Math.max(rowLines ?? 1, captionLines.length) * LABEL_HEIGHT_PX;
-  const boxPx = Math.max(base, Math.min(base * u.scale, room));
+  // The lane padding holds half a box plus the glow, so a box never leaves the field: at most 2 * (padding - glow),
+  // 144 px for an urgent ghost. A larger base size therefore raises low and medium boxes, and urgent stops at 144.
+  const fits = 2 * (FIELD_PADDING_X - u.glowBlur);
+  const boxPx = Math.max(base, Math.min(base * u.scale, room, fits));
   const blockH = boxPx + u.glowBlur + GLOW_GAP_PX + captionLines.length * LABEL_HEIGHT_PX;
   const y = FIELD_TOP_PX + slot.row * slotH + (slotH - blockH) / 2 + boxPx / 2;
 

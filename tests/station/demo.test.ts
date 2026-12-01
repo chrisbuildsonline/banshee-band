@@ -28,6 +28,26 @@ describe('the demo (ghost-first R4)', () => {
     expect(planDemo(1, 1000, 2600)).toBe(2600);
   });
 
+  it('starts step 0 at once, at the press (fast-hero R3): its slot is the start time, and nothing earlier is waited for', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 1e7 }), (t0) => {
+        expect(planDemo(0, t0, t0)).toBe(t0);
+        expect(planDemo(0, t0, 0)).toBe(t0);
+      }),
+      params,
+    );
+  });
+
+  it('runDemo awaits only the clip list before its first run, and sleeps only when the plan says to wait', () => {
+    const source = readFileSync('src/station/station.ts', 'utf8');
+    const body = source.slice(source.indexOf('async function runDemo'), source.indexOf('// Live listening'));
+    const beforeFirstRun = body.slice(0, body.indexOf('runClip('));
+    expect([...beforeFirstRun.matchAll(/await [^;]+;/g)].map((m) => m[0])).toEqual(['await manifest;', 'await new Promise((done) => setTimeout(done, wait));']);
+    expect(beforeFirstRun).toMatch(/if \(wait > 0\) \{[\s\S]*await new Promise/);
+    // The model is not loaded by the demo itself: the press is only possible once the preload is done.
+    expect(body).not.toMatch(/createClassifier/);
+  });
+
   it('property: starts never come before the previous end and never before their slot', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 1e6 }), fc.array(fc.integer({ min: 1, max: 5000 }), { minLength: 3, maxLength: 3 }), (t0, durations) => {

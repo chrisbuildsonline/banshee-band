@@ -133,13 +133,14 @@ test.describe('listening station', () => {
     await expect(page.locator('footer').getByRole('link')).toHaveAttribute('href', '/styleguide.html');
     // The hero is one line now (ghost-first R3): the tagline over the title; the Listen card keeps the privacy sentence.
     await expect(page.locator('.bb-station-title .bb-eyebrow')).toHaveText('Sounds you cannot hear, felt and seen');
-    await expect(page.locator('main')).toContainText('microphone');
+    await expect(page.locator('[data-card="listen"]')).toContainText('on this device');
 
-    // One primary pill (Start listening), and nothing loads the model before a chip or Start is used.
+    // One primary pill (Start listening). The listener now preloads at mount (fast-hero R1), so the model is requested
+    // before any chip or Start is used; the presses wait for it.
     // (The Settings sheet, closed, holds the Connect band pill; it is not on the page until opened.)
     await expect(page.locator('main .bb-pill--primary')).toHaveCount(1);
     await expect(page.locator('main .bb-pill--primary')).toHaveText('Start listening');
-    expect(requests.filter((p) => p.startsWith('/models/'))).toEqual([]);
+    await expect.poll(() => requests.filter((p) => p === '/models/yamnet/model.json')).toHaveLength(1);
   });
 
   test('Given the first screen, When I choose Left and click Knock, Then a ghost, a row and the left motor follow', async ({ page, baseURL }) => {
@@ -234,7 +235,7 @@ test.describe('listening station', () => {
   test('the ghost stays: the ghost of a run is still on the field after the old 8 s life, under Recent:, with the side-unknown caption', async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     await page.goto('/');
-    await expect(page.locator('[data-card="ghosts"]')).toContainText(
+    await expect(page.locator('[data-ghost-foot]')).toContainText(
       'Side unknown means both microphones heard the sound alike: steady tones such as an alarm, or a device that records the same sound on both channels.',
     );
     await pickSide(page, 'Left');
@@ -287,6 +288,8 @@ test.describe('listening station', () => {
     await page.goto('/');
     await expect(chip(page, 'Voice')).toBeVisible();
     const names: string[] = [];
+    // The listener preloads (fast-hero R1): the demo button reads Play the demo once it is ready.
+    await expect(page.locator('.bb-station-empty__demo')).toHaveText('Play the demo', { timeout: MODEL_TIMEOUT });
     for (let i = 0; i < 17; i++) {
       await page.keyboard.press('Tab');
       names.push(
@@ -318,7 +321,7 @@ test.describe('listening station', () => {
     // The alert, the list and the simulator hold nothing focusable; the empty ghost field holds only its demo button.
     for (const card of ['alerts', 'simulator', 'pipeline']) await expect(page.locator(`[data-card="${card}"]`).locator(FOCUSABLE)).toHaveCount(0);
     await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveCount(1);
-    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveText('Play the demo');
+    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveText('Play the demo', { timeout: MODEL_TIMEOUT });
 
     await page.getByLabel('Centre', { exact: true }).focus();
     await page.keyboard.press('ArrowRight');
@@ -599,11 +602,19 @@ test.describe('listening station', () => {
   test('a failed clip request says the clip could not be loaded and adds no row', async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     await page.route('**/clips/knock-01.wav', (route) => route.abort());
+    // The listener preloads now, so hold the model file to see the press wait for it (fast-hero R1).
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/models/yamnet/model.json', async (route) => {
+      await held;
+      await route.continue();
+    });
     await page.goto('/');
     await chip(page, 'Knock').click();
-    await expect(message(page)).toHaveText('Loading the sound model');
+    await expect(message(page)).toHaveText('Loading the listener…');
     await expect(chip(page, 'Knock')).toHaveAttribute('aria-disabled', 'true');
     await expect(chip(page, 'Knock')).not.toHaveAttribute('disabled');
+    release();
     await expect(message(page)).toHaveText('The clip could not be loaded.', { timeout: MODEL_TIMEOUT });
     await expect(chip(page, 'Knock')).not.toHaveAttribute('aria-disabled', 'true');
     await expect(rows(page)).toHaveCount(0);

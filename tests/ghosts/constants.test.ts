@@ -45,7 +45,7 @@ describe('field constants (R3.3, R5.2, R5.3, R7.2)', () => {
     expect(FADE_MS).toBe(400);
     expect(DRIFT_PX).toBe(4);
     expect(GHOST_BOX_MIN_PX).toBe(32);
-    expect(GHOST_BOX_MAX_PX).toBe(72);
+    expect(GHOST_BOX_MAX_PX).toBe(120);
     expect(FIELD_PADDING_X).toBe(90);
     expect(FIELD_TOP_PX).toBe(8);
     expect(FIELD_BOTTOM_PX).toBe(40);
@@ -75,9 +75,9 @@ describe('field constants (R3.3, R5.2, R5.3, R7.2)', () => {
     expect(GHOST_BOX_MIN_PX + LABEL_BLOCK_PX).toBeLessThanOrEqual(slot);
   });
 
-  it('pads the bearing map so the largest ghost and its glow never clip: 144 / 2 + 18 <= 90', () => {
-    expect((GHOST_BOX_MAX_PX * 2) / 2 + 18).toBe(90);
-    expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((GHOST_BOX_MAX_PX * URGENCY_STYLE.high.scale) / 2 + URGENCY_STYLE.high.glowBlur);
+  it('pads the lane map for a 144 px urgent box and its glow: 144 / 2 + 18 <= 90; larger boxes are pushed inward (fast-hero R4)', () => {
+    expect((72 * 2) / 2 + 18).toBe(90);
+    expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((72 * URGENCY_STYLE.high.scale) / 2 + URGENCY_STYLE.high.glowBlur);
   });
 
   it('names the seven classes', () => {

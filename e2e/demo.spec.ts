@@ -18,7 +18,8 @@ function watch(page: Page): string[] {
 }
 
 async function playDemo(page: Page): Promise<void> {
-  await expect(demo(page)).toBeInViewport();
+  // The listener preloads at mount (fast-hero R1): the button reads Play the demo once it is ready.
+  await expect(demo(page)).toBeInViewport({ timeout: MODEL_TIMEOUT });
   await demo(page).click();
   await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
   const sides = await ghostItems(page).evaluateAll((li) => li.map((l) => `${(l as HTMLElement).dataset.class} ${(l as HTMLElement).dataset.side}`));
@@ -32,6 +33,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     const problems = watch(page);
     await page.setViewportSize({ width, height });
     await page.goto('/');
+    await expect(demo(page)).toBeVisible({ timeout: MODEL_TIMEOUT });
     const button = demo(page);
     await expect(button).toHaveAttribute('type', 'button');
     const b = (await button.boundingBox())!;
@@ -60,21 +62,27 @@ test('reduced motion: the same three ghosts, and no animation runs', async ({ pa
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
-test('while the model loads the button says so, and the chips wait', async ({ page }) => {
+test('while the model loads the button says so and ignores a press; the chips wait', async ({ page }) => {
   test.setTimeout(MODEL_TIMEOUT + 60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  // The listener preloads at mount (fast-hero R1), so the model file is held before the page opens.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
   await page.route('**/models/yamnet/model.json', async (route) => {
     await held;
     await route.continue();
   });
-  await demo(page).click();
-  const loading = page.getByRole('button', { name: 'Loading the sound model' });
+  await page.goto('/');
+  const loading = page.getByRole('button', { name: 'Loading the listener…' });
   await expect(loading).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.locator('[data-card="try"]').getByRole('button', { name: 'Knock', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(loading).toHaveAttribute('aria-busy', 'true');
+  await loading.dispatchEvent('click');
+  await page.waitForTimeout(300);
+  await expect(ghostItems(page)).toHaveCount(0);
   release();
+  await expect(demo(page)).not.toHaveAttribute('aria-disabled', 'true', { timeout: MODEL_TIMEOUT });
+  await demo(page).click();
+  await expect(page.locator('[data-card="try"]').getByRole('button', { name: 'Knock', exact: true })).toHaveAttribute('aria-disabled', 'true');
   await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
 });
 

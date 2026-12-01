@@ -1,0 +1,397 @@
+# kiro-cli run: fast-hero-build
+# date: 2026-12-01T18:39:42.976Z
+# command: kiro-cli chat --no-interactive --agent banshee-builder "<prompt below>"
+# version: kiro-cli 2.33.0
+# repo commit before the run: 668ef20
+# exit code: 0  duration: 927.3 s
+
+## prompt
+Build one feature end to end, spec first and test first, as a new spec named fast-hero. Read first: .kiro/specs/ghost-first/requirements.md (Requirements 4, 5, 6, 8), .kiro/specs/ghost-axis/requirements.md, src/station/station.ts, src/station/empty-field.ts, src/station/hint.ts, src/station/station.css, src/ghosts/constants.ts, src/ghosts/layout.ts, src/classify/ (how createClassifier loads), index.html, tests/station/ and tests/ghosts/ (the existing tests of these files), e2e/demo.spec.ts, e2e/station.spec.ts (the layout tests at 1440 and 390, the README shots) and e2e/fixtures.ts.
+
+A juror opened the hosted station cold and pressed Play the demo. For about two seconds the button said "Loading the sound model" with a play icon, as if it were ready, and nothing landed: the YAMNet model only starts loading on the first press. And the first screen is mostly copy: the ghost field is one card among several, with small ghosts.
+
+What to build:
+A. Preload and an honest loading state.
+   - The station starts loading the classifier as soon as the page has mounted (not on the first press). Every path that needs it (the demo, a Try a sound chip, Start listening) awaits that same promise; a load failure still shows the existing failure message.
+   - While the model loads, the demo button shows a spinner (a CSS ring in the accent colour; it turns once per second, and under prefers-reduced-motion it is a still ring) and the words "Loading the listener…", with aria-disabled="true" and aria-busy="true", and no play icon. A press while loading does nothing. When the model is ready it becomes "Play the demo" with the play icon. Use the same words "Loading the listener…" everywhere the old "Loading the sound model" appeared (src/station/station.ts, src/station/empty-field.ts and their tests).
+   - On a warm load (second visit, model in the browser cache or the service worker), the first ghost of the demo lands less than 1000 ms after the press. Check that the demo's first step starts at once (planDemo index 0) and that nothing else waits; fix what does.
+B. The ghost field is the hero.
+   - At 1440 x 900 the ghost field's canvas is at least 560 px tall and at least 720 px wide, and lies wholly above the fold; at 390 x 844 it is at least 460 px tall.
+   - Bigger ghosts: raise GHOST_BOX_MAX_PX to 120, and give the canvas the room the key and note take now: move the urgency key (Low, Medium, Urgent) and the side-unknown note below the Recent row (they may fall below the fold at 1440 x 900), and drop the field's subtitle line "Shape is the sound, place is the side, glow is how urgent." from above the canvas (its words go into the urgency key's caption instead). After the demo at 1440 x 900, the knock (medium) ghost's box is at least 80 px and the baby (urgent) ghost's at least 140 px.
+   - Less copy above the fold: the Listen card's intro becomes one sentence, "Listens on this device only. Nothing is recorded or sent." (keep the privacy meaning; update LISTEN_NOTE and the tests that quote it); and on a phone (under 720 px) the first-visit hint ("New here? …") is not shown, because the field's own Play the demo button says the same (How it works stays reachable from Settings: check that it is, and say so in the spec).
+C. Write .kiro/specs/fast-hero/requirements.md (WHEN/SHALL, numbered, saying which earlier criteria each amends), design.md and tasks.md (numbered tasks naming their test files, a Gate line).
+D. Tests first: unit tests for the loading state of the empty field (spinner, words, aria-busy, aria-disabled, no play icon, then ready) and for the bigger box sizes in layout; then a new e2e file e2e/fast-hero.spec.ts that (1) checks the loading state appears on a cold load and turns into Play the demo, (2) on a warm load (goto twice in the same context, wait for Play the demo) measures press-to-first-ghost (the first `.bb-ghost-field__items li[data-class]`) under 1000 ms, (3) checks the canvas sizes and ghost box sizes at 1440 x 900 and 390 x 844 (the ghost boxes: read how e2e/ghosts.spec.ts or the canvas data attributes expose positions and sizes, and add a data attribute if none exists), and (4) saves screenshots e2e/screenshots/hero-1440-night.png and hero-390-night.png after the demo. Update the existing e2e expectations your change breaks (search e2e/ for "Loading the sound model", the Listen note, the field subtitle and the hint at 390). You cannot run Playwright; the reviewer runs it.
+
+Run only: bun run test, bun run typecheck and bun run hooks:spec-tests, one at a time. All must pass. Do not start servers, do not commit. Make one tool call at a time. Tick the tasks you finished and end with a summary of the files you changed and the test results.
+
+## stdout
+I'll start with the earlier specs, then the station code.Now fix the tests to match the cap.Now the desktop ghost card, canvas, foot and pipeline row.Add `boxText` to text.ts (test first), and import it.Add `demo-view.ts` and `demo.ts` to the pure list.Update the e2e expectations the change breaks.Typecheck passes. Now the unit tests.Only the two doc-count tests still fail, both for files I can't write. Next is the spec hook.`fast-hero` is built, but `bun run test` fails 2 of 1485 tests. `bun run typecheck` and `bun run hooks:spec-tests` pass. I could not run Playwright, so none of the e2e work has been run.
+
+The two failures are both in files my write scope excludes (I can only write under `src`, `tests`, `e2e`, `.kiro/specs`, `design` and `public`):
+- **`tests/readme.test.ts`:** `README.md` must name every folder in `.kiro/specs`, and `fast-hero` is missing. Add `fast-hero` to the README's spec list.
+- **`tests/writeup.test.ts`:** `docs/devpost.md` must say "21 specs". It still says 20.
+- **`.kiro/steering/structure.md`:** list `demo-view.ts` and `fast-hero` there too. No test checks this, but my edit was refused.
+
+These three edits are task 6.3 in the spec, still unticked, as is task 7 (your e2e run).
+
+**What changed**
+- **A. Preload and loading state**
+  - `mountStation` starts the one classifier load at mount; the demo, chips and Start listening all await it.
+  - The demo button shows a spinner and "Loading the listener…" with `aria-busy` and `aria-disabled`, no play icon. A press does nothing. It then becomes "Play the demo".
+  - The spinner is a CSS ring. It turns once per second (new token `--bb-motion-spin`) and is still under reduced motion.
+  - A new pure file, `src/station/demo-view.ts`, holds the button's states. It is unit-tested.
+  - The old wording is replaced everywhere.
+  - The warm demo start needed no code fix. Step 0 starts at once and `runDemo` waits only for the clip list; a unit test guards that.
+- **B. Hero**
+  - `GHOST_BOX_MAX_PX` is 120.
+  - The key, its caption (the old subtitle words) and the side-unknown note now sit in grid row 5, under the Recent row. The pipeline card moved to row 6.
+  - The card is padded 16 px, uses `min-height` instead of a fixed height, and the canvas has a 560 px floor. `--bb-field-max` is 760px.
+  - `LISTEN_NOTE` is the new sentence.
+  - The hint is `display: none` below 720 px. How it works stays reachable through Settings → "Show intro again".
+  - Each ghost list item now has `data-box`, and `[data-ghost-foot]` marks the key row for tests.
+- **C. Spec:** `.kiro/specs/fast-hero/` has requirements, design and tasks.
+- **D. Tests**
+  - New: `tests/station/demo-view.test.ts`, `tests/station/fast-hero-styles.test.ts` and `e2e/fast-hero.spec.ts`.
+  - Extended: the layout, properties, constants, text and demo tests.
+  - Updated: `station`, `demo`, `a11y` and `live` e2e specs, including tab-order tests that now wait for the ready button.
+  - `e2e/fast-hero.spec.ts` saves `hero-1440-night.png` and `hero-390-night.png`.
+
+**Decision for you:** with `GHOST_BOX_MAX_PX` at 120, an urgent ghost would be up to 240 px. That would overflow the 90 px lane padding, and raising the padding would squeeze the left, centre and right lanes on a phone. So a box is also capped at `2 × (90 − glow)`, which is 144 px urgent. That still meets your 140 px baby target. Medium and urgent are both 144 px when the base is 120 (tall single-row fields only). The alternative is a wider padding and narrower phone lanes.
+
+**What the reviewer should check:** the 560 px canvas and "card above the fold" at 1440 × 900 depend on the field starting near y = 166 and on the head height. I estimated both from the CSS. If it is a few pixels off, shrink the head (the wrist strip's caption), not the floors.
+
+## stderr
+
+[tool] Reading requirements.md:1, empty-field.ts:1, hint.ts:1
+[tool] status: Completed
+[tool] Reading station.ts:1
+[tool] status: Completed
+[tool] Reading station.css:1
+[tool] status: Completed
+[tool] Reading constants.ts:1, layout.ts:1, index.html:1
+[tool] Searching for 'bb-field-m(in|ax)' in .
+[tool] status: Completed
+[tool] status: Completed
+[tool] Finding {tests/station,tests/ghosts}/*.ts
+[tool] Searching for 'Loading the sound model|Shape is the sound|LISTEN_NOTE|Ne...' in .
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'FIELD_PADDING_X|GHOST_BOX_MAX_PX|\b90\b|ghostBasePx|\b144...' in tests
+[tool] status: Completed
+[tool] Reading layout.test.ts:86-255, properties.test.ts:61-200, constants.test.ts:41-90
+[tool] status: Completed
+[tool] Reading layout.test.ts:1-85
+[tool] Searching for 'boxPx|ghostBlock|basePx' in tests
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing constants.ts
+[tool] Editing constants.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing layout.ts
+[tool] Editing layout.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] Editing layout.test.ts
+[tool] Editing layout.test.ts
+[tool] Editing layout.test.ts
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] status: Completed
+[tool] status: Failed
+[tool] Editing properties.test.ts
+[tool] Editing properties.test.ts
+[tool] Editing properties.test.ts
+[tool] Editing constants.test.ts
+[tool] Editing constants.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading draw.test.ts:136-195
+[tool] Searching for 'layoutGhosts?\(|\.boxPx' in tests
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading properties.test.ts:2-51
+[tool] status: Completed
+[tool] Editing layout.ts
+[tool] status: Completed
+[tool] Editing constants.ts
+[tool] status: Completed
+
+[tool] Editing layout.test.ts
+[tool] Editing layout.test.ts
+[tool] Editing layout.test.ts
+[tool] Editing properties.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'empty-field|mountEmptyField|LISTEN_NOTE|mountHint|environ...' in tests
+[tool] Reading vitest.config.ts:1, phone-card.test.ts:1-40
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'dom|vitest|"test"|bun-types|"types"' in package.json
+[tool] Searching for 'document\.createElement|globalThis\.document|fakeDocument' in tests
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading ghost-axis-styles.test.ts:1-50, demo.test.ts:1, demo.ts:1, listen.ts:1
+[tool] status: Completed
+[tool] Searching for 'never recorded|processed on this device|Processed on this...' in .
+[tool] status: Completed
+[tool] Searching for 'models/yamnet|model.json|never on page load|before the fi...' in e2e
+[tool] status: Completed
+[tool] Reading station.spec.ts:126-165, station.spec.ts:236-280, station.spec.ts:586-615, demo.spec.ts:1, fixtures.ts:1
+[tool] status: Completed
+[tool] Searching for '--bb-space-\d|--bb-field|--bb-motion|--bb-target-min|shel...' in tokens.css
+[tool] Searching for '\.bb-shell\s*\{' in ui
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading tokens.css:69-130, styleguide.css:121-145, styleguide.css:169-180
+[tool] status: Completed
+[tool] Searching for '^\.bb-card\b|\.bb-ghost-field(__canvas)?\s*\{|\.bb-card \{' in src
+[tool] status: Completed
+[tool] Reading styleguide.css:233-246, field.css:2-41, styleguide.css:739-746
+[tool] status: Completed
+[tool] Searching for 'Urgency key|station-key|ghosts__foot|ghosts__note|Shape i...' in e2e
+[tool] Searching for 'Urgency key|station-key|ghosts__foot|ghosts__note|ghosts_...' in tests
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading station.spec.ts:611
+[tool] Reading onboarding.spec.ts:56-145
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for '390|gotoIntro|focused|Show intro again|setViewportSize' in onboarding.spec.ts
+[tool] Reading a11y.spec.ts:136-165
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating demo-view.test.ts
+[tool] status: Completed
+[tool] Creating demo-view.ts
+[tool] status: Completed
+[tool] Creating empty-field.ts
+[tool] status: Completed
+[tool] Editing station.ts
+[tool] Editing station.ts
+[tool] Editing station.ts
+[tool] Editing station.ts
+[tool] Editing station.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing station.ts
+[tool] status: Completed
+[tool] Editing station.ts
+[tool] Editing station.ts
+[tool] Editing station.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed
+[tool] Editing station.ts
+[tool] Editing listen.ts
+[tool] Editing listen.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing listen.ts
+[tool] status: Completed
+[tool] Searching for 'motion-fog|motion-beam' in .
+[tool] status: Completed
+[tool] Reading tokens.css:206-217, DESIGN.md:204-211, DESIGN.md:744-751, DESIGN.md:754-758
+[tool] status: Completed
+[tool] Editing tokens.css
+[tool] Editing tokens.css
+[tool] Editing tokens.css
+[tool] Editing DESIGN.md
+[tool] Editing DESIGN.md
+[tool] Editing DESIGN.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'motion-spin|motion-fog|QR plate' in tokens.css
+[tool] status: Completed
+[tool] Editing tokens.css
+[tool] Editing tokens.css
+[tool] Searching for 'motion-spin|^Components apply motion|Highest ghost' in DESIGN.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating fast-hero-styles.test.ts
+[tool] status: Completed
+[tool] Editing station.css
+[tool] status: Completed
+[tool] Editing station.css
+[tool] Editing station.css
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing station.css
+[tool] Editing station.css
+[tool] Editing station.css
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Editing station.css
+[tool] status: Completed
+[tool] Editing station.css
+[tool] Reading station.css:1296-1375
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'ghosts__foot|grid-row: 5|key__item \{|bb-station-key \{' in station.css
+[tool] status: Completed
+[tool] Reading station.css:1406-1445
+[tool] status: Completed
+[tool] Editing station.css
+[tool] Searching for 'grid-row: 5;|grid-row: 4;' in station.css
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'grid-row:' in station.css
+[tool] status: Completed
+[tool] Searching for 'grid-row: [3-6]' in station.css
+[tool] status: Completed
+[tool] Reading station.css:1461-1466
+[tool] status: Completed
+[tool] Editing station.css
+[tool] Reading station.css:966-1000
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'demo\.ts|structure\.md|readdirSync' in tests
+[tool] status: Completed
+[tool] Searching for 'specCount|specs' in writeup.test.ts
+[tool] Reading boundaries.test.ts:61-130
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for '\b\d+ specs\b|ghost-axis`\)|ghost-axis\` \(|`ghost-axis`' in .
+[tool] Finding * in specs
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading tasks.md:1-40
+[tool] Searching for 'Requirement|regex|RegExp|match|\[x\]|Gate|\.test|\.spec' in spec-tests.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Searching for 'dataset\.|data-x|data-side|setAttribute\('data' in ghosts
+[tool] Searching for 'data-x|data-box|boxPx' in e2e
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading field.ts:141-190
+[tool] status: Completed
+[tool] Reading field.ts:191-206
+[tool] status: Completed
+[tool] Editing field.ts
+[tool] Editing field.ts
+[tool] Searching for 'dataX|^import|from '\./text'' in ghosts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Reading text.ts:26-50, text.test.ts:1-30
+[tool] status: Completed
+[tool] Editing text.test.ts
+[tool] Editing text.ts
+[tool] Editing index.ts
+[tool] Reading field.ts:1-12
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing field.ts
+[tool] status: Completed
+[tool] Editing demo.test.ts
+[tool] status: Completed
+[tool] Reading boundaries.test.ts:1-58
+[tool] status: Completed
+
+[tool] Editing boundaries.test.ts
+[tool] status: Completed
+[tool] Creating fast-hero.spec.ts
+[tool] status: Completed
+[tool] Editing fast-hero.spec.ts
+[tool] Reading live.spec.ts:1-40
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Editing live.spec.ts
+[tool] Searching for 'Loading|loading' in live.spec.ts
+[tool] Searching for 'sound model|Side unknown means|toContainText\('microphone...' in e2e
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading station.spec.ts:61-110
+[tool] status: Completed
+[tool] Editing station.spec.ts
+[tool] Editing station.spec.ts
+[tool] Editing station.spec.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading station.spec.ts:597-616
+[tool] status: Completed
+[tool] Editing station.spec.ts
+[tool] Editing demo.spec.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing demo.spec.ts
+[tool] Editing demo.spec.ts
+[tool] Searching for 'Play the demo|bb-station-empty|station-ghosts__idle' in e2e
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading station.spec.ts:291-320, a11y.spec.ts:233-254
+[tool] status: Completed
+[tool] Editing station.spec.ts
+[tool] Editing station.spec.ts
+[tool] Reading a11y.spec.ts:213-234
+[tool] Searching for 'MODEL_TIMEOUT =' in a11y.spec.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing a11y.spec.ts
+[tool] Reading a11y.spec.ts:241-270
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Reading spec-tests.ts:1
+[tool] status: Completed
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Failed
+[tool] status: Failed
+[tool] Searching for 'fast-hero' in .
+[tool] Reading writeup.test.ts:1-30, readme.test.ts:41-60
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] Editing tasks.md
+[tool] Running: bun run typecheck
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Running: bun run test
+[tool] status: Completed
+[tool] Reading layout.test.ts:263-282
+[tool] status: Completed
+[tool] Editing layout.test.ts
+[tool] Running: bun run test
+[tool] status: Completed
+[tool] status: Completed
+
+[tool] Running: bun run hooks:spec-tests
+[tool] status: Completed

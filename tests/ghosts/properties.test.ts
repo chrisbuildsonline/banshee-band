@@ -66,8 +66,9 @@ describe('layout properties (R14.5)', () => {
     );
   });
 
-  it('pads at least half the largest box plus the largest glow', () => {
-    expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((GHOST_BOX_MAX_PX * 2) / 2 + 18);
+  it('pads at least half the box the lane map is built for plus the largest glow (larger boxes are pushed inward)', () => {
+    expect(FIELD_PADDING_X).toBeGreaterThanOrEqual((72 * URGENCY_STYLE.high.scale) / 2 + URGENCY_STYLE.high.glowBlur);
+    expect(GHOST_BOX_MAX_PX).toBe(120);
   });
 
   it('puts a certain ghost outside the centre zone on the side of its bearing', () => {
@@ -90,12 +91,13 @@ describe('layout properties (R14.5)', () => {
     );
   });
 
-  it('grows scale, outline and glow strictly with urgency, and boxPx is basePx times scale', () => {
+  it('grows scale, outline and glow strictly with urgency, and boxPx is basePx times scale up to what the padding holds', () => {
     fc.assert(
       fc.property(fc.double({ min: -180, max: 180, noNaN: true }), width, height, (b, w, h) => {
         const [low, medium, high] = URGENCY_LEVELS.map((u) => layoutGhost(certainAt(b, { urgency: u }), { width: w, height: h }));
         for (const k of ['scale', 'outlineWidth', 'glowBlur'] as const) if (!(low[k] < medium[k] && medium[k] < high[k])) return false;
-        return [low, medium, high].every((l) => l.boxPx === ghostBasePx(h, 1) * l.scale);
+        if (!(low.boxPx <= medium.boxPx && medium.boxPx <= high.boxPx)) return false;
+        return [low, medium, high].every((l) => l.boxPx === Math.min(ghostBasePx(h, 1) * l.scale, 2 * (FIELD_PADDING_X - l.glowBlur)));
       }),
       RUNS,
     );
@@ -149,7 +151,7 @@ describe('row properties (R14.5)', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 }), fc.integer({ min: 0, max: 3000 }), fc.integer({ min: 0, max: 3000 }), (r1, r2, h1, h2) => {
         const b = ghostBasePx(h1, r1);
-        if (b < 32 || b > 72) return false;
+        if (b < 32 || b > 120) return false;
         if (r1 <= r2 && ghostBasePx(h1, r1) < ghostBasePx(h1, r2)) return false;
         if (h1 <= h2 && ghostBasePx(h1, r1) > ghostBasePx(h2, r1)) return false;
         return true;
@@ -157,6 +159,6 @@ describe('row properties (R14.5)', () => {
       RUNS,
     );
     expect(ghostBasePx(360, 4)).toBe(32);
-    expect(ghostBasePx(2000, 1)).toBe(72);
+    expect(ghostBasePx(2000, 1)).toBe(120);
   });
 });

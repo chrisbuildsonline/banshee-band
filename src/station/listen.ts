@@ -2,14 +2,14 @@ import { LISTEN_STATES } from './listen-status';
 import { GLYPHS, renderPill } from './status';
 import type { ListenState } from './types';
 
-/** The sentence that says why the microphone is needed and what happens to the sound. */
-export const LISTEN_NOTE = 'Banshee Band listens through your microphone to tell you about sounds. The sound is processed on this device and is never recorded or sent anywhere.';
+/** The Listen card's one short line: the audio stays on this device, nothing is recorded or sent. */
+export const LISTEN_NOTE = 'Listens on this device only. Nothing is recorded or sent.';
 
 /** What `mountListenCard` returns. */
 export interface ListenCard {
   /** Shows a Listen state: the status pill, the Start or Stop pill, and `message` (or none) in the live region. */
   setState(state: ListenState, message?: string | null): void;
-  /** Shows a plain message (e.g. "Loading the sound model") without changing the state. */
+  /** Shows a plain message (e.g. "Loading the listener…") without changing the state. */
   setMessage(text: string | null): void;
 }
 

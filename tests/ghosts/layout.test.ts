@@ -94,8 +94,8 @@ describe('layoutGhost: urgency and text (R4)', () => {
     expect([low.scale, low.outlineWidth, low.glowBlur, low.glowToken, low.urgencyWord]).toEqual([1, 1.5, 4, '--bb-ghost-glow-1', 'Low']);
     expect([medium.scale, medium.outlineWidth, medium.glowBlur, medium.glowToken, medium.urgencyWord]).toEqual([1.2, 2.5, 8, '--bb-ghost-glow-2', 'Medium']);
     expect([high.scale, high.outlineWidth, high.glowBlur, high.glowToken, high.urgencyWord]).toEqual([2, 3.5, 18, '--bb-urgent-glow', 'Urgent']);
-    // Urgent is twice the low size where the slot has room (fix round 1).
-    expect([low.boxPx, medium.boxPx, high.boxPx]).toEqual([72, 72 * 1.2, 144]);
+    // Low reaches the new base limit of 120 px (fast-hero R4); an urgent box stops at 144, what the lane padding holds.
+    expect([low.boxPx, medium.boxPx, high.boxPx]).toEqual([120, 120 * 1.2, 144]);
   });
 
   it('builds the caption from the class name with middle dots, never from the YAMNet label', () => {
@@ -176,8 +176,8 @@ describe('layoutGhosts: rows (R5)', () => {
 
   it('matches the slot arithmetic with literals', () => {
     const one = layoutGhosts([at(0, { urgency: 'low' })], H360)[0];
-    expect(one.boxPx).toBe(72);
-    expect(ghostBlock(one).bottom - ghostBlock(one).top).toBe(94);
+    expect(one.boxPx).toBe(120);
+    expect(ghostBlock(one).bottom - ghostBlock(one).top).toBe(142);
     expect(one.y).toBe(153);
 
     const fourLow = layoutGhosts([0, 1, 2, 3].map(() => at(0, { urgency: 'low' })), H360);
@@ -223,16 +223,16 @@ describe('layoutGhosts: wrapped captions (listening-station R19.4)', () => {
     for (const line of l.captionLines) expect(mono(line)).toBeLessThanOrEqual(280 - 16);
   });
 
-  it('makes room for the extra lines: the block grows by a line, the base box shrinks, the base stays in 32 to 72', () => {
+  it('makes room for the extra lines: the block grows by a line, the base box shrinks, the base stays in 32 to 120', () => {
     const one = layoutGhosts([long('high')], { width: 600, height: 360 }, mono)[0];
     const two = layoutGhosts([long('high')], { width: 280, height: 360 }, mono)[0];
     expect(two.captionLines).toHaveLength(2);
     expect(ghostBlock(two).bottom - labelTopOf(two)).toBe(32);
     expect(ghostBlock(one).bottom - labelTopOf(one)).toBe(16);
-    expect(ghostBasePx(360, 1, 2)).toBe(72);
+    expect(ghostBasePx(360, 1, 2)).toBe(120);
     expect(ghostBasePx(360, 3, 2)).toBe(Math.max(32, Math.floor((104 - 36 - 16) / 2)));
     expect(ghostBasePx(360, 4, 3)).toBe(32);
-    expect(ghostBasePx(1000, 1, 3)).toBe(72);
+    expect(ghostBasePx(1000, 1, 3)).toBe(120);
   });
 
   it('keeps wrapped blocks apart and between the margins while the slot holds them', () => {
@@ -266,16 +266,52 @@ describe('ghostBasePx (R5.2)', () => {
   it('follows the formula and its clamps', () => {
     expect(ghostBasePx(360, 4)).toBe(32);
     expect(ghostBasePx(360, 3)).toBe(34);
-    expect(ghostBasePx(360, 1)).toBe(72);
-    expect(ghostBasePx(480, 1)).toBe(72);
-    expect(ghostBasePx(480, 2)).toBe(72);
+    expect(ghostBasePx(360, 1)).toBe(120);
+    expect(ghostBasePx(480, 1)).toBe(120);
+    expect(ghostBasePx(480, 2)).toBe(90);
     expect(ghostBasePx(200, 4)).toBe(32);
     expect(ghostBasePx(408, 4)).toBe(32);
-    expect(ghostBasePx(600, 2)).toBe(72);
+    expect(ghostBasePx(600, 2)).toBe(120);
   });
 
   it('gives four ghosts in a 360 px field boxes of 32, 38.4 and 42 by urgency (urgent capped by its slot)', () => {
     const ls = layoutGhosts([at(0, { urgency: 'low' }), at(0, { urgency: 'medium' }), at(0, { urgency: 'high' }), at(0, { urgency: 'low' })], { width: 390, height: 360 });
     expect(ls.map((l) => l.boxPx)).toEqual([32, 38.4, 42, 32]);
+  });
+});
+
+describe('bigger ghosts (fast-hero R4)', () => {
+  it('raises the base box limit to 120 px and reaches it in a tall field with one row', async () => {
+    const { GHOST_BOX_MAX_PX } = await import('../../src/ghosts/constants');
+    expect(GHOST_BOX_MAX_PX).toBe(120);
+    expect(ghostBasePx(400, 1)).toBe(120);
+    expect(ghostBasePx(2000, 1)).toBe(120);
+  });
+
+  it('sizes the demo at the hero canvas (760 x 590, three rows): the medium boxes are at least 80 px, the urgent one at least 140 px', () => {
+    // The demo's order, newest first: the baby cry (urgent), the doorbell and the knock (medium).
+    const ls = layoutGhosts([at(0, { class: 'baby', urgency: 'high' }), at(60, { class: 'doorbell', urgency: 'medium' }), at(-60, { class: 'knock', urgency: 'medium' })], { width: 760, height: 590 });
+    expect(ls[0].boxPx).toBeGreaterThanOrEqual(140);
+    expect(ls[1].boxPx).toBeGreaterThanOrEqual(80);
+    expect(ls[2].boxPx).toBeGreaterThanOrEqual(80);
+  });
+
+  it('keeps the same sizes on a 560 px canvas for the medium boxes (at least 80 px)', () => {
+    const ls = layoutGhosts([at(0, { urgency: 'medium' }), at(0, { urgency: 'medium' }), at(0, { urgency: 'medium' })], { width: 720, height: 560 });
+    for (const l of ls) expect(l.boxPx).toBeGreaterThanOrEqual(80);
+  });
+
+  it('never makes a box wider than the lane padding holds: at most 2 * (90 - glow), so 144 px urgent, and it grows with urgency', () => {
+    for (const height of [400, 720, 2000]) {
+      const [low, medium, high] = (['low', 'medium', 'high'] as const).map((u) => layoutGhost(at(-90, { urgency: u }), { width: 390, height }));
+      expect(high.boxPx).toBeLessThanOrEqual(144);
+      expect(medium.boxPx).toBeLessThanOrEqual(2 * (90 - 8));
+      expect(low.boxPx).toBeLessThanOrEqual(120);
+      expect(low.boxPx).toBeLessThanOrEqual(medium.boxPx);
+      expect(medium.boxPx).toBeLessThanOrEqual(high.boxPx);
+      // Whole inside the field: half the box and the glow fit in the 90 px of padding.
+      expect(low.x - low.boxPx / 2 - low.glowBlur).toBeGreaterThanOrEqual(0);
+      expect(high.x - high.boxPx / 2 - high.glowBlur).toBeGreaterThanOrEqual(0);
+    }
   });
 });

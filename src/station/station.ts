@@ -18,6 +18,7 @@ import { mountListenCard } from './listen';
 import { createLive, type Live } from './live';
 import { MONO_TEXT } from './mono';
 import { markOnboarded, micSupport, shouldShowIntro } from './onboarding';
+import { LOADING_LISTENER } from './demo-view';
 import { mountOnboarding, type Onboarding } from './onboarding-sheet';
 import { mountPipelineView } from './pipeline-view';
 import { runSound } from './runner';
@@ -27,7 +28,9 @@ import { mountStatusPill } from './status';
 import { mountTrySound } from './try-sound';
 import type { ListenState, LiveDeps, RunnerDeps, RunResultOk, TrySide } from './types';
 
-const LOADING_MODEL = 'Loading the sound model';
+const LOADING_MODEL = LOADING_LISTENER;
+/** The urgency key's caption: what the ghost field's subtitle said before fast-hero. */
+const KEY_CAPTION = 'Shape is the sound, place is the side, glow is how urgent.';
 const LISTENING = 'Listening to the clip';
 const MODEL_FAILED = 'The sound model could not be loaded. Reload the page to try again.';
 const CAPTURE_FAILED = 'Audio could not start because of an unexpected problem. Reload the page and try again.';
@@ -78,9 +81,9 @@ function urgencyKey(): HTMLElement {
 /**
  * Builds the listening station inside `root` (the page's `<main>`, after its title block): the Try a sound
  * card, the ghost field, the Latest alert and Recent sounds card, the band simulator and the pipeline card,
- * plus the status pill in `#station-status`. On load it reads the clip list only. The first chip press
- * loads the sound model (`createClassifier`); every press runs the clip through `runSound` and shows the
- * result as a ghost, a row, the Latest alert and the simulator's pattern. Nothing records or plays audio.
+ * plus the status pill in `#station-status`. On load it reads the clip list and starts loading the sound
+ * model (`createClassifier`), so it is ready by the first press; every press runs the clip through `runSound`
+ * and shows the result as a ghost, a row, the Latest alert and the simulator's pattern. Nothing records or plays audio.
  */
 export function mountStation(root: HTMLElement): void {
   const phone = createPhoneOutput();
@@ -129,12 +132,9 @@ export function mountStation(root: HTMLElement): void {
 
   const ghostHead = document.createElement('div');
   ghostHead.className = 'bb-station-ghosts__head';
-  const ghostNote = document.createElement('p');
-  ghostNote.className = 'bb-station-ghosts__note';
-  ghostNote.textContent = 'Shape is the sound, place is the side, glow is how urgent.';
   const ghostTitles = document.createElement('div');
   ghostTitles.className = 'bb-station-ghosts__titles';
-  ghostTitles.append(heading('Ghost field', 'ghosts-title'), ghostNote);
+  ghostTitles.append(heading('Ghost field', 'ghosts-title'));
   ghostHead.append(ghostTitles);
   const buzz = mountBuzzStrip(ghostHead);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
@@ -143,13 +143,19 @@ export function mountStation(root: HTMLElement): void {
   const field = mountGhostField(ghostCard, { ttlMs: GHOST_TRAIL_MS, trail: true, atmosphere: true, overlay: () => empty?.box ?? null });
   empty = mountEmptyField(ghostCard.querySelector<HTMLElement>('.bb-ghost-field') ?? ghostCard, { onDemo: () => void runDemo() });
   field.refreshOverlay();
+  // The urgency key and the side-unknown note sit under the Recent row, outside the card, so the canvas keeps the
+  // room (fast-hero R5). The key's caption carries the words the field's subtitle used to hold.
   const unknownNote = document.createElement('p');
   unknownNote.className = 'bb-station-ghosts__unknown';
   unknownNote.textContent = SIDE_UNKNOWN_NOTE;
   const ghostFoot = document.createElement('div');
   ghostFoot.className = 'bb-station-ghosts__foot';
-  ghostFoot.append(urgencyKey(), unknownNote);
-  ghostCard.append(ghostFoot);
+  ghostFoot.dataset.ghostFoot = '';
+  const keyCaption = document.createElement('p');
+  keyCaption.className = 'bb-station-key__caption';
+  keyCaption.textContent = KEY_CAPTION;
+  ghostFoot.append(keyCaption, urgencyKey(), unknownNote);
+  side.append(ghostFoot);
 
   pipelineCard.setAttribute('aria-labelledby', 'pipeline-title');
   const pipelineNote = document.createElement('p');
@@ -208,17 +214,27 @@ export function mountStation(root: HTMLElement): void {
   // A connect or a lost band changes the output in use at once.
   band.subscribe(() => apply(settings));
 
-  /** The page's one classifier, shared by Try a sound and Listen; a failed load can be tried again. */
+  /**
+   * The page's one classifier, shared by the demo, Try a sound and Listen; a failed load can be tried again.
+   * `preloadClassifier` starts it at mount, and every path that needs it awaits this same promise (fast-hero R1).
+   */
   async function loadClassifier(): Promise<Classifier> {
     if (classifier) return classifier;
-    loading ??= createClassifier({ backend: 'wasm' }).then(
-      (c) => (classifier = c),
-      (e) => {
-        loading = null;
-        status.setProblem();
-        throw e;
-      },
-    );
+    if (!loading) {
+      empty?.setLoading(true);
+      loading = createClassifier({ backend: 'wasm' }).then(
+        (c) => {
+          empty?.setLoading(false);
+          return (classifier = c);
+        },
+        (e) => {
+          loading = null;
+          empty?.setLoading(false);
+          status.setProblem();
+          throw e;
+        },
+      );
+    }
     const c = await loading;
     status.reset();
     return c;
@@ -243,11 +259,10 @@ export function mountStation(root: HTMLElement): void {
     return true;
   }
 
-  /** Marks every run control busy (or not): the chips, and the demo button with the loading label until the model is in. */
+  /** Marks every run control busy (or not): the chips and the demo button. The model's own loading state is the demo button's `setLoading`. */
   function setRunning(text: string | null, clipId?: string): void {
     trySound.setBusy(text, clipId);
     empty?.setBusy(text !== null);
-    empty?.setLoading(text === LOADING_MODEL);
   }
 
   /** Runs one clip from one side as a chip does; true when it showed a ghost. The caller holds `busy`. */
@@ -319,7 +334,6 @@ export function mountStation(root: HTMLElement): void {
     } finally {
       // Each run already ended its busy state (and a failed one left its message); only the demo button resets here.
       empty?.setBusy(false);
-      empty?.setLoading(false);
       busy = false;
       field.refreshOverlay();
     }
@@ -469,4 +483,7 @@ export function mountStation(root: HTMLElement): void {
   firstScreen.observe(document.querySelector('.bb-station-topbar') ?? root);
   window.addEventListener('resize', scheduleFit);
   fitFirstScreen();
+  // Start loading the classifier now, not at the first press (fast-hero R1): the demo, a chip and Start listening all
+  // await this same promise. A failure shows its message at the next press, which tries again.
+  void loadClassifier().catch(() => undefined);
 }

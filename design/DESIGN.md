@@ -205,6 +205,7 @@ Fill, outline and every glow level keep at least 3:1 against the surface they si
 | `--bb-motion-shimmer` | 3200ms | One loop of the light on the Play the demo button's border |
 | `--bb-motion-beam` | 6000ms | One loop of the border beam on the Listen card while listening, and on the Phone band card while a phone is connected |
 | `--bb-motion-fog` | 60s | One loop of the fog drifting in the ghost field (`FOG_LOOP_S`) |
+| `--bb-motion-spin` | 1000ms | One turn of the loading ring on the Play the demo button while the listener loads (a still ring under reduced motion) |
 
 Components apply motion with `transition-duration: var(--bb-motion-fast)` and friends, so a zero token means no motion. Every `@keyframes` animation is declared inside `@media (prefers-reduced-motion: no-preference)`.
 
@@ -745,6 +746,7 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-motion-shimmer` | `3200ms` | `same` | One loop of the light on the demo button's border |
 | `--bb-motion-beam` | `6000ms` | `same` | One loop of the border beam on the Listen card while listening |
 | `--bb-motion-fog` | `60s` | `same` | One fog drift loop in the ghost field (mirrors `FOG_LOOP_S`) |
+| `--bb-motion-spin` | `1000ms` | `same` | One turn of the demo button's loading ring |
 | `--bb-urgent-fill` | `#E0336F` | `#FFD3E2` | Urgent ghost body |
 | `--bb-urgent-outline` | `#A3134A` | `#FF6B9D` | Urgent ghost outline |
 | `--bb-urgent-glow` | `#FF4D8D` | `#FF3D7F` | Urgent ghost glow, halo and rings |
@@ -753,4 +755,4 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-qr-bg` | `#FFFFFF` | `same` | QR code plate, light in both themes (the Phone band card) |
 | `--bb-qr-fg` | `#111318` | `same` | QR code modules, dark in both themes (18.58:1 on the plate) |
 | `--bb-field-min` | `480px` | `same` | Lowest ghost field card on a desktop |
-| `--bb-field-max` | `720px` | `same` | Highest ghost field card on a desktop |
+| `--bb-field-max` | `760px` | `same` | Highest ghost field card on a desktop |

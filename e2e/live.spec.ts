@@ -6,7 +6,7 @@ const KNOCK_WAV = resolve(import.meta.dirname, '../public/clips/knock-01.wav');
 const SCREENSHOTS = resolve(import.meta.dirname, 'screenshots');
 const LIVE_TIMEOUT = 120_000;
 const DENIED = 'Microphone access was blocked. Allow the microphone in your browser settings, or try a recorded sound instead.';
-const NOTE = 'Banshee Band listens through your microphone to tell you about sounds. The sound is processed on this device and is never recorded or sent anywhere.';
+const NOTE = 'Listens on this device only. Nothing is recorded or sent.';
 
 test.use({
   launchOptions: {
