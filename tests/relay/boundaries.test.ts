@@ -29,6 +29,6 @@ describe('relay boundaries', () => {
   it('only vite.config.ts uses the Node plugin; nothing in src/ imports it', () => {
     const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []));
     for (const f of walk('src')) expect(read(f).includes('relay-plugin'), f).toBe(false);
-    expect(readFileSync('vite.config.ts', 'utf8')).toContain("import { relayPlugin } from './scripts/relay-plugin.ts'");
+    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/import \{ [^}]*relayPlugin[^}]* \} from '.\/scripts\/relay-plugin.ts'/);
   });
 });
