@@ -3,7 +3,10 @@
 // of the app, taken by scripts/thumbnails.ts a moment before; the numbers come from the repo's own result files.
 import { SHAPES } from '../src/ghosts/shapes';
 
-const view = new URLSearchParams(location.search).get('view') ?? 'thumb';
+const params = new URLSearchParams(location.search);
+const view = params.get('view') ?? 'thumb';
+/** The hosted address the browser windows show (never localhost). */
+const HOST = params.get('host') ?? 'banshee-band.5-78-152-178.sslip.io';
 const [W, H] = view === 'youtube' ? [1280, 720] : [1500, 1000];
 document.documentElement.style.setProperty('--w', `${W}px`);
 document.documentElement.style.setProperty('--h', `${H}px`);
@@ -17,6 +20,14 @@ function html(markup: string): HTMLElement {
 
 const ghost = (cls: keyof typeof SHAPES, size: number, style = '') =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="${style}"><path d="${SHAPES[cls]}" fill="#e6deff" fill-rule="evenodd" stroke="#b49cff" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+
+/** A bat silhouette, `w` px wide. */
+const bat = (x: number, y: number, w: number, rot = 0, alpha = 0.85) =>
+  `<svg viewBox="0 0 64 28" width="${w}" style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${rot}deg);opacity:${alpha}"><path fill="#07050b" d="M32 9c2-4 4-6 5-6l1 5c4-3 9-5 14-4-2 2-2 5 0 8 3-1 7 0 12 3-6 0-10 2-12 6-3-3-7-4-11-2-3 1-6 4-9 7-3-3-6-6-9-7-4-2-8-1-11 2-2-4-6-6-12-6 5-3 9-4 12-3 2-3 2-6 0-8 5-1 10 1 14 4l1-5c1 0 3 2 5 6z"/></svg>`;
+
+/** A small drifting ghost, faint. */
+const wisp = (x: number, y: number, size: number, alpha: number) =>
+  `<div style="position:absolute;left:${x}px;top:${y}px;opacity:${alpha};filter:blur(0.4px)">${ghost('other', size)}</div>`;
 
 const rings = (cx: number, cy: number, radii: number[], alpha = 0.5) =>
   radii.map((r, i) => `<div style="position:absolute;left:${cx - r}px;top:${cy - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;border:${i === 0 ? 5 : 3}px solid rgba(180,156,255,${alpha - i * 0.12})"></div>`).join('');
@@ -35,7 +46,7 @@ function phone(x: number, y: number, width: number, rotate: number, shot = 'phon
   </div>`;
 }
 
-function window(x: number, y: number, width: number, shot: string, url = 'localhost:4173'): string {
+function window(x: number, y: number, width: number, shot: string, url = HOST): string {
   return `<div class="window" style="left:${x}px;top:${y}px;width:${width}px"><div class="bar"><i></i><i></i><i></i><span>${url}</span></div><img src="/thumbnail/shots/${shot}" alt=""></div>`;
 }
 
@@ -49,13 +60,17 @@ async function main(): Promise<void> {
     const px = (n: number) => Math.round(n * s);
     body.append(
       html(`<div>
+        <div style="position:absolute;left:${px(1180)}px;top:${px(-120)}px;width:${px(420)}px;height:${px(420)}px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff6e8 0%,#f3dcc0 45%,rgba(243,220,192,0.25) 62%,transparent 72%);filter:blur(1px)"></div>
         ${rings(px(1120), px(470), [px(330), px(450), px(570)], 0.42)}
+        ${bat(px(1210), px(70), px(120), -10)}${bat(px(1370), px(170), px(78), 12, 0.8)}${bat(px(880), px(40), px(64), -4, 0.7)}
+        ${wisp(px(820), px(800), px(70), 0.35)}${wisp(px(60), px(890), px(46), 0.25)}
+        <svg viewBox="0 0 200 200" width="${px(260)}" style="position:absolute;left:0;top:0;opacity:0.35"><g fill="none" stroke="#cbb9ff" stroke-width="1.2"><path d="M0 0 L200 200"/><path d="M0 0 L120 200"/><path d="M0 0 L200 120"/><path d="M0 0 L60 200"/><path d="M0 0 L200 60"/><path d="M0 40 Q30 30 40 0"/><path d="M0 90 Q65 65 90 0"/><path d="M0 145 Q100 100 145 0"/><path d="M0 195 Q135 135 195 0"/></g></svg>
         <div style="position:absolute;left:${px(86)}px;top:${px(140)}px;width:${px(830)}px">
           <p class="pill" style="font-size:${px(27)}px">${ghost('other', px(30))} For people who are Deaf or hard of hearing</p>
           <h1 class="display" style="margin-top:${px(34)}px;font-size:${px(178)}px;background:linear-gradient(180deg,#ffffff 30%,#cbb9ff);-webkit-background-clip:text;color:transparent;padding-bottom:${px(14)}px">Banshee<br>Band</h1>
           <p style="margin-top:${px(26)}px;font-size:${px(47)}px;line-height:1.18;font-weight:600;color:#efe9ff">Sounds you can't hear, <span style="color:#b49cff">buzzed on your wrist</span> and shown as a ghost that points to them.</p>
           <div style="display:flex;gap:${px(14)}px;margin-top:${px(40)}px;font-size:${px(24)}px">
-            <span class="pill">Knock · Left</span><span class="pill">Doorbell · Right</span><span class="pill">Baby · Urgent</span>
+            <span class="pill">Knock · Left</span><span class="pill">Doorbell · Right</span><span class="pill" style="background:rgba(255,77,141,0.16);box-shadow:inset 0 0 0 1.5px rgba(255,107,157,0.7)">Baby · Urgent</span>
           </div>
         </div>
         ${phone(px(948), px(64), px(400), 5)}
@@ -78,7 +93,7 @@ async function main(): Promise<void> {
   } else if (view === 'g4') {
     body.append(html(`<div>${caption('Under the hood', 'Every step, measured', 'Waveform, YAMNet label, GCC-PHAT side, the haptic pattern and the output, with the time each one took, in the browser.')}${window(90, 380, 1320, 'pipeline.png')}</div>`));
   } else if (view === 'g5') {
-    body.append(html(`<div>${caption('Learn the patterns', 'Six rhythms, two motors', 'Each class has its own rhythm, stronger on the side of the sound. The band simulator plays them; the ESP32 band firmware compiles.')}${window(250, 318, 1000, 'band.png', 'localhost:4173/band.html')}</div>`));
+    body.append(html(`<div>${caption('Learn the patterns', 'Six rhythms, two motors', 'Each class has its own rhythm, stronger on the side of the sound. The band simulator plays them; the ESP32 band firmware compiles.')}${window(250, 318, 1000, 'band.png', `${HOST}/band.html`)}</div>`));
   } else if (view === 'g6') {
     const r = await (await fetch('/tests/classify/eval-results.json')).json();
     const classes = ['knock', 'doorbell', 'alarm', 'baby', 'vehicle', 'voice'];

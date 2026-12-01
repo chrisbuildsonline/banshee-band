@@ -63,7 +63,7 @@
   justify-items: center;
   align-content: center;
   gap: var(--bb-space-5);
-  min-height: 56svh;
+  min-height: 48svh;
   padding-block: var(--bb-space-6);
   text-align: center;
 }

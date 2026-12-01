@@ -8,6 +8,8 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
 
 const root = resolve(import.meta.dirname, '..');
+/** The hosted URL shown in every picture (no localhost anywhere). */
+const HOSTED = process.env.BANSHEE_PUBLIC_URL ?? 'https://banshee-band.5-78-152-178.sslip.io';
 const shots = join(root, 'thumbnail/shots');
 mkdirSync(shots, { recursive: true });
 mkdirSync(join(root, 'docs/gallery'), { recursive: true });
@@ -34,7 +36,8 @@ async function firstScreenClip(page: Page) {
 // The station: empty first view, then after the demo, then its pipeline card.
 const station = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 await station.addInitScript(() => localStorage.setItem('banshee-band.onboarded.v1', 'done'));
-await station.route('**/relay/info', (route) => route.fulfill({ json: { ok: true, v: 1, addresses: ['192.168.1.23'], port: 4173, listensBeyondLocalhost: true, publicHost: null } }));
+// As the hosted station answers: the QR code and the address in the pictures are the public HTTPS ones.
+await station.route('**/relay/info', (route) => route.fulfill({ json: { ok: true, v: 1, addresses: [], port: 4173, listensBeyondLocalhost: true, publicHost: null, publicUrl: HOSTED } }));
 await station.goto(base);
 await ready(station);
 await station.waitForTimeout(1500);
@@ -109,7 +112,7 @@ const outputs: [string, string, number, number][] = [
 const page = await browser.newPage();
 for (const [view, out, w, h] of outputs) {
   await page.setViewportSize({ width: w, height: h });
-  await page.goto(`${base}/thumbnail/render.html?view=${view}`);
+  await page.goto(`${base}/thumbnail/render.html?view=${view}&host=${encodeURIComponent(new URL(HOSTED).host)}`);
   await page.locator('body[data-ready="true"]').waitFor();
   await page.screenshot({ path: join(root, out) });
   console.log(`wrote ${out}`);
