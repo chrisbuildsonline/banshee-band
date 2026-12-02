@@ -97,3 +97,35 @@ test('a failed clip stops the demo with the clip message, no ghost, and the butt
   await expect(demo(page)).toBeVisible();
   await expect(demo(page)).not.toHaveAttribute('aria-disabled', 'true');
 });
+
+test('while a demo ghost lands, only its own chip is lit, never the next one', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Play the demo' })).toBeVisible({ timeout: 120_000 });
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __lit: string[] }).__lit = seen;
+    const items = document.querySelector('.bb-ghost-field__items')!;
+    // At the moment each ghost lands, and for 150 ms after it (while its rings start), record which chips are lit.
+    let landed = 0;
+    new MutationObserver(() => {
+      const n = items.querySelectorAll('li[data-class]').length;
+      if (n === landed) return;
+      landed = n;
+      const t0 = performance.now();
+      const look = () => {
+        seen.push(`${n}:${[...document.querySelectorAll<HTMLElement>('[data-card="try"] [data-running]')].map((c) => c.dataset.clip).join(',')}`);
+        if (performance.now() - t0 < 150) requestAnimationFrame(look);
+      };
+      look();
+    }).observe(items, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'Play the demo' }).click();
+  await expect(page.locator('.bb-ghost-field__items li[data-class]')).toHaveCount(3, { timeout: 120_000 });
+  const seen = await page.evaluate(() => (window as unknown as { __lit: string[] }).__lit);
+  // While the knock (the first ghost) lands, the doorbell chip is not lit; while the doorbell lands, the baby chip
+  // is not.
+  expect(seen.filter((s) => s.startsWith('1:') && s.includes('doorbell-01')).slice(0, 1)).toEqual([]);
+  expect(seen.filter((s) => s.startsWith('2:') && s.includes('baby-cry-01')).slice(0, 1)).toEqual([]);
+});

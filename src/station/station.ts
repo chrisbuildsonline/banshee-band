@@ -359,7 +359,8 @@ export function mountStation(root: HTMLElement): void {
         if (!clip) break;
         const wait = planDemo(i, start, end) - performance.now();
         if (wait > 0) {
-          setRunning(LISTENING, clip.id);
+          // Busy, but no chip lit: the ghost that just landed is the previous step's, not this clip's.
+          setRunning(LISTENING);
           await new Promise((done) => setTimeout(done, wait));
         }
         trySound.setSide(step.side);
