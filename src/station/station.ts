@@ -8,6 +8,8 @@ import { mountDiary } from './diary-view';
 import { mountEmptyField, type EmptyField } from './empty-field';
 import { mountHint, type Hint } from './hint';
 import { mountBuzzStrip } from './buzz-strip';
+import { mountPhoneMirror } from './phone-mirror';
+import '../ui/magic.css';
 import { mountPhoneBand } from './phone-card';
 import { browserEnv } from '../relay';
 import { sideOf } from '../haptics';
@@ -140,6 +142,7 @@ export function mountStation(root: HTMLElement): void {
   ghostTitles.append(heading('Ghost field', 'ghosts-title'));
   ghostHead.append(ghostTitles);
   const buzz = mountBuzzStrip(ghostHead);
+  const mirror = mountPhoneMirror(ghostHead);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
   ghostCard.append(ghostHead);
   let empty: EmptyField | null = null;
@@ -198,6 +201,7 @@ export function mountStation(root: HTMLElement): void {
     play(command) {
       simulator.output.play(command);
       buzz.play(command);
+      mirror.show(command, phoneBand.output.available());
     },
     stop() {
       simulator.output.stop();
