@@ -303,16 +303,16 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 | Station polish: preview dialog, empty states, motor cards, side note, lane captions (`station-polish`) | Kiro | `ab9b75a`, `44ba5e1` | [polish-a-build.txt](docs/kiro-runs/polish-a-build.txt), [polish-b-build.txt](docs/kiro-runs/polish-b-build.txt) |
 | Sound diary: today's alerts by sound and side, kept on this device (`sound-diary`) | Kiro | `08dcf23` | [sound-diary-build.txt](docs/kiro-runs/sound-diary-build.txt) |
 | Every file under `.kiro/` (23 specs, 7 steering files, 4 IDE hooks, the agent) | Kiro | many | all of [docs/kiro-runs/](docs/kiro-runs/) |
-| Everything else: audio capture, YAMNet wiring, GCC-PHAT, haptic engine, ghost renderer, relay and QR encoder, band simulator, BLE and firmware, MCP server, PWA, evaluation, docs | Claude Code | | |
+| Everything else: audio capture, YAMNet wiring, GCC-PHAT, haptic engine, ghost renderer, relay and QR encoder, band simulator, BLE and firmware, MCP server, PWA, evaluation, docs; and in the last round the ghost drift, bigger phone ghosts, the mini phone mirror and the Magic UI pass | Claude Code | | |
 
 Kiro's share in lines, measured with `git blame` on the current files (`.ts` and `.css`) against the seven Kiro build commits above, on 2026-12-02:
 
 | Part | Lines from Kiro's build commits | All lines | Kiro's share |
 |---|---|---|---|
-| `src/` | 1,316 | 15,761 | 8.3% |
-| `tests/` | 1,825 | 17,058 | 10.7% |
-| `e2e/` | 988 | 5,766 | 17.1% |
-| **Total** | **4,129** | **38,585** | **10.7%** |
+| `src/` | 1,312 | 16,148 | 8.1% |
+| `tests/` | 1,817 | 17,160 | 10.6% |
+| `e2e/` | 988 | 5,815 | 17.0% |
+| **Total** | **4,117** | **39,123** | **10.5%** |
 
 A lower bound: lines Kiro wrote that we later changed count as ours, and one mixed commit (`c4b60ab`, review fixes on top of the first polish run) counts as ours too. The `.kiro/` files (all Kiro) are not in these numbers.
 
@@ -336,6 +336,7 @@ A lower bound: lines Kiro wrote that we later changed count as ours, and one mix
 | [agent-hooks.txt](docs/kiro-runs/agent-hooks.txt), [agent-smoke-5.txt](docs/kiro-runs/agent-smoke-5.txt) | added the agent's logging hooks and the wider deny list (package.json, test configs, scripts, fixtures, .github, its own config), then checked them: writes to `scripts/`, `vitest.config.ts.probe` and `e2e/fixtures.ts` and `bun run test -- --help` refused |
 | [polish-a-build.txt](docs/kiro-runs/polish-a-build.txt), [polish-b-build.txt](docs/kiro-runs/polish-b-build.txt) | **the agent built** the `station-polish` spec in two runs with its hooks logging: the phone preview dialog, the steady offline line, empty pipeline and alerts states, motor cards that say Off and Peak, the side note only when relevant, the demo giving the side picker back, phone captions inside their lanes, the edge flash clear of the toggle. Review fixes: the preview's Close takes the focus, the offline note sits on the eyebrow line, demo clips are fetched ahead, the one-channel test moved to its own file |
 | [sound-diary-build.txt](docs/kiro-runs/sound-diary-build.txt) | **the agent built a feature**: the `sound-diary` spec, tests and code: today's alerts by sound and side, kept in this browser only, with a timeline and Clear diary. Its browser tests passed on the reviewer's first run |
+| [sync-round5.txt](docs/kiro-runs/sync-round5.txt) | listed the new files (diary, demo-view, motor-view, side-note, phone mirror, drift, number ticker, magic.css) in `structure.md` |
 | [hooks.txt](docs/kiro-runs/hooks.txt) | not a Kiro run: each agent hook's configured command run by hand (`bun run kiro:hooks`), all four exit 0 |
 
 **Spec and code, in the order they happened** (times UTC; the run times are in each transcript's header, the commit times in `git log`). Honest ordering: not every spec came strictly before its first line of code.
@@ -399,6 +400,7 @@ TypeScript (strict), Vite, Web Audio API with an AudioWorklet, TensorFlow.js 4.2
 - **YAMNet** model by Google, TensorFlow.js graph model from Kaggle Models (`google/yamnet/tfJs/tfjs/1`), unmodified: Apache License 2.0. `yamnet_class_map.csv` from `tensorflow/models`: Apache License 2.0. See `public/models/yamnet/LICENSE.txt`.
 - **AudioSet class names** (the display names and ids in the class map, from the AudioSet ontology by Google): CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
 - **TensorFlow.js** (`@tensorflow/tfjs`) by Google: Apache License 2.0.
+- **Magic UI** (magicui.design) by Dillion Verma and contributors: MIT License. The border beam, blur fade, ripple, shine border and number ticker effects are ideas from its components, re-written by hand in plain CSS and TypeScript (`src/ui/magic.css`, `src/ui/number-ticker.ts`); no Magic UI code or package is included.
 - **Sample clips** in `public/clips/`, each converted to 16 kHz mono 16-bit WAV (sources, links and cuts in `public/clips/LICENSE.txt`):
 
 | File | Source | Author | Licence |

@@ -38,7 +38,7 @@ Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFl
 - **MCP:** Kiro called our `banshee-log` server's three tools.
 - **Property-based testing:** yes, fast-check, in 33 test files (bearing, haptics, ghosts, relay, station and more).
 
-Who built what: Kiro built those six features and every `.kiro/` file; Claude Code (Anthropic's Claude) wrote the rest from the specs, reviewed Kiro's work and ran the browser tests. By `git blame`, Kiro's build commits hold 10.7% of today's code and test lines (4,129 of 38,585; the README's table splits it by part).
+Who built what: Kiro built those six features and every `.kiro/` file; Claude Code (Anthropic's Claude) wrote the rest from the specs, reviewed Kiro's work and ran the browser tests. By `git blame`, Kiro's build commits hold 10.5% of today's code and test lines (4,117 of 39,123; the README's table splits it by part).
 
 ## Challenges
 
