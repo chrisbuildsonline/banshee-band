@@ -33,12 +33,12 @@ Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFl
 - **Which Kiro:** kiro-cli 2.33.0 in a terminal. The Kiro IDE was not used. **Kiro powers:** not used.
 - **Specs:** 23 specs (WHEN/SHALL requirements, design, tasks that name their tests), 7 steering files, all written by kiro-cli.
 - **Custom agent:** `banshee-builder` may write only code, tests and specs, and run only `bun run test`, `bun run typecheck` and `bun run hooks:spec-tests`. Its own hooks (agentSpawn, userPromptSubmit, postToolUse, stop) only append a line to `docs/kiro-runs/hook-log.txt`. The allow and deny lists are guard rails, not a sandbox.
-- **Features Kiro built end to end** (spec, failing tests, code): the level-difference side, the phone page's layout and urgent screen, the left-right lanes, the model preload and hero field, and the station polish. Every run is saved unedited in `docs/kiro-runs/`.
+- **Features Kiro built end to end** (spec, failing tests, code): the level-difference side, the phone page's layout and urgent screen, the left-right lanes, the model preload and hero field, the station polish, and the sound diary. Every run is saved unedited in `docs/kiro-runs/`.
 - **IDE hooks:** the four `.kiro/hooks` files are IDE save hooks and never fired; the same four checks ran in the CLI as `bun run hooks:*` and in the unit tests.
 - **MCP:** Kiro called our `banshee-log` server's three tools.
 - **Property-based testing:** yes, fast-check, in 33 test files (bearing, haptics, ghosts, relay, station and more).
 
-Who built what: Kiro built those five features and every `.kiro/` file; Claude Code (Anthropic's Claude) wrote the rest from the specs, reviewed Kiro's work and ran the browser tests. By `git blame`, Kiro's build commits hold 8.4% of today's code and test lines (3,163 of 37,607; the README's table splits it by part).
+Who built what: Kiro built those six features and every `.kiro/` file; Claude Code (Anthropic's Claude) wrote the rest from the specs, reviewed Kiro's work and ran the browser tests. By `git blame`, Kiro's build commits hold 10.7% of today's code and test lines (4,129 of 38,585; the README's table splits it by part).
 
 ## Challenges
 

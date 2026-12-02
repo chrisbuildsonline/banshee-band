@@ -292,7 +292,7 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 - **Property-based testing:** yes, with fast-check, in 33 test files: `tests/bearing`, `tests/haptics`, `tests/ghosts`, `tests/relay`, `tests/station`, `tests/band`, `tests/audio`, `tests/events`, `tests/pwa`, `tests/ui`, `tests/clips` and `tests/classify`.
 - **MCP:** our `banshee-log` server, called by kiro-cli ([mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt)).
 
-**Who built what.** Kiro built five features end to end (spec, failing tests, code); Claude Code (Anthropic's Claude) built everything else from the specs and reviewed and fixed Kiro's work.
+**Who built what.** Kiro built six features end to end (spec, failing tests, code); Claude Code (Anthropic's Claude) built everything else from the specs and reviewed and fixed Kiro's work.
 
 | Feature | Built by | Kiro build commit | Run |
 |---|---|---|---|
@@ -301,17 +301,18 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 | Left, centre and right lanes (`ghost-axis`) | Kiro | `06d2fe0` | [ghost-axis-build.txt](docs/kiro-runs/ghost-axis-build.txt) |
 | Model preload, loading state, hero field (`fast-hero`) | Kiro | `b3cad1a` | [fast-hero-build.txt](docs/kiro-runs/fast-hero-build.txt) |
 | Station polish: preview dialog, empty states, motor cards, side note, lane captions (`station-polish`) | Kiro | `ab9b75a`, `44ba5e1` | [polish-a-build.txt](docs/kiro-runs/polish-a-build.txt), [polish-b-build.txt](docs/kiro-runs/polish-b-build.txt) |
-| Every file under `.kiro/` (22 specs, 7 steering files, 4 IDE hooks, the agent) | Kiro | many | all of [docs/kiro-runs/](docs/kiro-runs/) |
+| Sound diary: today's alerts by sound and side, kept on this device (`sound-diary`) | Kiro | `08dcf23` | [sound-diary-build.txt](docs/kiro-runs/sound-diary-build.txt) |
+| Every file under `.kiro/` (23 specs, 7 steering files, 4 IDE hooks, the agent) | Kiro | many | all of [docs/kiro-runs/](docs/kiro-runs/) |
 | Everything else: audio capture, YAMNet wiring, GCC-PHAT, haptic engine, ghost renderer, relay and QR encoder, band simulator, BLE and firmware, MCP server, PWA, evaluation, docs | Claude Code | | |
 
-Kiro's share in lines, measured with `git blame` on the current files (`.ts` and `.css`) against the six Kiro build commits above, on 2026-12-02:
+Kiro's share in lines, measured with `git blame` on the current files (`.ts` and `.css`) against the seven Kiro build commits above, on 2026-12-02:
 
 | Part | Lines from Kiro's build commits | All lines | Kiro's share |
 |---|---|---|---|
-| `src/` | 876 | 15,321 | 5.7% |
-| `tests/` | 1,461 | 16,694 | 8.8% |
-| `e2e/` | 826 | 5,592 | 14.8% |
-| **Total** | **3,163** | **37,607** | **8.4%** |
+| `src/` | 1,316 | 15,761 | 8.3% |
+| `tests/` | 1,825 | 17,058 | 10.7% |
+| `e2e/` | 988 | 5,766 | 17.1% |
+| **Total** | **4,129** | **38,585** | **10.7%** |
 
 A lower bound: lines Kiro wrote that we later changed count as ours, and one mixed commit (`c4b60ab`, review fixes on top of the first polish run) counts as ours too. The `.kiro/` files (all Kiro) are not in these numbers.
 
@@ -334,6 +335,7 @@ A lower bound: lines Kiro wrote that we later changed count as ours, and one mix
 | [fast-hero-build.txt](docs/kiro-runs/fast-hero-build.txt) | **the agent built a feature**: the `fast-hero` spec, tests and code: the model loads as the page opens with an honest "Loading the listener…" state, bigger ghosts and less copy above the fold. The reviewer raised the canvas floor (584, then 576 px) so a 140 px urgent ghost fits, and moved the phone intro test to Settings |
 | [agent-hooks.txt](docs/kiro-runs/agent-hooks.txt), [agent-smoke-5.txt](docs/kiro-runs/agent-smoke-5.txt) | added the agent's logging hooks and the wider deny list (package.json, test configs, scripts, fixtures, .github, its own config), then checked them: writes to `scripts/`, `vitest.config.ts.probe` and `e2e/fixtures.ts` and `bun run test -- --help` refused |
 | [polish-a-build.txt](docs/kiro-runs/polish-a-build.txt), [polish-b-build.txt](docs/kiro-runs/polish-b-build.txt) | **the agent built** the `station-polish` spec in two runs with its hooks logging: the phone preview dialog, the steady offline line, empty pipeline and alerts states, motor cards that say Off and Peak, the side note only when relevant, the demo giving the side picker back, phone captions inside their lanes, the edge flash clear of the toggle. Review fixes: the preview's Close takes the focus, the offline note sits on the eyebrow line, demo clips are fetched ahead, the one-channel test moved to its own file |
+| [sound-diary-build.txt](docs/kiro-runs/sound-diary-build.txt) | **the agent built a feature**: the `sound-diary` spec, tests and code: today's alerts by sound and side, kept in this browser only, with a timeline and Clear diary. Its browser tests passed on the reviewer's first run |
 | [hooks.txt](docs/kiro-runs/hooks.txt) | not a Kiro run: each agent hook's configured command run by hand (`bun run kiro:hooks`), all four exit 0 |
 
 **Spec and code, in the order they happened** (times UTC; the run times are in each transcript's header, the commit times in `git log`). Honest ordering: not every spec came strictly before its first line of code.
@@ -347,7 +349,7 @@ A lower bound: lines Kiro wrote that we later changed count as ours, and one mix
 | `phone-band` Requirement 18 | 2026-12-01 12:32-12:41 | `572eb8f` | `572eb8f` (the same commit) | The builder agent wrote the requirement, the tests and the code in one run; the reviewer only raised the e2e servers' room cap (`29e6e41`), because the new parallel tests all pair from 127.0.0.1 |
 | `ghost-axis` | 2026-12-01 12:44-12:55 | `06d2fe0` | `06d2fe0` (the same commit) | The builder agent wrote the spec, the tests and the code; nothing was edited by hand |
 
-**Other AI tools.** Kiro (`kiro-cli`) wrote every file under `.kiro/` and five features end to end, spec, tests and code (the table above). Most of the rest of the code, tests, docs and screenshots was written by Claude Code (Anthropic's Claude models) working from those specs, which also found and trimmed the evaluation clips; `cursor-agent` fetched the design reference shots (not in the repo). Claude Code's own settings (`.claude/`) stay out of the repo because they hold this machine's paths, not project code.
+**Other AI tools.** Kiro (`kiro-cli`) wrote every file under `.kiro/` and six features end to end, spec, tests and code (the table above). Most of the rest of the code, tests, docs and screenshots was written by Claude Code (Anthropic's Claude models) working from those specs, which also found and trimmed the evaluation clips; `cursor-agent` fetched the design reference shots (not in the repo). Claude Code's own settings (`.claude/`) stay out of the repo because they hold this machine's paths, not project code.
 
 `bun run kiro:run <name> <prompt file> [tools]` makes a new one the same way.
 
@@ -365,7 +367,7 @@ Kiro was used as the spec-and-steering author for the whole build, through `kiro
 | `pattern-language.md` | on `src/haptics/**` | the vibration pattern language: pulse and gap limits, rhythm per class, intensity for urgency and side |
 | `halloween-style.md` | on `src/ghosts/**`, `src/ui/**` | spooky but readable: ghost mapping, tokens, contrast, motion |
 
-**Specs** (one folder per feature in `.kiro/specs/`, each with `requirements.md` in WHEN/SHALL form, `design.md` and `tasks.md`), in the order they were written: `design-system`, `integration-event-contract`, `audio-capture`, `yamnet-classification`, `gcc-phat-bearing`, `haptic-priority-engine`, `haptic-outputs`, `ghost-renderer`, `listening-station`, `listening-live`, `settings`, `band-ble-protocol`, `latency`, `banshee-log-mcp`, `onboarding`, `accessibility`, `ghost-first`, `phone-band`, `loudness-side`, `ghost-axis`, `fast-hero`, `station-polish`, `sound-diary`, `ghost-drift`, `phone-mirror` and `magic-motion` (these, plus phone-band Requirement 18, are the features kiro-cli carried out end to end: spec, tests and code). Each task names the test file that proves it, and `bun run hooks:spec-tests` keeps that true.
+**Specs** (one folder per feature in `.kiro/specs/`, each with `requirements.md` in WHEN/SHALL form, `design.md` and `tasks.md`), in the order they were written: `design-system`, `integration-event-contract`, `audio-capture`, `yamnet-classification`, `gcc-phat-bearing`, `haptic-priority-engine`, `haptic-outputs`, `ghost-renderer`, `listening-station`, `listening-live`, `settings`, `band-ble-protocol`, `latency`, `banshee-log-mcp`, `onboarding`, `accessibility`, `ghost-first`, `phone-band`, `loudness-side`, `ghost-axis`, `fast-hero`, `station-polish` and `sound-diary` (these five, plus phone-band Requirement 18, are the six features kiro-cli carried out end to end: spec, tests and code). Each task names the test file that proves it, and `bun run hooks:spec-tests` keeps that true.
 
 **Hooks**: four agent hooks in `.kiro/hooks/`: `pattern-distinctiveness.kiro.hook`, `spec-requirement-tests.kiro.hook`, `no-colour-only-alerts.kiro.hook` and `regenerate-fixtures.kiro.hook` (see [Kiro hooks](#kiro-hooks)).
 
