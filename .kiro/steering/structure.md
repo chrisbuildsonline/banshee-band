@@ -45,6 +45,7 @@ src/band/       haptic outputs: one HapticOutput interface, segment player, phon
   labels.ts           plain-word labels: class, side, percent, pattern name, pulse count, bandStatusText (the wristband status line for each link state and problem)
   simulator.ts        mountBandSimulator: motor cards, pattern timeline, live region
   simulator.css       simulator styles, design tokens only
+  motor-view.ts       motorView, peakPercent, PEAK_CAPTION: what a motor card shows before a pattern (Off), while it plays (live level) and after it ended (the peak with a caption) (pure)
   index.ts            public exports
 src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow = urgency
   caption.ts          wrapCaption: splits a ghost label into lines that fit, at the separators, then between words; never an ellipsis (pure)
@@ -56,6 +57,7 @@ src/ghosts/     canvas ghost renderer: shape = class, position = bearing, glow =
   layout.ts           layoutGhost, layoutGhosts, ghostBasePx, ghostBlock (pure, uses sideOf)
   life.ts             createGhostSet: newest first, cap 4, expiry (time passed in)
   ripple.ts           ringsFor: ripple rings of a landing ghost (pure)
+  drift.ts            sideDrift: the slow sideways slide of a left or right ghost over its first seconds, up to 12 px and never past the room it has; centre and unknown stay put (pure)
   atmosphere.ts       fog, motes, flash strength and the text rectangles the atmosphere keeps clear (pure)
   text.ts             list item text, canvas label summary, data-x
   glyph.ts            glyphSpec and createGlyph: inline SVG list glyphs
@@ -68,10 +70,15 @@ src/station/    listening station (index.html): microphone or sample clip to gho
   dock.ts             mountDock: the phone bottom bar as a dock that collapses after a sound and opens again from its Try a sound pill
   buzz-strip.ts       mountBuzzStrip: the wrist strip in the ghost field's head: a left and a right motor lit with the pattern as it plays (the simulator's command and timing) and the name of the last pattern
   demo.ts             DEMO_STEPS and planDemo: the three-clip demo as data and its schedule (pure)
+  demo-view.ts        demoView, DEMO_LABEL, DEMO_LOADING: the Play the demo button for each state (label, spinner, play icon, aria-disabled, aria-busy) and the one "Loading the listener…" wording (pure)
+  diary.ts            the Sound diary data: DIARY_STORAGE_KEY (`banshee-band.diary.v1`), DIARY_MAX (500), parseEntries, todays, addEntry, diaryCounts, timeline helpers, load and save with injected storage; keeps class, side, urgency and time only, never audio (pure)
+  diary-view.ts       mountDiary: the Sound diary card: counts per sound and per side (rolled with number-ticker), a timeline with a row for Left, Centre and Right, the empty state and Clear diary
+  diary.css           Sound diary card styles: design tokens only, no animation, unknown side dashed
   empty-field.ts      mountEmptyField: the empty ghost field with the Play the demo button
   hint.ts             mountHint: the first-visit hint; the intro now opens only from its How it works button or from Settings
   phone-card.ts       mountPhoneBand: the Phone band card (Pair a phone, QR code, status, New room)
   phone-card.css      Phone band card styles, design tokens only
+  phone-mirror.ts     mirrorView and mountPhoneMirror: the mini phone in the ghost field's head showing what a phone band would show and feel for the latest alert, captioned "Phone, simulated" unless a phone is paired; aria-hidden decoration
   types.ts            TrySide, StageName, StageTimes, RunnerDeps, RunFailure, RunResult (the ok run result carries `latencyMs` and `onset`, clip or live)
   wav.ts              decodePcm16kWav: 16 kHz mono 16-bit WAV to samples (pure)
   summary.ts          summariseClassifications, rmsDb, loudestRmsDb (pure)
@@ -83,7 +90,9 @@ src/station/    listening station (index.html): microphone or sample clip to gho
   live-gate.ts        createLiveGate: per-class 3000 ms cooldown for live events (pure)
   live.ts             createLive: microphone windows to classify, bearing, event, pattern, outputs; newest window wins; each window's arrival time is its onset, so a wait behind a running classification is counted (deps injected, pure)
   mono.ts             createChannelCheck and MONO_TEXT: after one second of sound, 'same' when the two channels differ by less than -60 dB, so the Listen card says once that the microphone cannot tell left from right (pure)
+  side-note.ts        showUnknownNote: the "Side unknown means ..." note shows while a ghost has the side unknown, or after the one-channel microphone note (pure)
   latency.ts          latencyMs: onset to output in ms from two clock reads, null for a missing, non-finite or backwards value (pure)
+  latency-notes.ts    LATENCY_NOTES: the note under the latency figure before a run, after a clip run, after a live run and when nothing buzzed; its own file because the texts name the fetch and the microphone window
   listen-status.ts    LISTEN_STATES and listenStateFor: capture state to Listen pill word, glyph and tint (pure)
   listen.ts           mountListenCard: Start and Stop listening, Listen status pill, note and message line
   status.ts           mountStatusPill: output state pill; renderPill and GLYPHS shared by both pills; setOutput: the pill follows the output in use (Band connected, Phone vibration fallback or Alerts on screen)
@@ -122,6 +131,8 @@ src/relay/      phone band relay: a phone on the same network is the band (alert
 phone.html      the phone page shell, with src/ui/phone-page.ts (script) and src/ui/phone-page.css (styles)
 src/ui/         settings, controls, text alerts, layout
   theme.ts            shared Day and Night theme control
+  number-ticker.ts    tickValue and tickTo: a count rolls up to its new value with an ease-out and lands exactly on it; shown at once under reduced motion
+  magic.css           Magic UI effects ported to plain CSS (border beam on Play the demo, ripple behind the empty field, shine) and the phone mirror styles: tokens only, every animation inside prefers-reduced-motion: no-preference
   band-page.ts        band simulator page script: status pill, Connect band card, Feel a pattern card (also plays on the wristband when it is connected)
   phone-page.ts       phone page script (phone.html): join the room with the band key, vibrate, ghost, arrow and edge flash
   phone-page.css      phone page styles, design tokens only
@@ -147,9 +158,15 @@ scripts/        build-time scripts: make-icons.ts (bun run icons) writes public/
 tests/          Vitest unit and property tests
   tests/ghosts/       unit, property, shape raster, repeat.test.ts (trail merge of a repeated sound)
   tests/ghosts/draw.test.ts canvas drawing with a fake context: lanes, rings kept inside the canvas, short class names
+  tests/ghosts/drift.test.ts sideDrift: left and right slide up to 12 px after 4 s, centre and unknown stay, never past the room
   tests/band/         protocol unit and property, ble-output with a fake BluetoothLike, firmware sync (sketch and README against protocol.ts)
   tests/station/      unit, property, real clip side table, settings unit, property and styles tests, onboarding unit, property and styles tests, output-options test
   tests/station/mono.test.ts channel check: one second of sound, silence, -60 dB, one answer
+  tests/station/diary.test.ts the diary data: storage key and cap, parseEntries, today's entries, addEntry, counts, timeline (sound-diary spec)
+  tests/station/diary-styles.test.ts diary CSS (tokens only, no animation, unknown dashed, position by time), the diary card in the station grid and the diary view source
+  tests/station/phone-mirror.test.ts mirrorView: the urgent baby from the centre, "Phone, simulated" or "Phone band", the side cue added to the buzz time
+  tests/ui/number-ticker.test.ts tickValue: starts at the old value, only rises, lands exactly on the new one
+  tests/ui/magic-styles.test.ts magic.css: animations only without reduced motion, loops no faster than 3 a second, no colour literal
   tests/station/ghost-axis-styles.test.ts ghost field CSS for the lane axis (ghost-axis spec)
   tests/relay/phone-preview.test.ts the four preview alerts, their order, validity and PREVIEW_STEP_MS
   tests/pwa/          manifest, icons, routes, precache, and the built dist/sw.js check (runs after bun run build)
@@ -173,6 +190,11 @@ e2e/            Playwright tests
   e2e/fixtures.ts     shared test fixture: marks the intro as seen unless test.use({ onboarded: false })
   e2e/onboarding.spec.ts first-run intro: 1440 and 390, Day and Night, allow, denied and missing microphone, skip, Escape, shown once, corrupt or blocked storage, Show intro again, keyboard, reduced motion, screenshots
   e2e/latency.spec.ts  onset to output figure: Try a sound (1440 Day) and fake-microphone live run (390 Night) read a measured number, a muted run shows none, screenshots
+  e2e/fast-hero.spec.ts loading state of Play the demo (ring, words, aria), a chip pressed during the load, reduced motion, the first ghost under 1000 ms on a warm load, the bigger ghost field (fast-hero spec)
+  e2e/station-polish.spec.ts offline line keeps its space, the empty pipeline shows no number, motor cards say Off then the live level then the peak, the empty alerts card (station-polish spec)
+  e2e/station-polish-mono.spec.ts the side-unknown note with a one-channel fake microphone (its own file: a launch option forces its own worker)
+  e2e/sound-diary.spec.ts Sound diary: empty at first, counts and timeline after the demo, kept over a reload, Clear diary, corrupt storage, axe in Night, one Tab stop, full width at 1440
+  e2e/magic-motion.spec.ts mini phone mirror (labelled as simulated) at wide widths and absent at 390 px, the empty-field ripple never scrolls sideways, nothing animates under reduced motion
 public/         static files served as they are
   public/clips/                six CC0 or public-domain 16 kHz mono WAV fallback clips, manifest.json, LICENSE.txt (source, author and licence per clip)
   public/models/yamnet/        YAMNet TF.js graph model (model.json, four group1-shard*of4.bin), yamnet_class_map.csv, LICENSE.txt, SHA256SUMS; unmodified, checked by tests/classify/model-files.test.ts; about 16 MB
@@ -194,7 +216,7 @@ docs/           written documents
   docs/kiro-runs/     unedited kiro-cli transcripts (bun run kiro:run, bun run kiro:hooks)
 .kiro/hooks/     Kiro agent hooks: on save, run bun run hooks:patterns, hooks:spec-tests, hooks:colour and hooks:fixtures
 .kiro/agents/banshee-builder.json  the custom builder agent (run with bun run kiro:run <name> <prompt> agent:banshee-builder): writes only src, tests, e2e, .kiro/specs, design and public; runs only bun run test, bun run typecheck and bun run hooks:spec-tests; no git, no other shell
-.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `ghost-axis` (the left, centre and right lanes of the ghost field, written by the builder agent) and `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
+.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `fast-hero` (the model preloads, an honest loading state on Play the demo, the ghost field as the hero), `station-polish` (first-visit fixes: the phone preview dialog, the steady offline line, the empty pipeline and alerts states, motor cards that say Off and Peak, the side-unknown note), `sound-diary` (today's alerts by sound and side, kept in this browser only; written by the builder agent), `ghost-axis` (the left, centre and right lanes of the ghost field, written by the builder agent) and `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
 ```
 
 ## Rules
