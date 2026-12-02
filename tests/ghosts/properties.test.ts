@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { URGENCY_LEVELS, type SoundEvent } from '../../src/events';
-import { FIELD_PADDING_X, GHOST_BOX_MAX_PX, URGENCY_STYLE } from '../../src/ghosts/constants';
+import { FIELD_PADDING_X, GHOST_BOX_MAX_PX, GHOST_BOX_MIN_PX, URGENCY_STYLE } from '../../src/ghosts/constants';
 import { ghostBasePx, ghostBlock, fieldPaddingX, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
 import { sideOf } from '../../src/haptics';
 import type { GhostInput } from '../../src/ghosts/types';
@@ -99,9 +99,9 @@ describe('layout properties (R14.5)', () => {
         const [low, medium, high] = URGENCY_LEVELS.map((u) => layoutGhost(certainAt(b, { urgency: u }), { width: w, height: h }));
         for (const k of ['scale', 'outlineWidth', 'glowBlur'] as const) if (!(low[k] < medium[k] && medium[k] < high[k])) return false;
         if (!(low.boxPx <= medium.boxPx && medium.boxPx <= high.boxPx)) return false;
-        // From 600 px the box is the base times the scale up to what the 90 px padding holds; a narrow field only
-        // keeps every box inside its thinner padding (station-polish R9.5).
-        if (w < 600) return [low, medium, high].every((l) => l.boxPx <= 2 * (fieldPaddingX(w) - l.glowBlur) + 1e-9);
+        // From 600 px the box is the base times the scale up to what the 90 px padding holds; a narrow field keeps
+        // every box, with its glow, inside the field from where the ghost sits (round 5: bigger phone ghosts).
+        if (w < 600) return [low, medium, high].every((l) => l.boxPx <= Math.max(GHOST_BOX_MIN_PX, 2 * (Math.min(l.x, w - l.x) - l.glowBlur)) + 1e-9);
         return [low, medium, high].every((l) => l.boxPx === Math.min(ghostBasePx(h, 1) * l.scale, 2 * (FIELD_PADDING_X - l.glowBlur)));
       }),
       RUNS,

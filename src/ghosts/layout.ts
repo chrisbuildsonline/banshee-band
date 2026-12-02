@@ -121,6 +121,21 @@ export function laneX(side: Side, bearingDeg: number, width: number): number {
 }
 
 /**
+ * The x of a ghost on a narrow field: near the middle of its lane (the field edge to the divider for left and right),
+ * further out for a larger angle, up to the middle; centre and unknown as `laneX`.
+ */
+export function narrowX(side: Side, bearingDeg: number, width: number): number {
+  if (side === 'centre' || side === 'unknown') return laneX(side, bearingDeg, width);
+  const { left, right } = laneEdges(width);
+  const lane = side === 'left' ? left : width - right;
+  const far = clamp(0, (Math.abs(clamp(-BEARING_RANGE_DEG, bearingDeg, BEARING_RANGE_DEG)) - CENTRE_ZONE_DEG) / (BEARING_RANGE_DEG - CENTRE_ZONE_DEG), 1);
+  // From three eighths of the lane out from the divider (near the centre zone) to the lane's middle (90 degrees).
+  const offset = lane * (0.375 + 0.125 * far);
+  const pad = fieldPaddingX(width);
+  return width >= 2 * pad ? clamp(pad, side === 'left' ? left - offset : right + offset, width - pad) : side === 'left' ? left - offset : right + offset;
+}
+
+/**
  * Lays out one ghost. Pure: x follows the side first (left, centre and right are three lanes of the field) and the
  * bearing inside the lane (negative is left, clamped at 90 degrees, inside a 90 px padding, less on a field under
  * 600 px), or the middle when the side is unknown; y follows the row slot; size, outline and glow follow the
@@ -134,8 +149,10 @@ export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { 
   const { event } = input;
   const side = sideOf(event, input.bearingConfidence);
   const uncertain = side === 'unknown';
-  const x = laneX(side, event.bearingDeg ?? 0, field.width);
   const narrow = field.width < NARROW_FIELD_PX;
+  // On a narrow field a left or right ghost sits in the middle of its lane, so a bigger ghost and its glow still fit
+  // between the field edge and the divider; the bearing only nudges it inside the lane.
+  const x = narrow ? narrowX(side, event.bearingDeg ?? 0, field.width) : laneX(side, event.bearingDeg ?? 0, field.width);
   const pad = fieldPaddingX(field.width);
 
   const u = URGENCY_STYLE[event.urgency];
@@ -155,12 +172,11 @@ export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { 
   // label: an urgent ghost is twice the base where there is room, and shrinks back towards the base where there is
   // not (four urgent ghosts in a low field).
   let base = ghostBasePx(field.height, slot.rows, Math.max(rowLines ?? 1, captionLines.length));
-  // A narrow field keeps its urgent ghost inside the thinner padding: the base is at most what the padding holds.
-  if (narrow) base = Math.min(base, Math.max(GHOST_BOX_MIN_PX, Math.floor(pad - URGENCY_STYLE.high.glowBlur)));
   const room = slotH - u.glowBlur - GLOW_GAP_PX - Math.max(rowLines ?? 1, captionLines.length) * LABEL_HEIGHT_PX;
   // The lane padding holds half a box plus the glow, so a box never leaves the field: at most 2 * (padding - glow),
   // 144 px for an urgent ghost. A larger base size therefore raises low and medium boxes, and urgent stops at 144.
-  const fits = 2 * (pad - u.glowBlur);
+  // Narrow: every urgency gets the room an urgent glow leaves, so a lower urgency is never the bigger ghost.
+  const fits = narrow ? 2 * (Math.min(x, field.width - x) - URGENCY_STYLE.high.glowBlur) : 2 * (pad - u.glowBlur);
   const raised = Math.max(base, Math.min(base * u.scale, room, fits));
   const boxPx = narrow ? Math.min(raised, fits) : raised;
   const blockH = boxPx + u.glowBlur + GLOW_GAP_PX + captionLines.length * LABEL_HEIGHT_PX;

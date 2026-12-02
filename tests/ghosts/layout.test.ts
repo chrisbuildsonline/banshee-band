@@ -305,13 +305,13 @@ describe('bigger ghosts (fast-hero R4)', () => {
     for (const l of ls) expect(l.boxPx).toBeGreaterThanOrEqual(80);
   });
 
-  it('never makes a box wider than the lane padding holds: at most 2 * (padding - glow), and it grows with urgency', () => {
-    // At 390 px the padding is 58.5 (station-polish R9), so an urgent box is at most 81 px and the base is at most 40.
-    const pad = fieldPaddingX(390);
+  it('never makes a box wider than its room to the field edge holds: at most 2 * (distance to the edge - glow), and it grows with urgency', () => {
+    // On a narrow field a side ghost sits mid-lane (narrowX), so its room is its distance to the nearer field edge.
     for (const height of [400, 720, 2000]) {
       const [low, medium, high] = (['low', 'medium', 'high'] as const).map((u) => layoutGhost(at(-90, { urgency: u }), { width: 390, height }));
-      expect(high.boxPx).toBeLessThanOrEqual(2 * (pad - 18));
-      expect(medium.boxPx).toBeLessThanOrEqual(2 * (pad - 8));
+      expect(high.boxPx).toBeLessThanOrEqual(2 * (Math.min(high.x, 390 - high.x) - 18) + 1e-9);
+      expect(medium.boxPx).toBeLessThanOrEqual(2 * (Math.min(medium.x, 390 - medium.x) - 18) + 1e-9);
+      expect(high.boxPx).toBeGreaterThanOrEqual(100);
       expect(low.boxPx).toBeLessThanOrEqual(120);
       expect(low.boxPx).toBeLessThanOrEqual(medium.boxPx);
       expect(medium.boxPx).toBeLessThanOrEqual(high.boxPx);

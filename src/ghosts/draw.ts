@@ -2,6 +2,7 @@ import type { Urgency } from '../events';
 import { fogAt, particlesAt, PARTICLE_FLASH_ALPHA, type Rect } from './atmosphere';
 import { ARC_INSET_PX, AXIS_WORD_GAP_PX, AXIS_Y_FROM_BOTTOM_PX, CAPTION_FONT_PX, DIVIDER_ALPHA, DIVIDER_DASH, DRIFT_PX, FADE_MS, FIELD_TOP_PX, LABEL_CHIP_PAD_X, LABEL_HEIGHT_PX } from './constants';
 import { captionCentreX, labelTop, laneEdges } from './layout';
+import { sideDrift } from './drift';
 import { clampRingRadius, ringsFor } from './ripple';
 import { dashFor, pathLength, shapeParts } from './outline';
 import { SHAPE_BOX } from './shapes';
@@ -186,12 +187,14 @@ function uncertainArc(ctx: CanvasRenderingContext2D, W: number, y: number, colou
 }
 
 function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): void {
-  const { layout: l } = g;
   const { colours, size, now, motion } = state;
   const remaining = g.expiresAt - now;
   const fade = motion ? Math.max(0, Math.min(1, (now - g.shownAt) / FADE_MS, remaining / FADE_MS)) : 1;
   if (fade <= 0) return;
   const dy = motion && colours.driftMs > 0 ? DRIFT_PX * Math.sin(2 * Math.PI * (now / colours.driftMs + g.seq * 0.37)) : 0;
+  // Toward the side it came from, while there is motion; the caption follows inside its lane.
+  const dx = motion ? sideDrift(g.layout.side, now - g.shownAt, Math.min(g.layout.x, size.width - g.layout.x) - g.layout.boxPx / 2 - g.layout.glowBlur) : 0;
+  const l = dx === 0 ? g.layout : { ...g.layout, x: g.layout.x + dx };
 
   const labelAlpha = fade;
   const alpha = fade * (g.bodyAlpha ?? 1);
