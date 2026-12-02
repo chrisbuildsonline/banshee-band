@@ -106,6 +106,8 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
     const frame = page.frameLocator('iframe[title="Phone band preview"]');
     await expect(frame.locator('.bb-phone__class')).toHaveText('Knock', { timeout: 15_000 });
     await expect(frame.getByRole('status')).toHaveText('Preview');
+    // The "examples" sentence is said once, under the frame, not again inside it.
+    await expect(frame.locator('body')).not.toContainText('examples');
     for (const theme of ['night', 'day'] as const) {
       await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
       expect(await axe(page), `the preview dialog in ${theme}`).toEqual([]);

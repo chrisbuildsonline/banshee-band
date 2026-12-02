@@ -34,7 +34,7 @@ export const PHONE_TEXT = Object.freeze({
   gone: 'This code no longer works: the station made a new one, or the server restarted. Scan the code on the station again.',
   idle: 'Waiting for a sound',
   gotIt: 'Got it',
-  preview: 'A preview: these alerts are examples, not sounds heard here. Pair a phone on the station to wear the band.',
+  preview: 'Pair a phone on the station to wear the band.',
 });
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
