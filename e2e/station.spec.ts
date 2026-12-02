@@ -564,7 +564,7 @@ test.describe('listening station', () => {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const bar = await box(page, '.bb-station-controls');
     const footer = await box(page, 'footer');
-    expect(footer.y + footer.height).toBeLessThanOrEqual(bar.y);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(bar.y + 0.5); // subpixel rounding
   });
 
   test('the Band simulator link leads to the band simulator page', async ({ page }) => {

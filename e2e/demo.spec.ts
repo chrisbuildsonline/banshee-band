@@ -98,6 +98,19 @@ test('a failed clip stops the demo with the clip message, no ghost, and the butt
   await expect(demo(page)).not.toHaveAttribute('aria-disabled', 'true');
 });
 
+test('the demo says its sides are simulated, and the pipeline marks a clip side as simulated', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.bb-station-empty')).toContainText('simulated sides');
+  await expect(page.locator('.bb-station-empty')).toContainText('two microphones');
+  await expect(page.locator('[data-card="try"]')).toContainText('Start listening with two microphones to measure it.');
+  await expect(page.getByRole('button', { name: 'Play the demo' })).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('button', { name: 'Play the demo' }).click();
+  await expect(page.locator('.bb-ghost-field__items li[data-class]')).toHaveCount(3, { timeout: 120_000 });
+  await expect(page.locator('[data-card="pipeline"] section[data-stage="bearing"]')).toContainText('Simulated: the clip copied to two channels');
+});
+
 test('while a demo ghost lands, only its own chip is lit, never the next one', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });

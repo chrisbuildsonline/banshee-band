@@ -157,7 +157,9 @@ export function mountPipelineView(card: HTMLElement): PipelineView {
       const classify = line(classifyText(perWindow));
       classify.dataset.classifyMs = String(Math.round(perWindow * 10) / 10);
       fill('label', r.times.label, line(`${r.classification.label}, ${percentOf(r.classification.confidence)}%`, true), line(`Class: ${CLASS_NAMES[r.classification.class]}`), backend, classify);
-      fill('bearing', r.times.bearing, dialSvg(side, r.event.bearingDeg), line(SIDE_TEXT[side], true), line(`Confidence ${percentOf(r.bearingConfidence)}%`));
+      // Honest about where the side came from: a clip's two channels are made up, a microphone's are measured.
+      const source = line(r.chosen === 'live' ? 'Measured from the two microphone channels' : 'Simulated: the clip copied to two channels');
+      fill('bearing', r.times.bearing, dialSvg(side, r.event.bearingDeg), line(SIDE_TEXT[side], true), line(`Confidence ${percentOf(r.bearingConfidence)}%`), source);
       if (r.decision.action === 'play') {
         const pulses = pulseCount(r.decision.command.segments);
         fill('pattern', r.times.pattern, line(patternName(r.decision.command), true), line(`${pulses} ${pulses === 1 ? 'pulse' : 'pulses'}`));

@@ -6,7 +6,7 @@ import { DEMO_LABEL, DEMO_LOADING, demoView } from './demo-view';
 
 export { DEMO_LABEL, DEMO_LOADING };
 /** What the demo plays, under the button. */
-export const DEMO_NOTE = 'Plays three sample sounds: a knock on the left, a doorbell on the right and a baby crying in the centre.';
+export const DEMO_NOTE = 'Plays three sample sounds with simulated sides: a knock on the left, a doorbell on the right and a baby crying in the centre. With two microphones, Start listening measures the side.';
 
 /** What `mountEmptyField` returns. */
 export interface EmptyField {
