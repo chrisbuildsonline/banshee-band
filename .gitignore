@@ -18,3 +18,4 @@ playwright-report/
 firmware/build/
 firmware/banshee-band/build/
 thumbnail/shots/
+out/

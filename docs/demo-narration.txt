@@ -1,0 +1,37 @@
+# Banshee Band demo video: the narration, in order (spoken by scripts/demo-video.ts)
+
+[hook]
+Someone is knocking at your door. You never hear it.
+
+[title]
+This is Banshee Band. It hears a knock, an alarm or a baby. It shows each sound as a ghost on the side it came from, and sends a buzz to your phone or a wrist band.
+
+[demo]
+This is the live station. Three sample sounds will run through the real sound model, in the browser. I press Play the demo. A knock lands in the left lane, a doorbell on the right, then a baby in the centre.
+
+[baby]
+The baby is urgent, so its ghost is big and pink, and it pulses slowly. Every ghost has words under it, so color is never the only signal.
+
+[side]
+One honest note. In this demo the side is simulated, as the card says. The real side comes from two microphones.
+
+[pair]
+No wristband? A phone can be the band. I press Pair a phone, and a code opens. On the right is a second browser, sized like a phone. It opens the link in the code and joins through a small relay. I tap Wear the band.
+
+[knock]
+Now a knock from the left. The phone buzzes: one tick for left, then the knock rhythm. Its left edge flashes, and the arrow points left.
+
+[urgent]
+An urgent sound takes the whole screen. The baby turns the phone pink until you tap Got it.
+
+[preview]
+No phone at hand? Preview the phone band shows the same page, playing example alerts.
+
+[how]
+Here is the path. The microphones listen. Google's yam net model names the sound, in the browser. A direction finder compares the two channels to pick the side. A small relay sends only the alert to the phone. The audio never leaves the device.
+
+[kiro]
+Kiro wrote the plan: twenty two specs and seven steering files. Then Kiro built five features end to end, spec first and test first. Four ran as our custom agent, banshee builder. It may run three commands, and write only code, tests and specs. Its deny list blocks git, the servers and its own rules. Its hooks fired on prompts, tool calls and stops, and wrote two hundred eighty one lines to a log. And Kiro called our M C P server to read the sound log.
+
+[outro]
+Banshee Band. Sounds you cannot hear, felt and seen. It is open source, and it needs no account. It is an aid, not a safety device, so keep your smoke alarms.

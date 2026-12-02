@@ -28,7 +28,8 @@
     "hooks:patterns": "bun scripts/hooks/patterns.ts",
     "hooks:spec-tests": "bun scripts/hooks/spec-tests.ts",
     "hooks:colour": "bun scripts/hooks/colour-alerts.ts",
-    "hooks:fixtures": "bun scripts/hooks/fixtures.ts"
+    "hooks:fixtures": "bun scripts/hooks/fixtures.ts",
+    "demo:video": "bun scripts/demo-video.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
