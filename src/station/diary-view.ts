@@ -16,6 +16,7 @@ import {
 } from './diary';
 import { formatClock } from './format';
 import './diary.css';
+import { tickTo } from '../ui/number-ticker';
 
 /** The empty state's sentence. */
 export const DIARY_EMPTY_TEXT = "Today's sounds will collect here.";
@@ -54,6 +55,8 @@ function list(label: string, className: string): HTMLUListElement {
 /** "Knock 1": the name and the number with a space between, so the line reads as words in any text mode. */
 function countItem(name: string, count: number, glyph?: SVGSVGElement): HTMLLIElement {
   const li = el('li', 'bb-diary__count');
+  li.dataset.name = name;
+  li.dataset.count = String(count);
   if (glyph) li.append(glyph);
   li.append(el('span', 'bb-diary__count-name', name), document.createTextNode(' '), el('span', 'bb-diary__count-number', String(count)));
   return li;
@@ -85,6 +88,8 @@ export function mountDiary(card: HTMLElement, deps: { storage: DiaryStorage | nu
     empty.hidden = has;
     body.hidden = !has;
     clearButton.hidden = !has;
+    // The counts shown before this render, so a count that went up rolls up to its new value.
+    const before = new Map([...body.querySelectorAll<HTMLElement>('.bb-diary__count')].map((li) => [li.dataset.name, Number(li.dataset.count)]));
     body.replaceChildren();
     if (!has) return;
 
@@ -128,6 +133,12 @@ export function mountDiary(card: HTMLElement, deps: { storage: DiaryStorage | nu
     timeline.append(el('h3', 'bb-diary__subhead', 'Timeline'), rows, axis);
 
     body.append(counts, timeline);
+    for (const li of body.querySelectorAll<HTMLElement>('.bb-diary__count')) {
+      const old = before.get(li.dataset.name) ?? 0;
+      const now = Number(li.dataset.count);
+      const number = li.querySelector<HTMLElement>('.bb-diary__count-number');
+      if (number && now > old) tickTo(number, old, now);
+    }
   }
 
   function clear(): void {

@@ -113,6 +113,13 @@
   --bb-motion-beam: 6000ms;
   --bb-motion-fog: 60s;
   --bb-motion-spin: 1000ms;
+  --bb-motion-beam-cta: 6000ms;
+  --bb-motion-reveal: 480ms;
+  --bb-motion-field-ripple: 6000ms;
+  --bb-motion-shine: 4000ms;
+  --bb-motion-tick: 400ms;
+  --bb-motion-mirror-shake: 340ms;
+  --bb-motion-mirror-flash: 700ms;
 
   /* QR plate: dark modules on a light plate in both themes, so a camera reads it in Night too */
   --bb-qr-bg: #FFFFFF;
@@ -215,5 +222,12 @@
     --bb-motion-beam: 0s;
     --bb-motion-fog: 0s;
     --bb-motion-spin: 0s;
+    --bb-motion-beam-cta: 0s;
+    --bb-motion-reveal: 0s;
+    --bb-motion-field-ripple: 0s;
+    --bb-motion-shine: 0s;
+    --bb-motion-tick: 0s;
+    --bb-motion-mirror-shake: 0s;
+    --bb-motion-mirror-flash: 0s;
   }
 }

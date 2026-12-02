@@ -1,0 +1,209 @@
+/*
+ * Magic UI effects (magicui.design, MIT), ported by hand to plain CSS for this stack, plus the mini phone mirror.
+ * Design tokens only. Every animation sits inside prefers-reduced-motion: no-preference, so under reduced motion
+ * nothing moves (the motion tokens are 0s there too), and no effect repeats faster than 3 times a second:
+ * the beam laps every 6 s, the reveal runs once, the ripple breathes every 6 s, the shine sweeps every 4 s, the
+ * mirror shakes every 340 ms (under 3 a second) and its urgent screen flashes every 700 ms.
+ */
+
+/* BorderBeam on Play the demo: a short bright arc with a light head travelling round the border. */
+.bb-station-empty__demo.bb-shimmer {
+  background:
+    linear-gradient(var(--bb-color-pill-bg), var(--bb-color-pill-bg)) padding-box,
+    conic-gradient(from var(--bb-shimmer-angle), var(--bb-color-pill-bg) 0 70%, var(--bb-color-accent) 86%, var(--bb-color-text) 92%, var(--bb-color-pill-bg) 96%) border-box;
+}
+
+/* Ripple behind the empty ghost field: soft rings centred on the "All quiet" box, only while it shows, clipped to
+   the field so nothing scrolls sideways. */
+.bb-station-ghosts__idle {
+  overflow: hidden;
+}
+
+.bb-station-ghosts__idle::before,
+.bb-station-ghosts__idle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--bb-space-8) * 5);
+  aspect-ratio: 1;
+  border: 1px solid var(--bb-color-accent-tint);
+  border-radius: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.bb-station-ghosts__idle::after {
+  width: calc(var(--bb-space-8) * 7.5);
+  opacity: 0.35;
+}
+
+/* The mini phone mirror in the ghost field's head: what a phone band shows and feels, a simulated preview. */
+.bb-mirror {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--bb-space-2);
+  flex: none;
+}
+
+.bb-mirror__phone {
+  grid-row: 1 / span 2;
+  width: calc(var(--bb-space-8) * 0.55);
+  height: calc(var(--bb-space-8) * 0.9);
+  padding: var(--bb-space-1);
+  border: 2px solid var(--bb-color-border);
+  border-radius: var(--bb-radius-control);
+  background-color: var(--bb-color-canvas);
+}
+
+.bb-mirror__screen {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--bb-space-1);
+  height: 100%;
+  border-radius: var(--bb-space-2);
+  background-color: var(--bb-color-surface);
+  color: var(--bb-color-text);
+}
+
+.bb-mirror__screen .bb-ghost-glyph {
+  width: var(--bb-space-4);
+  height: var(--bb-space-4);
+}
+
+.bb-mirror__screen .bb-mirror__word {
+  display: none;
+}
+
+.bb-mirror__arrow {
+  width: var(--bb-space-3);
+  height: var(--bb-space-3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bb-mirror__word,
+.bb-mirror__caption,
+.bb-mirror__buzzing {
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+}
+
+.bb-mirror__word {
+  font-weight: var(--bb-type-heading-weight);
+  font-size: calc(var(--bb-type-caption-size) * 0.8);
+}
+
+.bb-mirror__caption {
+  color: var(--bb-color-text-muted);
+}
+
+.bb-mirror:not([data-state="buzzing"]) .bb-mirror__buzzing {
+  visibility: hidden;
+}
+
+.bb-mirror[data-urgent] .bb-mirror__screen {
+  background-color: var(--bb-urgent-screen);
+  color: var(--bb-on-urgent);
+}
+
+/* On a phone the head has no room for it: the phone page itself is the preview there. */
+@media (max-width: 719px) {
+  .bb-mirror {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* BlurFade: the station's cards come in from a soft blur once, on load, a step apart. */
+  @keyframes bb-blur-fade {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
+
+  .bb-station > .bb-card,
+  .bb-station-controls > .bb-card {
+    animation: bb-blur-fade var(--bb-motion-reveal) ease-out both;
+  }
+
+  .bb-station > .bb-card:nth-of-type(2),
+  .bb-station-controls > .bb-card:nth-of-type(1) {
+    animation-delay: 60ms;
+  }
+
+  .bb-station > .bb-card:nth-of-type(3),
+  .bb-station-controls > .bb-card:nth-of-type(2) {
+    animation-delay: 120ms;
+  }
+
+  .bb-station > .bb-card:nth-of-type(n + 4),
+  .bb-station-controls > .bb-card:nth-of-type(n + 3) {
+    animation-delay: 180ms;
+  }
+
+  /* Ripple: the rings breathe, staggered. */
+  @keyframes bb-field-ripple {
+    50% {
+      scale: 1.08;
+      opacity: 0.15;
+    }
+  }
+
+  .bb-station-ghosts__idle::before {
+    animation: bb-field-ripple var(--bb-motion-field-ripple) ease-in-out infinite;
+  }
+
+  .bb-station-ghosts__idle::after {
+    animation: bb-field-ripple var(--bb-motion-field-ripple) ease-in-out infinite;
+    animation-delay: 2s;
+  }
+
+  /* ShineBorder on the alerts card while its newest sound is urgent. */
+  @keyframes bb-shine {
+    to {
+      --bb-shimmer-angle: 360deg;
+    }
+  }
+
+  .bb-station-alerts:has(.bb-station-rows li:first-child[data-urgency="high"]) {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--bb-color-surface), var(--bb-color-surface)) padding-box,
+      conic-gradient(from var(--bb-shimmer-angle), transparent 0 75%, var(--bb-urgent-glow) 88%, transparent 100%) border-box;
+    animation: bb-shine var(--bb-motion-shine) linear infinite;
+  }
+
+  /* The mirror: a gentle shake while it buzzes, and the urgent screen flashing under 3 times a second. */
+  @keyframes bb-mirror-shake {
+    25% {
+      translate: -2px 0;
+    }
+
+    75% {
+      translate: 2px 0;
+    }
+  }
+
+  @keyframes bb-mirror-flash {
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  .bb-mirror[data-state="buzzing"] .bb-mirror__phone {
+    animation: bb-mirror-shake var(--bb-motion-mirror-shake) ease-in-out infinite;
+  }
+
+  .bb-mirror[data-urgent][data-state="buzzing"] .bb-mirror__screen {
+    animation: bb-mirror-flash var(--bb-motion-mirror-flash) steps(2, jump-none) infinite;
+  }
+}

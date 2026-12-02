@@ -206,6 +206,13 @@ Fill, outline and every glow level keep at least 3:1 against the surface they si
 | `--bb-motion-beam` | 6000ms | One loop of the border beam on the Listen card while listening, and on the Phone band card while a phone is connected |
 | `--bb-motion-fog` | 60s | One loop of the fog drifting in the ghost field (`FOG_LOOP_S`) |
 | `--bb-motion-spin` | 1000ms | One turn of the loading ring on the Play the demo button while the listener loads (a still ring under reduced motion) |
+| `--bb-motion-beam-cta` | 6000ms | One lap of the border beam on Play the demo (Magic UI BorderBeam) |
+| `--bb-motion-reveal` | 480ms | The blur-fade of each card on first load, staggered 60 ms (Magic UI BlurFade) |
+| `--bb-motion-field-ripple` | 6000ms | One breath of the rings behind the empty ghost field (Magic UI Ripple) |
+| `--bb-motion-shine` | 4000ms | One sweep of the shine on the urgent Latest alert card (Magic UI ShineBorder) |
+| `--bb-motion-tick` | 400ms | A count rolling up to its new value in the Sound diary (Magic UI NumberTicker) |
+| `--bb-motion-mirror-shake` | 340ms | One shake of the mini phone while it buzzes (under 3 a second) |
+| `--bb-motion-mirror-flash` | 700ms | One flash of the mini phone's urgent screen (under 3 a second) |
 
 Components apply motion with `transition-duration: var(--bb-motion-fast)` and friends, so a zero token means no motion. Every `@keyframes` animation is declared inside `@media (prefers-reduced-motion: no-preference)`.
 
@@ -747,6 +754,13 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-motion-beam` | `6000ms` | `same` | One loop of the border beam on the Listen card while listening |
 | `--bb-motion-fog` | `60s` | `same` | One fog drift loop in the ghost field (mirrors `FOG_LOOP_S`) |
 | `--bb-motion-spin` | `1000ms` | `same` | One turn of the demo button's loading ring |
+| `--bb-motion-beam-cta` | `6000ms` | `same` | One lap of the beam on Play the demo |
+| `--bb-motion-reveal` | `480ms` | `same` | The blur-fade of a card on first load |
+| `--bb-motion-field-ripple` | `6000ms` | `same` | One breath of the empty field's rings |
+| `--bb-motion-shine` | `4000ms` | `same` | One sweep of the urgent alert card's shine |
+| `--bb-motion-tick` | `400ms` | `same` | A diary count rolling up |
+| `--bb-motion-mirror-shake` | `340ms` | `same` | One shake of the mini phone |
+| `--bb-motion-mirror-flash` | `700ms` | `same` | One flash of the mini phone's urgent screen |
 | `--bb-urgent-fill` | `#E0336F` | `#FFD3E2` | Urgent ghost body |
 | `--bb-urgent-outline` | `#A3134A` | `#FF6B9D` | Urgent ghost outline |
 | `--bb-urgent-glow` | `#FF4D8D` | `#FF3D7F` | Urgent ghost glow, halo and rings |
