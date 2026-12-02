@@ -229,7 +229,7 @@
  * Shown once the service worker has cached the app, the model and the clips. The line keeps its space from the
  * first paint (invisible, so also out of the accessibility tree) so nothing moves when it appears.
  */
-/* On the eyebrow's own line, so it takes no height of its own and nothing moves when it shows. */
+/* In the footer's sentence, below the first view, so the header never wraps or moves when it shows. */
 .bb-station-title__offline {
   color: var(--bb-color-text-muted);
   font-weight: var(--bb-type-body-weight);
