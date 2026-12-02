@@ -14,6 +14,7 @@ import {
   GLOW_GAP_PX,
   LABEL_BLOCK_PX,
   LABEL_HEIGHT_PX,
+  LABEL_CHIP_PAD_X,
   LABEL_INSET_PX,
   MAX_GHOSTS,
   NARROW_FIELD_PX,
@@ -72,10 +73,11 @@ export function laneEdges(width: number): { left: number; right: number } {
  * the divider to the divider or the other field edge. Unknown uses the centre lane, where its ghost sits.
  */
 export function captionLane(side: Side, width: number): { left: number; right: number } {
+  // Clear of the dividers by the label chip's own padding, so the chip behind the text stays in the lane too.
   const edges = laneEdges(width);
-  if (side === 'left') return { left: LABEL_INSET_PX, right: edges.left };
-  if (side === 'right') return { left: edges.right, right: width - LABEL_INSET_PX };
-  return edges;
+  if (side === 'left') return { left: LABEL_INSET_PX, right: edges.left - LABEL_CHIP_PAD_X };
+  if (side === 'right') return { left: edges.right + LABEL_CHIP_PAD_X, right: width - LABEL_INSET_PX };
+  return { left: edges.left + LABEL_CHIP_PAD_X, right: edges.right - LABEL_CHIP_PAD_X };
 }
 
 /** The centre x of a caption line `lineWidth` px wide: under the ghost, kept inside the layout's caption range. */

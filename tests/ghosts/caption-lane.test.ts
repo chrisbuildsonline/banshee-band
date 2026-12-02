@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CAPTION_FONT_MIN_PX, CAPTION_FONT_PX, FIELD_PADDING_MIN_X, FIELD_PADDING_X, NARROW_FIELD_PX } from '../../src/ghosts/constants';
+import { CAPTION_FONT_MIN_PX, CAPTION_FONT_PX, FIELD_PADDING_MIN_X, FIELD_PADDING_X, LABEL_CHIP_PAD_X, NARROW_FIELD_PX } from '../../src/ghosts/constants';
 import { captionCentreX, captionLane, fieldPaddingX, laneEdges, laneX, layoutGhost, layoutGhosts } from '../../src/ghosts/layout';
 import { validEvent } from '../events/arbitraries';
 import { at } from './helpers/inputs';
@@ -43,12 +43,12 @@ describe('fieldPaddingX (R9.1)', () => {
 });
 
 describe('captionLane (R9)', () => {
-  it('gives the left ghost the field edge to the left divider, the right ghost the right divider to the edge, the rest the middle', () => {
+  it('gives the left ghost the field edge to the left divider, the right ghost the right divider to the edge, the rest the middle, each clear of a divider by the chip padding', () => {
     const { left, right } = laneEdges(390);
-    expect(captionLane('left', 390)).toEqual({ left: 8, right: left });
-    expect(captionLane('right', 390)).toEqual({ left: right, right: 382 });
-    expect(captionLane('centre', 390)).toEqual({ left, right });
-    expect(captionLane('unknown', 390)).toEqual({ left, right });
+    expect(captionLane('left', 390)).toEqual({ left: 8, right: left - LABEL_CHIP_PAD_X });
+    expect(captionLane('right', 390)).toEqual({ left: right + LABEL_CHIP_PAD_X, right: 382 });
+    expect(captionLane('centre', 390)).toEqual({ left: left + LABEL_CHIP_PAD_X, right: right - LABEL_CHIP_PAD_X });
+    expect(captionLane('unknown', 390)).toEqual({ left: left + LABEL_CHIP_PAD_X, right: right - LABEL_CHIP_PAD_X });
   });
 });
 

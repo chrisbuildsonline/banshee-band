@@ -364,7 +364,12 @@ test.describe('captions inside their lanes on a phone (R9)', () => {
       expect(item.font).toBeGreaterThanOrEqual(12);
       expect(item.font).toBeLessThanOrEqual(13);
       expect(item.boxes).toHaveLength(lines.length);
-      for (const [left, right] of item.boxes) {
+      // The chip drawn behind the text is 8 px wider on each side; it must stay in the lane too (juror: the
+      // doorbell's chip crossed into the centre lane).
+      const CHIP = 8;
+      for (const [textLeft, textRight] of item.boxes) {
+        const left = textLeft - (item.side === 'left' ? 0 : CHIP);
+        const right = textRight + (item.side === 'right' ? 0 : CHIP);
         expect(left, `${item.cls} line starts inside its lane`).toBeGreaterThanOrEqual(lane.from - 0.5);
         expect(right, `${item.cls} line ends inside its lane`).toBeLessThanOrEqual(lane.to + 0.5);
       }

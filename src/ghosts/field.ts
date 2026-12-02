@@ -175,11 +175,10 @@ export function mountGhostField(container: HTMLElement, options: GhostFieldOptio
     li.dataset.caption = l.captionLines.join('\n');
     li.dataset.captionFont = String(l.captionFontPx);
     li.dataset.captionRange = `${Number(l.captionLeft.toFixed(2))},${Number(l.captionRight.toFixed(2))}`;
-    const boxes = l.captionLines.map((line) => {
-      const w = measureAt(line, l.captionFontPx);
-      const x = captionCentreX(l, w);
-      return [Number((x - w / 2).toFixed(2)), Number((x + w / 2).toFixed(2))];
-    });
+    // As drawn: every line on the widest line's centre, inside the lane (the lane already leaves room for the chip).
+    const widths = l.captionLines.map((line) => measureAt(line, l.captionFontPx));
+    const x = captionCentreX(l, Math.max(0, ...widths));
+    const boxes = widths.map((w) => [Number((x - w / 2).toFixed(2)), Number((x + w / 2).toFixed(2))]);
     li.dataset.captionBoxes = JSON.stringify(boxes);
   }
 

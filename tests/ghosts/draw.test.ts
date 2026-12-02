@@ -137,16 +137,18 @@ describe('drawField captions of a narrow field (station-polish R9.4)', () => {
     const ghosts: DrawnGhost[] = layouts.map((layout, i) => ({ layout, shownAt: 0, expiresAt: Infinity, seq: i, bodyAlpha: 1, latest: i === 0, urgency: 'medium' }));
     const r = recorder();
     drawField(r.ctx, { size, dpr: 1, colours: COLOURS, ghosts, now: 0, motion: false, paths: new Map() });
-    const texts = r.calls.filter((c) => c.name === 'fillText' && !['Left', 'Centre', 'Right'].includes(String(c.args[0])));
-    expect(texts.length).toBe(layouts.reduce((n, l) => n + l.captionLines.length, 0));
+    // Every fillText is a caption line or one of the three axis words (a wrapped caption line may itself read
+    // "Centre", so the axis words are counted, not filtered out by text).
+    const texts = r.calls.filter((c) => c.name === 'fillText');
+    expect(texts.length).toBe(3 + layouts.reduce((n, l) => n + l.captionLines.length, 0));
     for (const l of layouts) {
       for (const line of l.captionLines) {
-        const call = texts.find((c) => c.args[0] === line && c.props.font === labelFont(COLOURS.font, l.captionFontPx));
-        expect(call, `${line} at ${l.captionFontPx}px`).toBeDefined();
-        const w = (line.length * 7);
-        const x = Number(call!.args[1]);
-        expect(x - w / 2).toBeGreaterThanOrEqual(l.captionLeft - 1e-6);
-        expect(x + w / 2).toBeLessThanOrEqual(l.captionRight + 1e-6);
+        const w = line.length * 7;
+        const inside = texts.some((c) => {
+          const x = Number(c.args[1]);
+          return c.args[0] === line && c.props.font === labelFont(COLOURS.font, l.captionFontPx) && x - w / 2 >= l.captionLeft - 1e-6 && x + w / 2 <= l.captionRight + 1e-6;
+        });
+        expect(inside, `${line} at ${l.captionFontPx}px, inside its lane`).toBe(true);
       }
     }
   });

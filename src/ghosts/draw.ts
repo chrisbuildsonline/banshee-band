@@ -1,6 +1,6 @@
 import type { Urgency } from '../events';
 import { fogAt, particlesAt, PARTICLE_FLASH_ALPHA, type Rect } from './atmosphere';
-import { ARC_INSET_PX, AXIS_WORD_GAP_PX, AXIS_Y_FROM_BOTTOM_PX, CAPTION_FONT_PX, DIVIDER_ALPHA, DIVIDER_DASH, DRIFT_PX, FADE_MS, FIELD_TOP_PX, LABEL_HEIGHT_PX } from './constants';
+import { ARC_INSET_PX, AXIS_WORD_GAP_PX, AXIS_Y_FROM_BOTTOM_PX, CAPTION_FONT_PX, DIVIDER_ALPHA, DIVIDER_DASH, DRIFT_PX, FADE_MS, FIELD_TOP_PX, LABEL_CHIP_PAD_X, LABEL_HEIGHT_PX } from './constants';
 import { captionCentreX, labelTop, laneEdges } from './layout';
 import { clampRingRadius, ringsFor } from './ripple';
 import { dashFor, pathLength, shapeParts } from './outline';
@@ -78,7 +78,6 @@ const ARC_SAG = 12;
 /** One breath of an urgent ghost's halo, ms. */
 const HALO_PERIOD_MS = 900;
 /** The label chip over the atmosphere: padding and corner radius, px. */
-const LABEL_CHIP_PAD_X = 8;
 const LABEL_CHIP_PAD_Y = 3;
 const LABEL_CHIP_RADIUS = 8;
 
@@ -289,10 +288,10 @@ function ghost(ctx: CanvasRenderingContext2D, state: DrawState, g: DrawnGhost): 
   // The layout wrapped the label to fit; each line is centred under the ghost and kept inside the layout's caption
   // range (the field less 8 px, or the ghost's lane on a narrow field).
   const top = labelTop(l);
-  const placed = l.captionLines.map((line) => {
-    const w = ctx.measureText(line).width;
-    return { line, w, x: captionCentreX(l, w) };
-  });
+  // One centre for every line (the widest line's), so the chip drawn behind them is where the lines are.
+  const widths = l.captionLines.map((line) => ctx.measureText(line).width);
+  const centre = captionCentreX(l, Math.max(0, ...widths));
+  const placed = l.captionLines.map((line, i) => ({ line, w: widths[i], x: centre }));
   // Over the atmosphere the label sits on a chip of the card surface, so the clear space around text reads as a
   // label, not a hole in the fog.
   if (state.atmosphere && placed.length > 0) {
