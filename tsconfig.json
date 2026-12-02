@@ -15,5 +15,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests", "e2e", "scripts", "mcp", "*.config.ts"]
+  "include": ["src", "tests", "e2e", "scripts", "mcp", "*.config.ts"],
+  // the demo video script imports ../../../demo-styles, which only exists in the hackathons workspace, not in a clean checkout
+  "exclude": ["scripts/demo-video.ts"]
 }
