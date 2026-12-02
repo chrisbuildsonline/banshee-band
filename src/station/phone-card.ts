@@ -100,7 +100,9 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   card.setAttribute('aria-labelledby', 'phone-band-title');
   const title = el('h2', 'bb-heading', 'Phone band');
   title.id = 'phone-band-title';
-  const intro = el('p', 'bb-station-phone__intro', phoneIntroText(false));
+  // The page's own origin already tells a hosted station (HTTPS, not loopback) from a home one, so the right line
+  // shows from the first paint instead of changing when the relay answers.
+  const intro = el('p', 'bb-station-phone__intro', phoneIntroText(isPublicOrigin(deps.pageOrigin ?? null)));
   const status = el('p', 'bb-station-phone__status');
   status.setAttribute('role', 'status');
   const phoneLine = el('p', 'bb-station-phone__line');
