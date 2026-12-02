@@ -4,6 +4,7 @@ import { createBearingWindow } from '../bearing';
 import { createClassifier, type Classifier } from '../classify';
 import { createGlyph, mountGhostField } from '../ghosts';
 import { DEMO_STEPS, planDemo } from './demo';
+import { mountDiary } from './diary-view';
 import { mountEmptyField, type EmptyField } from './empty-field';
 import { mountHint, type Hint } from './hint';
 import { mountBuzzStrip } from './buzz-strip';
@@ -127,9 +128,10 @@ export function mountStation(root: HTMLElement): void {
   const simHost = card('div', 'bb-station-sim', 'simulator');
   const phoneCard = card('section', 'bb-card bb-station-phone', 'phone-band');
   const pipelineCard = card('section', 'bb-card bb-station-pipeline', 'pipeline');
+  const diaryCard = card('section', 'bb-card bb-station-diary', 'diary');
   side.append(alertsCard, phoneCard, simHost);
   stage.append(ghostCard);
-  root.append(controls, stage, side, pipelineCard);
+  root.append(controls, stage, side, diaryCard, pipelineCard);
 
   const ghostHead = document.createElement('div');
   ghostHead.className = 'bb-station-ghosts__head';
@@ -183,6 +185,8 @@ export function mountStation(root: HTMLElement): void {
   const pipeline = mountPipelineView(pipelineCard);
 
   const list = mountEventList(alertsCard);
+  // The Sound diary keeps today's alerts (class, side, urgency, time) on this device only.
+  const diary = mountDiary(diaryCard, { storage: browserStorage(), now: () => Date.now() });
   // The Latest alert announces each event; the simulator's line stays visible text, so nothing is said twice.
   const simulator = mountBandSimulator(simHost, { announce: false });
   // A phone paired as the band gets every alert too, whatever Buzz on says (phone-band R8.6); it plays only while
@@ -287,6 +291,7 @@ export function mountStation(root: HTMLElement): void {
     // The overlay hides with the first ghost; a focused demo button hands the focus to the first chip (R4.8).
     if (demoHadFocus) tryCard.querySelector<HTMLElement>('.bb-station-chip')?.focus();
     list.add({ cls: result.event.class, side: sideOf(result.event, bearingConfidence), urgency: result.event.urgency, at: result.at });
+    diary.add({ cls: result.event.class, side: sideOf(result.event, bearingConfidence), urgency: result.event.urgency, at: result.at });
     pipeline.show(result);
     return true;
   }

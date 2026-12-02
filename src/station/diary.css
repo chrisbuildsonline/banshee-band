@@ -1,0 +1,152 @@
+/*
+ * Sound diary card (sound-diary). Design tokens only (design/DESIGN.md); no animation and no transition. The card
+ * counts today's alerts per sound and per side and lays them on a timeline of the day, one row per side. The glyphs
+ * are the ghost glyphs of the Recent list: an urgent one is larger, heavier and in the urgent colour, and the side
+ * "unknown" is dashed, so nothing is told by colour alone.
+ */
+.bb-station-diary {
+  display: grid;
+  gap: var(--bb-space-4);
+  min-width: 0;
+}
+
+.bb-diary__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bb-space-2) var(--bb-space-4);
+}
+
+/* The heading takes focus after Clear diary, by script only: no ring on a heading that is not a control. */
+.bb-diary__head .bb-heading:focus {
+  outline: none;
+}
+
+.bb-diary__clear[hidden],
+.bb-diary__empty[hidden],
+.bb-diary__body[hidden] {
+  display: none;
+}
+
+.bb-diary__empty {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-body-size);
+  line-height: var(--bb-type-body-line);
+}
+
+.bb-diary__body {
+  display: grid;
+  gap: var(--bb-space-5);
+  min-width: 0;
+}
+
+.bb-diary__counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--bb-space-8) * 3), 1fr));
+  gap: var(--bb-space-4);
+}
+
+.bb-diary__block {
+  display: grid;
+  align-content: start;
+  gap: var(--bb-space-2);
+  min-width: 0;
+}
+
+.bb-diary__subhead {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-label-size);
+  line-height: var(--bb-type-label-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-diary__counts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bb-diary__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bb-space-2);
+  padding: var(--bb-space-1) var(--bb-space-3);
+  border-radius: var(--bb-radius-pill);
+  background-color: var(--bb-color-surface-raised);
+  color: var(--bb-color-text);
+}
+
+.bb-diary__count-name {
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-diary__count-number {
+  color: var(--bb-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-diary__timeline {
+  display: grid;
+  gap: var(--bb-space-2);
+  min-width: 0;
+}
+
+.bb-diary__rows {
+  display: grid;
+  gap: var(--bb-space-2);
+}
+
+.bb-diary__row {
+  display: grid;
+  grid-template-columns: calc(var(--bb-space-8) * 1.25) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--bb-space-3);
+}
+
+.bb-diary__row-name {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-label-size);
+  line-height: var(--bb-type-label-line);
+  font-weight: var(--bb-type-label-weight);
+}
+
+/* One row of the day: a track as high as the biggest glyph, so an urgent ghost never leaves it. */
+.bb-diary__track {
+  position: relative;
+  height: var(--bb-space-7);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--bb-radius-control);
+  background-color: var(--bb-color-surface-raised);
+}
+
+/* An item is a square as wide as the biggest glyph; its left edge runs from the track's start to its end by the time. */
+.bb-diary__item {
+  position: absolute;
+  top: 0;
+  left: calc(var(--bb-diary-at) * (100% - var(--bb-space-7)));
+  display: grid;
+  place-items: center;
+  width: var(--bb-space-7);
+  height: var(--bb-space-7);
+}
+
+/* The side is unknown: the outline is dashed (the unit-less numbers are in the glyph's 24-unit box). */
+.bb-diary__item[data-side="unknown"] path[data-part="stroke"] {
+  stroke-dasharray: 3 2;
+}
+
+.bb-diary__axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--bb-space-3);
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+  font-variant-numeric: tabular-nums;
+}

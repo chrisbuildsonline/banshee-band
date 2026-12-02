@@ -94,7 +94,7 @@ describe('the ghost field is the hero (fast-hero R4, R5)', () => {
     expect(base).toMatch(/display:\s*none/);
     const desktop = media(css, '(min-width: 720px)');
     expect(desktop).toMatch(/\.bb-station-ghosts__foot\s*\{[^}]*grid-column:\s*1 \/ span 8[^}]*grid-row:\s*5/);
-    expect(desktop).toMatch(/\.bb-station-pipeline\s*\{[^}]*grid-row:\s*6/);
+    expect(desktop).toMatch(/\.bb-station-pipeline\s*\{[^}]*grid-row:\s*7/);
   });
 });
 
