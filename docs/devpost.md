@@ -36,7 +36,7 @@ Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFl
 - **MCP:** Kiro called our `banshee-log` server's three tools.
 - **Property-based testing:** yes, fast-check, in 33 test files (bearing, haptics, ghosts, relay, station and more).
 
-Who built what is in the README's table, with Kiro's share in lines. Claude Code (Anthropic's Claude) wrote most of the rest from the specs, reviewed Kiro's work and ran the browser tests.
+Who built what: Kiro built those five features and every `.kiro/` file; Claude Code (Anthropic's Claude) wrote the rest from the specs, reviewed Kiro's work and ran the browser tests. By `git blame`, Kiro's build commits hold 8.4% of today's code and test lines (3,163 of 37,607; the README's table splits it by part).
 
 ## Challenges
 
@@ -51,7 +51,7 @@ Stitching pieces never meant to meet: a model that wants 16 kHz mono windows, a 
 | Direction finder, seeded synthetic cases | 244 cases, mean error 0.23° on white noise at 20 dB SNR |
 | Onset to output, TensorFlow.js on WASM | 131 ms for a 6.3 s clip, 12.7 ms per live window |
 | Firmware | compiles for the ESP32 with no errors (85% of flash) |
-| Tests | 1463 unit and property tests, 176 Playwright end-to-end tests |
+| Tests | 1549 unit and property tests, 206 Playwright end-to-end tests |
 
 ## Accomplishments
 
