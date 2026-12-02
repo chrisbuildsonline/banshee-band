@@ -2,6 +2,8 @@
 
 The text for the Devpost form. Every number comes from the README, which names the script or test behind it; `tests/writeup.test.ts` fails if one drifts.
 
+**Category:** Frankenstein. **Bonus:** Best Ghost of Kiroween Past (registered for Kiroween 2025).
+
 ## Inspiration
 
 Someone knocks on your front door. You don't hear it. The WHO counts 430 million people with disabling hearing loss, and over 700 million by 2050 ([WHO fact sheet, 2026](https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss)). For them the doorbell, a baby crying next door or a car horn behind them is easy to miss.
