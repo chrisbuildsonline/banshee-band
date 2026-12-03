@@ -49,18 +49,15 @@ test.describe('the loading state (fast-hero R1, R2)', () => {
     expect(b.height).toBeGreaterThanOrEqual(44);
     expect(b.width).toBeGreaterThanOrEqual(44);
 
-    // A press does nothing: no run, no ghost, and no message in the Try a sound card.
+    // A press runs nothing yet: it queues the demo (demo-autoplay R3), which starts once the model is ready.
     await demo(page).dispatchEvent('click');
     await page.waitForTimeout(300);
     await expect(ghostItems(page)).toHaveCount(0);
-    await expect(demo(page)).toHaveText(LOADING);
+    await expect(demo(page)).toHaveText('Starting when ready…');
 
+    // Once the model is ready the queued demo plays: its ghosts land with no second press.
     release();
-    await ready(page);
-    await expect(demo(page)).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(demo(page).locator('.bb-shimmer__spinner')).toBeHidden();
-    await expect(demo(page).locator('svg')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Play the demo' })).toBeVisible();
+    await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
   });
 
   test('a chip pressed during the load waits for it and says "Loading the listener…"; the demo button stays loading', async ({ page }) => {

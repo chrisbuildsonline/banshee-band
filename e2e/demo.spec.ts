@@ -62,7 +62,7 @@ test('reduced motion: the same three ghosts, and no animation runs', async ({ pa
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
-test('while the model loads the button says so and ignores a press; the chips wait', async ({ page }) => {
+test('while the model loads the button says so and a press queues the demo, which starts once the model is ready (demo-autoplay R3)', async ({ page }) => {
   test.setTimeout(MODEL_TIMEOUT + 60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   // The listener preloads at mount (fast-hero R1), so the model file is held before the page opens.
@@ -73,16 +73,15 @@ test('while the model loads the button says so and ignores a press; the chips wa
     await route.continue();
   });
   await page.goto('/');
-  const loading = page.getByRole('button', { name: 'Loading the listener…' });
-  await expect(loading).toHaveAttribute('aria-disabled', 'true');
+  const loading = page.locator('.bb-station-empty__demo');
   await expect(loading).toHaveAttribute('aria-busy', 'true');
+  await expect(loading).toContainText('Loading the listener');
   await loading.dispatchEvent('click');
   await page.waitForTimeout(300);
   await expect(ghostItems(page)).toHaveCount(0);
+  await expect(loading).toContainText('Starting when ready');
   release();
-  await expect(demo(page)).not.toHaveAttribute('aria-disabled', 'true', { timeout: MODEL_TIMEOUT });
-  await demo(page).click();
-  await expect(page.locator('[data-card="try"]').getByRole('button', { name: 'Knock', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  // The queued demo starts by itself once the model is ready.
   await expect(ghostItems(page)).toHaveCount(3, { timeout: MODEL_TIMEOUT });
 });
 

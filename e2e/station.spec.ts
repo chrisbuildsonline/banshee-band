@@ -320,8 +320,9 @@ test.describe('listening station', () => {
 
     // The alert, the list and the simulator hold nothing focusable; the empty ghost field holds only its demo button.
     for (const card of ['alerts', 'simulator', 'pipeline']) await expect(page.locator(`[data-card="${card}"]`).locator(FOCUSABLE)).toHaveCount(0);
-    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveCount(1);
-    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE)).toHaveText('Play the demo', { timeout: MODEL_TIMEOUT });
+    // (The Stop demo pill is there too, hidden until a demo plays.)
+    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE).filter({ visible: true })).toHaveCount(1);
+    await expect(page.locator('[data-card="ghosts"]').locator(FOCUSABLE).filter({ visible: true })).toHaveText('Play the demo', { timeout: MODEL_TIMEOUT });
 
     await page.getByLabel('Centre', { exact: true }).focus();
     await page.keyboard.press('ArrowRight');
