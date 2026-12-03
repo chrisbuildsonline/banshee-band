@@ -44,7 +44,10 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await expect(page.locator('[data-card="ghosts"]')).toContainText('a knock on the left');
     await playDemo(page);
     await expect(demo(page)).toHaveCount(0);
-    for (const li of await ghostItems(page).all()) await expect(li).toBeInViewport();
+    // The ghosts are drawn on the canvas, wholly in view; beside the phone preview the Recent row shows whole chips
+    // only, so a chip that does not fit is out of view on purpose (it stays in the list for screen readers).
+    await expect(page.locator('.bb-ghost-field__canvas')).toBeInViewport({ ratio: 1 });
+    await expect(ghostItems(page).first()).toBeInViewport();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.getByRole('list', { name: 'Recent sounds' }).getByRole('listitem')).toHaveCount(3);
     expect(problems.filter((p) => /ReadPixels/.test(p))).toEqual([]);

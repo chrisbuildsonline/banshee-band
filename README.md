@@ -1,6 +1,6 @@
 # Banshee Band
 
-![Banshee Band: sounds you can't hear, buzzed on your wrist and shown as a ghost that points to them. A phone shows a knock ghost with an arrow to the left.](docs/thumbnail.png)
+![Banshee Band: sounds you can't hear, buzzed on your phone and shown as a ghost that points to them. A phone shows a knock ghost with an arrow to the left.](docs/thumbnail.png)
 
 Sounds you cannot hear, felt on your wrist and seen as ghosts that point to where they came from.
 
@@ -200,7 +200,7 @@ Every number here comes from a script or test in this repo, run on the developme
 
 **Latency** (`e2e/latency.spec.ts`, headless Chromium, TF.js `wasm` backend): onset to output median **131 ms** for Try a sound on the 6.3 s knock clip (whole-clip processing, 11 windows), and **12.7 ms** for listening on a fake microphone. See [Latency](#latency) for what is and is not counted.
 
-**Tests**: 1549 Vitest unit and property tests in 143 files, and 206 Playwright end-to-end tests in Chromium (some against the production build: offline, and the relay under vite preview; one with two browser contexts as a station and a phone), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
+**Tests**: 1641 Vitest unit and property tests in 153 files, and 229 Playwright end-to-end tests in Chromium (some against the production build: offline, and the relay under vite preview; one with two browser contexts as a station and a phone), all passing when this was written. `tests/readme.test.ts` checks this README against the code: the seven classes, the commands, the credits for every clip and the files under `.kiro`.
 
 **Size**: the YAMNet model is about 16 MB; the service worker caches about 18 MB in all at the first visit.
 
@@ -283,6 +283,8 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 
 ## Built with Kiro
 
+**25 Kiro specs cover every feature** (requirements in WHEN/SHALL form, a design, tasks that name the test proving each one; all written by kiro-cli; for most features before the code, and the order table below says where not). Kiro's custom agent built eight of the features end to end; by `git blame`, its build commits hold 13.0% of today's code and test lines (the share table below). Claude Code wrote the rest from the specs.
+
 **Latest Kiro builds** (each by the custom agent, end to end: its own spec, failing tests, then code; transcripts unedited, its hooks logging to [hook-log.txt](docs/kiro-runs/hook-log.txt)):
 
 - **Phone preview** (`phone-preview`, [phone-preview-build.txt](docs/kiro-runs/phone-preview-build.txt)): a large phone beside the ghost field on desktop that shows what the band does for each alert: the arrow, the ghost, the buzz as ticks with a playhead, the edge flash and the full-screen urgent state. "Phone preview (simulated)" unless a phone is paired.
@@ -295,7 +297,7 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 - **Specs and steering:** every file under `.kiro/` was written by kiro-cli (the transcripts below).
 - **Custom agent:** `.kiro/agents/banshee-builder.json` (below) built the later features end to end. Its allow and deny lists are guard rails for an agent on the developer's own machine, **not a sandbox**: `bun run test` runs whatever test code is in the repo.
 - **Hooks, two kinds:** the four `.kiro/hooks/*.kiro.hook` files are Kiro IDE hooks that fire when a file is saved in the IDE; they never fired, because the build ran in the CLI. The same four checks ran in the CLI as `bun run hooks:patterns`, `hooks:spec-tests`, `hooks:colour` and `hooks:fixtures`, by hand ([hooks.txt](docs/kiro-runs/hooks.txt)) and in the unit suite (`tests/scripts/hooks/`). The custom agent has CLI hooks of its own (userPromptSubmit, postToolUse, stop; agentSpawn is configured but did not fire in non-interactive runs) that only append a timestamp, the hook name and `git diff --stat | tail -1` to [hook-log.txt](docs/kiro-runs/hook-log.txt), with git and coreutils only, never repo code.
-- **Property-based testing:** yes, with fast-check, in 37 test files: `tests/bearing`, `tests/haptics`, `tests/ghosts`, `tests/relay`, `tests/station`, `tests/band`, `tests/audio`, `tests/events`, `tests/pwa`, `tests/ui`, `tests/clips` and `tests/classify`.
+- **Property-based testing:** yes, with fast-check, in 39 test files: `tests/bearing`, `tests/haptics`, `tests/ghosts`, `tests/relay`, `tests/station`, `tests/band`, `tests/audio`, `tests/events`, `tests/pwa`, `tests/ui`, `tests/clips` and `tests/classify`.
 - **MCP:** our `banshee-log` server, called by kiro-cli ([mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt)).
 
 **Who built what.** Kiro built eight features end to end (spec, failing tests, code); Claude Code (Anthropic's Claude) built everything else from the specs and reviewed and fixed Kiro's work.

@@ -84,7 +84,7 @@ async function main(): Promise<void> {
         <div style="position:absolute;left:${px(86)}px;top:${px(120)}px;width:${px(700)}px">
           <p class="pill" style="font-size:${px(27)}px">${ghost('other', px(30))} For people who are Deaf or hard of hearing</p>
           <h1 class="display" style="margin-top:${px(34)}px;font-size:${px(164)}px;background:linear-gradient(180deg,#ffffff 30%,#cbb9ff);-webkit-background-clip:text;color:transparent;padding-bottom:${px(14)}px">Banshee<br>Band</h1>
-          <p style="margin-top:${px(22)}px;font-size:${px(43)}px;line-height:1.18;font-weight:600;color:#efe9ff">Sounds you can't hear, <span style="color:#b49cff">buzzed on your phone or wrist</span> and shown as a ghost that points to them.</p>
+          <p style="margin-top:${px(22)}px;font-size:${px(43)}px;line-height:1.18;font-weight:600;color:#efe9ff">Sounds you can't hear, <span style="color:#b49cff">buzzed on your phone</span> and shown as a ghost that points to them.</p>
           <div style="display:flex;gap:${px(14)}px;margin-top:${px(40)}px;font-size:${px(24)}px">
             <span class="pill">Knock · Left</span><span class="pill">Doorbell · Right</span><span class="pill" style="background:rgba(255,77,141,0.16);box-shadow:inset 0 0 0 1.5px rgba(255,107,157,0.7)">Baby · Urgent</span>
           </div>

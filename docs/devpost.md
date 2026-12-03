@@ -8,7 +8,7 @@ The text for the Devpost form. Every number comes from the README, which names t
 
 Someone knocks on your front door. You don't hear it. The WHO counts 430 million people with disabling hearing loss, and over 700 million by 2050 ([WHO fact sheet, 2026](https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss)). For them the doorbell, a baby crying next door or a car horn behind them is easy to miss.
 
-In Irish folklore the banshee's wail warns of what is coming. Banshee Band is a banshee you feel instead of hear: the knock becomes a buzz on your phone or wrist and a ghost on your screen that points at the door.
+In Irish folklore the banshee's wail warns of what is coming. Banshee Band is a banshee you feel instead of hear: the knock becomes a buzz on your phone (or, with the DIY band, your wrist) and a ghost on your screen that points at the door.
 
 Apple's Sound Recognition and Android's Sound Notifications already name a sound and send a notification. Neither tells you where it came from. Banshee Band adds the side (from two microphones), a ghost you read at a glance, and a rhythm per sound that buzzes that side.
 
@@ -28,7 +28,7 @@ No microphone? **Play the demo** drops a knock on the left, a doorbell on the ri
 
 Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFlow.js on WebAssembly, loaded as the page opens. Our own GCC-PHAT direction finder (own FFT) gives the side from the time difference between the two channels, with the level difference as a fallback. A haptic engine turns class, side and loudness into a pattern. The ghosts are drawn on a 2D canvas; the motion ideas come from Magic UI, ported to plain CSS and TypeScript and still under reduced motion. The phone band is Server-Sent Events on the app's own server, with a QR encoder we wrote.
 
-**Kiro, plainly:**
+**25 Kiro specs cover every feature**, and Kiro's own agent built eight of them end to end; by `git blame` its build commits hold 13.0% of today's code and test lines. The details, plainly:
 
 - **Which Kiro:** kiro-cli 2.33.0 in a terminal. The Kiro IDE was not used. **Kiro powers:** not used.
 - **Specs:** 25 specs (WHEN/SHALL requirements, design, tasks that name their tests), 7 steering files, all written by kiro-cli.
@@ -36,7 +36,7 @@ Web Audio and an AudioWorklet capture stereo audio; YAMNet runs through TensorFl
 - **Features Kiro built end to end** (spec, failing tests, code): the level-difference side, the phone page's layout and urgent screen, the left-right lanes, the model preload and hero field, the station polish, the sound diary (written spec and tests first, though its log notes the tests were never seen failing before the code), the phone preview beside the ghost field, and the demo that plays by itself on a first visit. Every run is saved unedited in `docs/kiro-runs/`.
 - **IDE hooks:** the four `.kiro/hooks` files are IDE save hooks and never fired; the same four checks ran in the CLI as `bun run hooks:*` and in the unit tests.
 - **MCP:** Kiro called our `banshee-log` server's three tools.
-- **Property-based testing:** yes, fast-check, in 37 test files (bearing, haptics, ghosts, relay, station and more).
+- **Property-based testing:** yes, fast-check, in 39 test files (bearing, haptics, ghosts, relay, station and more).
 
 Who built what: Kiro built those eight features and every `.kiro/` file; Claude Code (Anthropic's Claude) wrote the rest from the specs, reviewed Kiro's work and ran the browser tests. By `git blame`, Kiro's build commits hold 13.0% of today's code and test lines (5,251 of 40,377; the README's table splits it by part).
 
@@ -53,7 +53,7 @@ Stitching pieces never meant to meet: a model that wants 16 kHz mono windows, a 
 | Direction finder, seeded synthetic cases | 244 cases, mean error 0.23° on white noise at 20 dB SNR |
 | Onset to output, TensorFlow.js on WASM | 131 ms for a 6.3 s clip, 12.7 ms per live window |
 | Firmware | compiles for the ESP32 with no errors (85% of flash) |
-| Tests | 1549 unit and property tests, 206 Playwright end-to-end tests |
+| Tests | 1641 unit and property tests, 229 Playwright end-to-end tests |
 
 ## Accomplishments
 
