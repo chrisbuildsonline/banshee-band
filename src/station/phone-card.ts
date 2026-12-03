@@ -15,6 +15,7 @@ import {
   joinRoom,
   phoneOrigin,
   phoneUrl,
+  ROOM_KEY,
   qrToSvg,
   savedRoom,
   saveRoom,
@@ -125,8 +126,12 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   const renew = el('button', 'bb-pill bb-pill--secondary bb-station-phone__renew', 'New room');
   renew.type = 'button';
   renew.hidden = true;
+  // Ends the room on the server (its phone page then says the code no longer works) and forgets it here.
+  const end = el('button', 'bb-pill bb-pill--secondary bb-station-phone__end', 'End pairing');
+  end.type = 'button';
+  end.hidden = true;
   const actions = el('div', 'bb-station-phone__actions');
-  actions.append(pair, renew);
+  actions.append(pair, renew, end);
   const show = el('button', 'bb-pill bb-pill--secondary bb-station-phone__show', 'Show code');
   show.type = 'button';
   show.hidden = true;
@@ -193,6 +198,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
     deps.onPaired?.(state.kind === 'paired' && state.bands > 0);
     pair.hidden = state.kind !== 'unpaired' && state.kind !== 'too-many';
     renew.hidden = !room;
+    end.hidden = !room;
     show.hidden = !room || code.hidden;
     dialogLine.textContent = cardStatusText(state);
   };
@@ -272,6 +278,25 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
     if (pair.getAttribute('aria-disabled') !== 'true') void pairNew();
   });
   renew.addEventListener('click', () => void pairNew());
+  end.addEventListener('click', () => {
+    if (!room) return;
+    post?.({ v: 1, kind: 'bye' });
+    closeRoom(deps.env, room);
+    leave?.();
+    leave = null;
+    post = null;
+    room = null;
+    bands = 0;
+    code.hidden = true;
+    phoneLine.textContent = '';
+    try {
+      deps.storage?.setItem(ROOM_KEY, 'null');
+    } catch {
+      // Nothing saved to forget.
+    }
+    set({ kind: 'unpaired', localOnly: localOnly() });
+    pair.focus();
+  });
   show.addEventListener('click', () => dialog.showModal());
   window.addEventListener('pagehide', () => {
     post?.({ v: 1, kind: 'bye' });

@@ -131,3 +131,20 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
     await expect(button).toBeFocused();
   });
 }
+
+test('End pairing closes the room on the server and the card goes back to Pair a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const deletes: string[] = [];
+  page.on('request', (r) => r.method() === 'DELETE' && deletes.push(new URL(r.url()).pathname));
+  await page.getByRole('button', { name: 'Pair a phone' }).click();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Done' }).click();
+  const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('banshee-band.relay-room.v2')!));
+  await page.getByRole('button', { name: 'End pairing' }).click();
+  await expect(page.getByRole('button', { name: 'Pair a phone' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'End pairing' })).toBeHidden();
+  await expect.poll(() => deletes).toEqual([`/relay/${saved.room}`]);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('banshee-band.relay-room.v2') ?? 'null'))).toBeNull();
+  await expect(page.locator('[data-card="phone-band"] [role="status"]')).toHaveText('Pair a phone to show its code.');
+});
