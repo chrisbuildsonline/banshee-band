@@ -283,6 +283,12 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 
 ## Built with Kiro
 
+**Latest Kiro builds** (each by the custom agent, end to end: its own spec, failing tests, then code; transcripts unedited, its hooks logging to [hook-log.txt](docs/kiro-runs/hook-log.txt)):
+
+- **Phone preview** (`phone-preview`, [phone-preview-build.txt](docs/kiro-runs/phone-preview-build.txt)): a large phone beside the ghost field on desktop that shows what the band does for each alert: the arrow, the ghost, the buzz as ticks with a playhead, the edge flash and the full-screen urgent state. "Phone preview (simulated)" unless a phone is paired.
+- **Demo autoplay** (`demo-autoplay`, [demo-autoplay-build.txt](docs/kiro-runs/demo-autoplay-build.txt)): on a first visit the demo plays by itself once the model is ready, with a Stop demo pill; not under reduced motion, not after an interaction or with a paired phone; the loading button shows the download progress and queues a press.
+- **Sound diary** (`sound-diary`, [sound-diary-build.txt](docs/kiro-runs/sound-diary-build.txt)): today's alerts by sound and side, kept in this browser.
+
 **Kiro, plainly:**
 
 - **Which Kiro:** the CLI, `kiro-cli` 2.33.0, in a terminal, non-interactive (`kiro-cli chat --no-interactive`). The Kiro IDE was not used to build this. **Kiro powers:** not used.
@@ -292,7 +298,7 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 - **Property-based testing:** yes, with fast-check, in 37 test files: `tests/bearing`, `tests/haptics`, `tests/ghosts`, `tests/relay`, `tests/station`, `tests/band`, `tests/audio`, `tests/events`, `tests/pwa`, `tests/ui`, `tests/clips` and `tests/classify`.
 - **MCP:** our `banshee-log` server, called by kiro-cli ([mcp-banshee-log.txt](docs/kiro-runs/mcp-banshee-log.txt)).
 
-**Who built what.** Kiro built six features end to end (spec, failing tests, code); Claude Code (Anthropic's Claude) built everything else from the specs and reviewed and fixed Kiro's work.
+**Who built what.** Kiro built eight features end to end (spec, failing tests, code); Claude Code (Anthropic's Claude) built everything else from the specs and reviewed and fixed Kiro's work.
 
 | Feature | Built by | Kiro build commit | Run |
 |---|---|---|---|
@@ -302,17 +308,19 @@ Run it with `bun run mcp:banshee-log`. It is registered for Kiro in `.kiro/setti
 | Model preload, loading state, hero field (`fast-hero`) | Kiro | `b3cad1a` | [fast-hero-build.txt](docs/kiro-runs/fast-hero-build.txt) |
 | Station polish: preview dialog, empty states, motor cards, side note, lane captions (`station-polish`) | Kiro | `ab9b75a`, `44ba5e1` | [polish-a-build.txt](docs/kiro-runs/polish-a-build.txt), [polish-b-build.txt](docs/kiro-runs/polish-b-build.txt) |
 | Sound diary: today's alerts by sound and side, kept on this device (`sound-diary`) | Kiro | `08dcf23` | [sound-diary-build.txt](docs/kiro-runs/sound-diary-build.txt) |
-| Every file under `.kiro/` (23 specs, 7 steering files, 4 IDE hooks, the agent) | Kiro | many | all of [docs/kiro-runs/](docs/kiro-runs/) |
-| Everything else: audio capture, YAMNet wiring, GCC-PHAT, haptic engine, ghost renderer, relay and QR encoder, band simulator, BLE and firmware, MCP server, PWA, evaluation, docs; and in the last round the ghost drift, bigger phone ghosts, the mini phone mirror and the Magic UI pass | Claude Code | | |
+| Phone preview beside the ghost field (`phone-preview`) | Kiro | `9b789cf` | [phone-preview-build.txt](docs/kiro-runs/phone-preview-build.txt) |
+| Demo autoplay on a first visit, Stop demo, loading progress (`demo-autoplay`) | Kiro | `03aa79e` | [demo-autoplay-build.txt](docs/kiro-runs/demo-autoplay-build.txt) |
+| Every file under `.kiro/` (25 specs, 7 steering files, 4 IDE hooks, the agent) | Kiro | many | all of [docs/kiro-runs/](docs/kiro-runs/) |
+| Everything else: audio capture, YAMNet wiring, GCC-PHAT, haptic engine, ghost renderer, relay and QR encoder, band simulator, BLE and firmware, MCP server, PWA, evaluation, docs; and in the later rounds the ghost drift, bigger phone ghosts and the Magic UI pass | Claude Code | | |
 
-Kiro's share in lines, measured with `git blame` on the current files (`.ts` and `.css`) against the seven Kiro build commits above, on 2026-12-02:
+Kiro's share in lines, measured with `git blame` on the current files (`.ts` and `.css`) against the nine Kiro build commits above, on 2026-12-03:
 
 | Part | Lines from Kiro's build commits | All lines | Kiro's share |
 |---|---|---|---|
-| `src/` | 1,312 | 16,148 | 8.1% |
-| `tests/` | 1,817 | 17,160 | 10.6% |
-| `e2e/` | 988 | 5,815 | 17.0% |
-| **Total** | **4,117** | **39,123** | **10.5%** |
+| `src/` | 1,755 | 16,719 | 10.5% |
+| `tests/` | 2,276 | 17,599 | 12.9% |
+| `e2e/` | 1,220 | 6,059 | 20.1% |
+| **Total** | **5,251** | **40,377** | **13.0%** |
 
 A lower bound: lines Kiro wrote that we later changed count as ours, and one mixed commit (`c4b60ab`, review fixes on top of the first polish run) counts as ours too. The `.kiro/` files (all Kiro) are not in these numbers.
 
@@ -350,7 +358,7 @@ A lower bound: lines Kiro wrote that we later changed count as ours, and one mix
 | `phone-band` Requirement 18 | 2026-12-01 12:32-12:41 | `572eb8f` | `572eb8f` (the same commit) | The builder agent wrote the requirement, the tests and the code in one run; the reviewer only raised the e2e servers' room cap (`29e6e41`), because the new parallel tests all pair from 127.0.0.1 |
 | `ghost-axis` | 2026-12-01 12:44-12:55 | `06d2fe0` | `06d2fe0` (the same commit) | The builder agent wrote the spec, the tests and the code; nothing was edited by hand |
 
-**Other AI tools.** Kiro (`kiro-cli`) wrote every file under `.kiro/` and six features end to end, spec, tests and code (the table above). Most of the rest of the code, tests, docs and screenshots was written by Claude Code (Anthropic's Claude models) working from those specs, which also found and trimmed the evaluation clips; `cursor-agent` fetched the design reference shots (not in the repo). Claude Code's own settings (`.claude/`) stay out of the repo because they hold this machine's paths, not project code.
+**Other AI tools.** Kiro (`kiro-cli`) wrote every file under `.kiro/` and eight features end to end, spec, tests and code (the table above). Most of the rest of the code, tests, docs and screenshots was written by Claude Code (Anthropic's Claude models) working from those specs, which also found and trimmed the evaluation clips; `cursor-agent` fetched the design reference shots (not in the repo). Claude Code's own settings (`.claude/`) stay out of the repo because they hold this machine's paths, not project code.
 
 `bun run kiro:run <name> <prompt file> [tools]` makes a new one the same way.
 
