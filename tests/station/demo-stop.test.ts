@@ -41,9 +41,9 @@ describe('the Stop demo pill (demo-autoplay R2.1, R2.4, R2.5)', () => {
     expect(runDemo).toMatch(/trySound\.setSide\(chosenBefore\)/);
   });
 
-  it('hands the focus to the first chip when the pill had it as it goes', () => {
+  it('hands the focus to the Play again pill when the Stop pill had it as it goes (final polish)', () => {
     expect(runDemo).toMatch(/document\.activeElement === demoStop\.button/);
-    expect(runDemo).toMatch(/\.bb-station-chip'\)\?\.focus\(\)/);
+    expect(runDemo).toMatch(/playAgain\.focus\(\)/);
   });
 });
 

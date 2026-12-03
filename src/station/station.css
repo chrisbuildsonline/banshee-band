@@ -515,16 +515,6 @@ html:not([data-offline-ready]) .bb-station-title__offline {
   min-width: 0;
 }
 
-/* From 720 px the Stop demo and Play again pills sit beside the title, so showing one never makes the head taller. */
-@media (min-width: 720px) {
-  .bb-station-ghosts__titles {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--bb-space-4);
-  }
-}
-
 /*
  * The wrist strip (fix round 1): a band with the left and right motor, lit by the level of the pattern as it plays
  * (the band simulator's own timing), and the name of the last pattern. Under reduced motion the levels change in
@@ -1454,6 +1444,14 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     grid-column: 1 / span 6;
     grid-row: 4;
     align-self: stretch;
+  }
+
+  /* The Stop demo and Play again pills sit beside the field's title, so showing one never makes the head taller. */
+  .bb-station-ghosts__titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--bb-space-4);
   }
 
   /* Empty, the card keeps the row's height beside the simulator, with the waiting ghost in its middle. */
