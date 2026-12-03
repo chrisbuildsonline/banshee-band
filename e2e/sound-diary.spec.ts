@@ -160,3 +160,15 @@ test.describe('sound diary', () => {
     await page.screenshot({ path: resolve(SCREENSHOTS, 'diary-390-night.png') });
   });
 });
+
+test('the timeline\'s "Now" moves on with the clock, once a minute', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-03T14:30:10') });
+  await seed(page);
+  await page.goto('/');
+  const end = card(page).locator('.bb-diary__axis-end');
+  await expect(end).toHaveText('Now 14:30');
+  await page.clock.runFor(60_000);
+  await expect(end).toHaveText('Now 14:31');
+  await page.clock.runFor(120_000);
+  await expect(end).toHaveText('Now 14:33');
+});

@@ -151,6 +151,13 @@ export function mountDiary(card: HTMLElement, deps: { storage: DiaryStorage | nu
   clearButton.addEventListener('click', clear);
   render();
 
+  // "Now" and the timeline follow the clock: redrawn at each new minute while there is something to show.
+  const tick = () => {
+    if (entries.length > 0) render();
+    setTimeout(tick, 60_000 - (deps.now() % 60_000));
+  };
+  setTimeout(tick, 60_000 - (deps.now() % 60_000));
+
   return {
     add(entry) {
       entries = addEntry(entries, entry);
