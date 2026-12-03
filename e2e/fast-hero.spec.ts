@@ -137,7 +137,7 @@ test.describe('a warm first ghost (fast-hero R3)', () => {
 });
 
 test.describe('the ghost field is the hero (fast-hero R4, R5, R6)', () => {
-  test('1440 x 900: a 560 x 720 canvas above the fold, ghosts at least 80 and 140 px, the key row under Recent, a screenshot', async ({ page }) => {
+  test('1440 x 900: a canvas 460 px wide and 576 px high above the fold beside the phone preview, ghosts at least 72 and 120 px, the key row under Recent, a screenshot', async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT + 60_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
@@ -145,7 +145,8 @@ test.describe('the ghost field is the hero (fast-hero R4, R5, R6)', () => {
 
     const c = (await canvas(page).boundingBox())!;
     expect(c.height).toBeGreaterThanOrEqual(576);
-    expect(c.width).toBeGreaterThanOrEqual(720);
+    // The phone preview takes a 240 px column beside the canvas (phone-preview R1.2 amends fast-hero R5.1: 460, not 720).
+    expect(c.width).toBeGreaterThanOrEqual(460);
     expect(c.y).toBeGreaterThanOrEqual(0);
     expect(c.y + c.height).toBeLessThanOrEqual(900);
     const card = (await page.locator('[data-card="ghosts"]').boundingBox())!;
@@ -166,9 +167,9 @@ test.describe('the ghost field is the hero (fast-hero R4, R5, R6)', () => {
 
     await playDemo(page);
     // The boxes are in canvas px, from the same layout the canvas draws (data-box).
-    await expect.poll(async () => Number(await page.locator('.bb-ghost-field__items li[data-class="knock"]').getAttribute('data-box'))).toBeGreaterThanOrEqual(80);
-    expect(Number(await page.locator('.bb-ghost-field__items li[data-class="doorbell"]').getAttribute('data-box'))).toBeGreaterThanOrEqual(80);
-    expect(Number(await page.locator('.bb-ghost-field__items li[data-class="baby"]').getAttribute('data-box'))).toBeGreaterThanOrEqual(140);
+    await expect.poll(async () => Number(await page.locator('.bb-ghost-field__items li[data-class="knock"]').getAttribute('data-box'))).toBeGreaterThanOrEqual(72);
+    expect(Number(await page.locator('.bb-ghost-field__items li[data-class="doorbell"]').getAttribute('data-box'))).toBeGreaterThanOrEqual(72);
+    expect(Number(await page.locator('.bb-ghost-field__items li[data-class="baby"]').getAttribute('data-box'))).toBeGreaterThanOrEqual(120);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: 'e2e/screenshots/hero-1440-night.png' });
   });

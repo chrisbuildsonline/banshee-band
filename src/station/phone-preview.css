@@ -1,0 +1,326 @@
+/*
+ * The phone preview (phone-preview): a large phone inside the ghost field card, to the right of the canvas, from
+ * 720 px. It shows what the phone page shows for each alert: the arrow, the class ghost, the words, the buzz as ticks
+ * with a playhead, an edge flash and, for an urgent alert, the urgent screen. Design tokens only; the one literal
+ * breakpoint is 720px. Every @keyframes, animation and transition sits inside prefers-reduced-motion: no-preference,
+ * so under reduced motion the playhead is hidden and the states change in place. Nothing loops faster than 3 a second:
+ * the shake takes 340 ms and the urgent flash 700 ms. The preview is aria-hidden decoration.
+ */
+.bb-preview {
+  --bb-preview-ms: 0ms;
+  position: relative;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bb-space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--bb-space-4);
+  overflow: hidden;
+  border: 2px solid var(--bb-color-border);
+  border-radius: var(--bb-radius-card);
+  background-color: var(--bb-color-surface-raised);
+  color: var(--bb-color-text);
+  text-align: center;
+}
+
+/* The urgent screen: the phone page's pair on the whole frame, until the next alert. */
+.bb-preview[data-urgent] {
+  --bb-color-text: var(--bb-on-urgent);
+  --bb-color-text-muted: var(--bb-on-urgent);
+  --bb-color-border: var(--bb-on-urgent);
+  --bb-color-accent: var(--bb-on-urgent);
+  --bb-color-surface: var(--bb-urgent-screen);
+  background-color: var(--bb-urgent-screen);
+  color: var(--bb-on-urgent);
+}
+
+.bb-preview__title {
+  margin: 0;
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+/*
+ * Three columns in the ratio 1 : 2 : 1 and two rows, as the phone page: row 1 is reserved for the up arrow of centre
+ * and the ring of unknown, a side arrow sits beside the ghost in row 2. The ghost is half the width, centred.
+ */
+.bb-preview__visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: center;
+  width: 100%;
+}
+
+.bb-preview__visual::before {
+  content: "";
+  grid-column: 2;
+  grid-row: 1;
+  width: 50%;
+  aspect-ratio: 1;
+}
+
+.bb-preview__visual .bb-ghost-glyph {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.bb-preview__visual[data-idle] .bb-ghost-glyph {
+  opacity: 0.45;
+}
+
+.bb-preview__arrow {
+  grid-row: 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.bb-preview__visual[data-arrow="left"] .bb-preview__arrow {
+  grid-column: 1;
+}
+
+.bb-preview__visual[data-arrow="right"] .bb-preview__arrow {
+  grid-column: 3;
+}
+
+.bb-preview__visual[data-arrow="centre"] .bb-preview__arrow,
+.bb-preview__visual[data-arrow="unknown"] .bb-preview__arrow {
+  grid-column: 2;
+  grid-row: 1;
+  width: 50%;
+}
+
+.bb-preview__arrow-path {
+  fill: none;
+  stroke: var(--bb-color-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bb-preview__ring {
+  fill: none;
+  stroke: var(--bb-color-accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2.4;
+}
+
+.bb-preview__question {
+  fill: var(--bb-color-accent);
+  font-family: var(--bb-font-display);
+  font-size: var(--bb-space-2);
+  font-weight: var(--bb-type-display-weight);
+}
+
+/* On the urgent screen the ghost is one flat on-urgent shape with a halo, as on the phone page. */
+.bb-preview[data-urgent] .bb-ghost-glyph path[data-part="fill"] {
+  fill: var(--bb-on-urgent);
+}
+
+.bb-preview[data-urgent] .bb-ghost-glyph path[data-part="stroke"] {
+  stroke: var(--bb-on-urgent);
+}
+
+.bb-preview__word {
+  margin: 0;
+  font-family: var(--bb-font-display);
+  font-size: var(--bb-type-title-size);
+  line-height: var(--bb-type-title-line);
+  font-weight: var(--bb-type-display-weight);
+  letter-spacing: -0.02em;
+}
+
+.bb-preview:not([data-class]) .bb-preview__word {
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-heading-size);
+  line-height: var(--bb-type-heading-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-preview__detail {
+  min-height: calc(var(--bb-type-body-size) * var(--bb-type-body-line));
+  margin: 0;
+  font-size: var(--bb-type-body-size);
+  line-height: var(--bb-type-body-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+/* The buzz as ticks: one bar per pulse, its left and width a share of the whole pattern. */
+.bb-preview__track {
+  position: relative;
+  width: 100%;
+  height: var(--bb-space-5);
+  border-radius: var(--bb-radius-control);
+  background-color: var(--bb-color-surface);
+  box-shadow: inset 0 0 0 1px var(--bb-color-border);
+}
+
+.bb-preview__tick {
+  position: absolute;
+  top: var(--bb-space-1);
+  bottom: var(--bb-space-1);
+  min-width: 2px;
+  border-radius: var(--bb-space-1);
+  background-color: var(--bb-color-accent);
+}
+
+.bb-preview__playhead {
+  position: absolute;
+  top: calc(var(--bb-space-1) * -1);
+  bottom: calc(var(--bb-space-1) * -1);
+  left: 0;
+  display: none;
+  width: 3px;
+  background-color: var(--bb-color-text);
+}
+
+.bb-preview__buzzing {
+  margin: 0;
+  color: var(--bb-color-text-muted);
+  font-size: var(--bb-type-caption-size);
+  line-height: var(--bb-type-caption-line);
+  font-weight: var(--bb-type-heading-weight);
+}
+
+.bb-preview:not([data-state="buzzing"]) .bb-preview__buzzing {
+  visibility: hidden;
+}
+
+/* The edge flash: a bar on the side of the sound, both for centre, none for unknown; set for 800 ms by the script. */
+.bb-preview__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--bb-space-3);
+  background-color: var(--bb-color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bb-preview__edge--left {
+  left: 0;
+}
+
+.bb-preview__edge--right {
+  right: 0;
+}
+
+.bb-preview[data-edge="left"] .bb-preview__edge--left,
+.bb-preview[data-edge="right"] .bb-preview__edge--right,
+.bb-preview[data-edge="both"] .bb-preview__edge {
+  opacity: 1;
+}
+
+/* From 720 px: the card has a second column for the preview, which fills the height of the field beside it. */
+@media (min-width: 720px) {
+  .bb-station-ghosts[data-card="ghosts"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--bb-space-8) * 3.75);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: var(--bb-space-4);
+    row-gap: var(--bb-space-3);
+  }
+
+  .bb-station-ghosts__head {
+    grid-column: 1 / -1;
+  }
+
+  .bb-station-ghosts[data-card="ghosts"] > .bb-ghost-field {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  /* Beside the preview the Recent row keeps to one line (newest first; the rest stay in the list for screen readers
+     and in the Recent sounds card), so the card does not grow below the fold after a few sounds. */
+  .bb-station-ghosts[data-card="ghosts"] .bb-ghost-field__list {
+    flex-wrap: nowrap;
+  }
+
+  .bb-station-ghosts[data-card="ghosts"] .bb-ghost-field__items {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .bb-station-ghosts[data-card="ghosts"] .bb-ghost-field__item {
+    flex: none;
+  }
+
+  /* As tall as the canvas row, never taller: its content does not size the row, so the card keeps its height. */
+  .bb-preview {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+    contain: size;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bb-preview-playhead {
+    from {
+      left: 0;
+    }
+
+    to {
+      left: calc(100% - 3px);
+    }
+  }
+
+  @keyframes bb-preview-shake {
+    25% {
+      translate: -2px 0;
+    }
+
+    75% {
+      translate: 2px 0;
+    }
+  }
+
+  @keyframes bb-preview-flash {
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  /* Once over the pattern's whole time, then it stays at the end. It only shows where it can move. */
+  .bb-preview[data-state="buzzing"] .bb-preview__playhead {
+    display: block;
+    animation: bb-preview-playhead var(--bb-preview-ms) linear 1 forwards;
+  }
+
+  .bb-preview[data-state="buzzing"] {
+    animation: bb-preview-shake var(--bb-motion-mirror-shake) ease-in-out infinite;
+  }
+
+  .bb-preview[data-urgent][data-state="buzzing"] .bb-preview__visual {
+    animation: bb-preview-flash var(--bb-motion-mirror-flash) steps(2, jump-none) infinite;
+  }
+
+  /* The edge comes on at once and fades out when the 800 ms are over. */
+  .bb-preview__edge {
+    transition: opacity var(--bb-motion-slow) ease-out;
+  }
+
+  .bb-preview[data-edge="left"] .bb-preview__edge--left,
+  .bb-preview[data-edge="right"] .bb-preview__edge--right,
+  .bb-preview[data-edge="both"] .bb-preview__edge {
+    transition: none;
+  }
+}
+
+/* Still states only: no playhead movement (the ticks and the word "Buzzing" carry the state), no flash, no shake. */
+@media (prefers-reduced-motion: reduce) {
+  .bb-preview__playhead {
+    display: none;
+  }
+}
