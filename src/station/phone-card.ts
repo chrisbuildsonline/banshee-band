@@ -79,6 +79,8 @@ export interface PhoneCardDeps {
   env: RelayEnv;
   storage: Pick<Storage, 'getItem' | 'setItem'> | null;
   pageOrigin?: string;
+  /** Called whenever the card renders, with whether a phone is in the room: the phone preview's title follows it. */
+  onPaired?: (paired: boolean) => void;
 }
 
 /** The card's one-line intro: a hosted station works from any network, a home server needs the same Wi-Fi. Pure. */
@@ -188,6 +190,7 @@ export function mountPhoneBand(card: HTMLElement, deps: PhoneCardDeps): { output
   const render = () => {
     status.textContent = cardStatusText(state);
     card.toggleAttribute('data-connected', state.kind === 'paired' && state.bands > 0);
+    deps.onPaired?.(state.kind === 'paired' && state.bands > 0);
     pair.hidden = state.kind !== 'unpaired' && state.kind !== 'too-many';
     renew.hidden = !room;
     show.hidden = !room || code.hidden;

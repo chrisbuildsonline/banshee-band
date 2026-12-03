@@ -8,8 +8,9 @@ import { mountDiary } from './diary-view';
 import { mountEmptyField, type EmptyField } from './empty-field';
 import { mountHint, type Hint } from './hint';
 import { mountBuzzStrip } from './buzz-strip';
-import { mountPhoneMirror } from './phone-mirror';
+import { mountPhonePreview } from './phone-preview-view';
 import '../ui/magic.css';
+import './phone-preview.css';
 import { mountPhoneBand } from './phone-card';
 import { browserEnv } from '../relay';
 import { sideOf } from '../haptics';
@@ -142,7 +143,6 @@ export function mountStation(root: HTMLElement): void {
   ghostTitles.append(heading('Ghost field', 'ghosts-title'));
   ghostHead.append(ghostTitles);
   const buzz = mountBuzzStrip(ghostHead);
-  const mirror = mountPhoneMirror(ghostHead);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
   ghostCard.append(ghostHead);
   let empty: EmptyField | null = null;
@@ -165,6 +165,9 @@ export function mountStation(root: HTMLElement): void {
   });
   empty = mountEmptyField(ghostCard.querySelector<HTMLElement>('.bb-ghost-field') ?? ghostCard, { onDemo: () => void runDemo() });
   field.refreshOverlay();
+  // The phone preview sits in the card beside the canvas from 720 px (phone-preview R1); the title follows the
+  // pairing through the phone card's onPaired.
+  const preview = mountPhonePreview(ghostCard);
   // The urgency key and the side-unknown note sit under the Recent row, outside the card, so the canvas keeps the
   // room (fast-hero R5). The key's caption carries the words the field's subtitle used to hold.
   const unknownNote = document.createElement('p');
@@ -194,14 +197,14 @@ export function mountStation(root: HTMLElement): void {
   const simulator = mountBandSimulator(simHost, { announce: false });
   // A phone paired as the band gets every alert too, whatever Buzz on says (phone-band R8.6); it plays only while
   // a phone is in the room.
-  const phoneBand = mountPhoneBand(phoneCard, { env: browserEnv(), storage: sessionStore(), pageOrigin: location.origin });
+  const phoneBand = mountPhoneBand(phoneCard, { env: browserEnv(), storage: sessionStore(), pageOrigin: location.origin, onPaired: (paired) => preview.setPaired(paired) });
   // The simulator's output also lights the wrist strip in the ghost field's head: the same command, the same timing.
   const simulatorOut: HapticOutput = {
     ...simulator.output,
     play(command) {
       simulator.output.play(command);
       buzz.play(command);
-      mirror.show(command, phoneBand.output.available());
+      preview.show(command, phoneBand.output.available());
     },
     stop() {
       simulator.output.stop();
