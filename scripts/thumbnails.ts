@@ -35,7 +35,11 @@ async function firstScreenClip(page: Page) {
 
 // The station: empty first view, then after the demo, then its pipeline card.
 const station = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-await station.addInitScript(() => localStorage.setItem('banshee-band.onboarded.v1', 'done'));
+await station.addInitScript(() => {
+  localStorage.setItem('banshee-band.onboarded.v1', 'done');
+  // The pictures are made from presses, so the demo does not play by itself here.
+  localStorage.setItem('banshee-band.autoplayed.v1', 'done');
+});
 // As the hosted station answers: the QR code and the address in the pictures are the public HTTPS ones.
 await station.route('**/relay/info', (route) => route.fulfill({ json: { ok: true, v: 1, addresses: [], port: 4173, listensBeyondLocalhost: true, publicHost: null, publicUrl: HOSTED } }));
 await station.goto(base);
