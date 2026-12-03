@@ -163,7 +163,12 @@ export function layoutGhost(input: GhostInput, field: FieldSize, slot: Slot = { 
   let captionLines = [labelText];
   let captionFontPx = CAPTION_FONT_PX;
   if (measure && narrow) {
-    const c = narrowCaption(CLASS_NAMES[event.class], `${sideText} · ${u.word}${repeats}`, range.right - range.left, measure);
+    // When "<side> · <urgency>" would wrap in a narrow lane, the lane already says the side: keep two lines with the
+    // urgency alone (the list and the canvas label keep the full words).
+    const laneWidth = range.right - range.left;
+    const full = `${sideText} · ${u.word}${repeats}`;
+    const rest = (measure(full) * CAPTION_FONT_MIN_PX) / CAPTION_FONT_PX > laneWidth ? `${u.word}${repeats}` : full;
+    const c = narrowCaption(CLASS_NAMES[event.class], rest, laneWidth, measure);
     captionLines = c.lines;
     captionFontPx = c.fontPx;
   } else if (measure) captionLines = wrapCaption(labelText, lineMax(field.width), measure);

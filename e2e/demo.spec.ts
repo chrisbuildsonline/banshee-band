@@ -141,3 +141,22 @@ test('while a demo ghost lands, only its own chip is lit, never the next one', a
   expect(seen.filter((s) => s.startsWith('1:') && s.includes('doorbell-01')).slice(0, 1)).toEqual([]);
   expect(seen.filter((s) => s.startsWith('2:') && s.includes('baby-cry-01')).slice(0, 1)).toEqual([]);
 });
+
+test('after the demo a Play again pill offers it once more, and nothing loops by itself', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const again = page.getByRole('button', { name: 'Play again' });
+  await expect(again).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Play the demo' })).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('button', { name: 'Play the demo' }).click();
+  await expect(again).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByRole('button', { name: 'Stop demo' })).toBeHidden();
+  const lit = page.locator('[data-card="try"] [data-running]');
+  await page.waitForTimeout(2500);
+  await expect(lit).toHaveCount(0);
+  await again.click();
+  await expect(again).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Stop demo' })).toBeVisible();
+  await expect(again).toBeVisible({ timeout: 120_000 });
+});

@@ -44,13 +44,23 @@
   @keyframes bb-blur-fade {
     from {
       opacity: 0;
-      filter: blur(6px);
+      filter: blur(2px);
     }
   }
 
-  .bb-station > .bb-card,
-  .bb-station-controls > .bb-card {
+  /* The cards beside the field only fade, so their text never looks broken while it settles. */
+  @keyframes bb-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .bb-station > .bb-card {
     animation: bb-blur-fade var(--bb-motion-reveal) ease-out both;
+  }
+
+  .bb-station-controls > .bb-card {
+    animation: bb-fade-in var(--bb-motion-reveal) ease-out both;
   }
 
   .bb-station > .bb-card:nth-of-type(2),

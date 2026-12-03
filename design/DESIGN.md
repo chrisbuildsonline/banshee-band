@@ -207,7 +207,7 @@ Fill, outline and every glow level keep at least 3:1 against the surface they si
 | `--bb-motion-fog` | 60s | One loop of the fog drifting in the ghost field (`FOG_LOOP_S`) |
 | `--bb-motion-spin` | 1000ms | One turn of the loading ring on the Play the demo button while the listener loads (a still ring under reduced motion) |
 | `--bb-motion-beam-cta` | 6000ms | One lap of the border beam on Play the demo (Magic UI BorderBeam) |
-| `--bb-motion-reveal` | 480ms | The blur-fade of each card on first load, staggered 60 ms (Magic UI BlurFade) |
+| `--bb-motion-reveal` | 340ms | The fade of each card on first load, staggered 60 ms: a 2 px blur-fade for the ghost field and the cards below, a plain fade for the cards beside it (Magic UI BlurFade) |
 | `--bb-motion-field-ripple` | 6000ms | One breath of the rings behind the empty ghost field (Magic UI Ripple) |
 | `--bb-motion-shine` | 4000ms | One sweep of the shine on the urgent Latest alert card (Magic UI ShineBorder) |
 | `--bb-motion-tick` | 400ms | A count rolling up to its new value in the Sound diary (Magic UI NumberTicker) |
@@ -755,7 +755,7 @@ The machine-read table. Every token here is defined in `src/ui/tokens.css`, and 
 | `--bb-motion-fog` | `60s` | `same` | One fog drift loop in the ghost field (mirrors `FOG_LOOP_S`) |
 | `--bb-motion-spin` | `1000ms` | `same` | One turn of the demo button's loading ring |
 | `--bb-motion-beam-cta` | `6000ms` | `same` | One lap of the beam on Play the demo |
-| `--bb-motion-reveal` | `480ms` | `same` | The blur-fade of a card on first load |
+| `--bb-motion-reveal` | `340ms` | `same` | The fade of a card on first load |
 | `--bb-motion-field-ripple` | `6000ms` | `same` | One breath of the empty field's rings |
 | `--bb-motion-shine` | `4000ms` | `same` | One sweep of the urgent alert card's shine |
 | `--bb-motion-tick` | `400ms` | `same` | A diary count rolling up |

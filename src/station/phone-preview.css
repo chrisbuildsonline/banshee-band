@@ -245,10 +245,13 @@
     flex-wrap: nowrap;
   }
 
+  /* Whole chips only: the chips wrap, and the box is one chip high, so a chip that does not fit drops out of view
+     entire instead of being cut mid-word. */
   .bb-station-ghosts[data-card="ghosts"] .bb-ghost-field__items {
     flex: 1 1 0;
     min-width: 0;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    max-height: calc(var(--bb-type-caption-size) * var(--bb-type-caption-line) + 2 * var(--bb-space-1) + 1px);
     overflow: hidden;
   }
 

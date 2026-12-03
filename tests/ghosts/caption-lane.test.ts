@@ -68,21 +68,20 @@ describe('the two-line caption of a narrow field (R9.2, R9.3)', () => {
     expect(l.labelText).toBe('Knock · Left · Medium · x3');
   });
 
-  it('shrinks the font towards 12 px when a line is wider than the lane, and never below it', () => {
-    // The centre lane at 390 px is 91 px; "Centre · Medium" is 15 characters = 105 px at 13 px.
+  it('drops the side word when "<side> · <urgency>" would not fit the lane even at 12 px: the lane says the side', () => {
+    // The centre lane at 390 px is narrow; "Centre · Medium" (15 characters) does not fit at 12 px, "Medium" does.
     const l = layoutGhost(at(0, { class: 'doorbell', urgency: 'medium' }), { width: 390, height: 460 }, undefined, measure);
+    expect(l.captionLines).toEqual(['Doorbell', 'Medium']);
     expect(l.captionFontPx).toBeGreaterThanOrEqual(CAPTION_FONT_MIN_PX);
-    expect(l.captionFontPx).toBeLessThan(CAPTION_FONT_PX);
     for (const line of l.captionLines) expect(widthOf(line, l.captionFontPx)).toBeLessThanOrEqual(l.captionRight - l.captionLeft + 1e-6);
   });
 
-  it('wraps a line that does not fit even at 12 px, and never uses an ellipsis', () => {
+  it('keeps an unknown side ghost to two lines too, and never uses an ellipsis', () => {
     const l = layoutGhost(at(0, { class: 'vehicle', urgency: 'high' }, 0.5), { width: 390, height: 460 }, undefined, measure);
     expect(l.side).toBe('unknown');
-    expect(l.captionFontPx).toBe(CAPTION_FONT_MIN_PX);
-    expect(l.captionLines.length).toBeGreaterThan(2);
+    expect(l.captionLines).toEqual(['Vehicle', 'Urgent']);
     expect(l.captionLines.join(' ')).not.toMatch(/…|\.\.\./);
-    for (const line of l.captionLines) expect(widthOf(line, 12)).toBeLessThanOrEqual(l.captionRight - l.captionLeft + 1e-6);
+    for (const line of l.captionLines) expect(widthOf(line, l.captionFontPx)).toBeLessThanOrEqual(l.captionRight - l.captionLeft + 1e-6);
   });
 
   it('leaves a field of 600 px and more as it was: one line, 13 px, the field less 8 px a side', () => {
@@ -134,7 +133,10 @@ describe('every caption line fits its lane (R9.7)', () => {
     fc.assert(
       fc.property(input, widthArb, (i, w) => {
         const l = layoutGhost(i, { width: w, height: 480 }, undefined, measure);
-        expect(l.captionLines.join(' ').replace(/ · /g, ' ')).toContain(l.sideText.split(' ')[0]);
+        // The side word may go when it would not fit the lane at 12 px (the lane shows the side); the urgency stays.
+        const full = l.labelText.split(" · ").slice(1).join(" · ");
+        const fits = (measure(full) * CAPTION_FONT_MIN_PX) / CAPTION_FONT_PX <= l.captionRight - l.captionLeft;
+        if (fits || w >= 600) expect(l.captionLines.join(' ').replace(/ · /g, ' ')).toContain(l.sideText.split(' ')[0]);
         expect(l.captionLines.join('')).toContain(l.urgencyWord.slice(0, 1));
       }),
       RUNS,

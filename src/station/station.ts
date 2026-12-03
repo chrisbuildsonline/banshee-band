@@ -145,6 +145,15 @@ export function mountStation(root: HTMLElement): void {
   ghostTitles.append(heading('Ghost field', 'ghosts-title'));
   // The Stop demo pill shows while the demo plays (demo-autoplay R2); a press stops it after the current step.
   const demoStop = mountDemoStop(ghostTitles, { onStop: () => void (stopRequested = true) });
+  // After a demo, one quiet offer to see it again beside the field; it never loops by itself.
+  const playAgain = document.createElement('button');
+  playAgain.type = 'button';
+  playAgain.className = 'bb-pill bb-pill--secondary bb-station-demo-stop bb-station-play-again';
+  playAgain.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>';
+  playAgain.append('Play again');
+  playAgain.hidden = true;
+  playAgain.addEventListener('click', () => startDemo());
+  ghostTitles.append(playAgain);
   ghostHead.append(ghostTitles);
   const buzz = mountBuzzStrip(ghostHead);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
@@ -367,6 +376,9 @@ export function mountStation(root: HTMLElement): void {
     busy = true;
     stopRequested = false;
     demoStop.show();
+    const againHadFocus = document.activeElement === playAgain;
+    playAgain.hidden = true;
+    if (againHadFocus) demoStop.button.focus();
     // The person's side choice from before the demo; each step shows its own side in the picker, and this is put
     // back when the demo ends, also when a step fails (station-polish R7).
     const chosenBefore = trySound.side();
@@ -401,7 +413,8 @@ export function mountStation(root: HTMLElement): void {
       // The Stop demo pill goes with the demo; a focus it held moves to the first chip, never to the page.
       const stopHadFocus = document.activeElement === demoStop.button;
       demoStop.hide();
-      if (stopHadFocus) tryCard.querySelector<HTMLElement>('.bb-station-chip')?.focus();
+      playAgain.hidden = false;
+      if (stopHadFocus) playAgain.focus();
       busy = false;
       field.refreshOverlay();
     }
