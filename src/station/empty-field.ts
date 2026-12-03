@@ -15,6 +15,10 @@ export interface EmptyField {
   button: HTMLButtonElement;
   /** Shows the loading state (spinner, words, `aria-busy`, `aria-disabled`) while the classifier loads. */
   setLoading(loading: boolean): void;
+  /** The download fraction 0 to 1 while loading: the label shows its percent. */
+  setProgress(fraction: number): void;
+  /** A press is waiting for the model: the label reads "Starting when ready…". */
+  setQueued(queued: boolean): void;
   /** `aria-disabled` while any run is in progress. */
   setBusy(busy: boolean): void;
 }
@@ -58,8 +62,10 @@ export function mountEmptyField(host: HTMLElement, options: { onDemo(): void }):
 
   let loading = false;
   let busy = false;
+  let queued = false;
+  let progress: number | null = null;
   const sync = () => {
-    const view = demoView({ loading, busy });
+    const view = demoView({ loading, busy, queued, progress });
     words.textContent = view.label;
     spinner.hidden = !view.spinner;
     play.toggleAttribute('hidden', !view.playIcon);
@@ -71,13 +77,24 @@ export function mountEmptyField(host: HTMLElement, options: { onDemo(): void }):
   };
   sync();
   button.addEventListener('click', () => {
-    if (!loading && !busy) options.onDemo();
+    // A press while the model loads is the station's to queue (demo-autoplay R3); a second one does nothing.
+    if (busy || queued) return;
+    options.onDemo();
   });
   return {
     box,
     button,
     setLoading(next) {
       loading = next;
+      progress = null;
+      sync();
+    },
+    setProgress(fraction) {
+      progress = fraction;
+      sync();
+    },
+    setQueued(next) {
+      queued = next;
       sync();
     },
     setBusy(next) {

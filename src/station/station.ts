@@ -12,8 +12,10 @@ import { mountPhonePreview } from './phone-preview-view';
 import '../ui/magic.css';
 import './phone-preview.css';
 import { mountPhoneBand } from './phone-card';
-import { browserEnv } from '../relay';
+import { browserEnv, savedRoom } from '../relay';
 import { sideOf } from '../haptics';
+import { hasAutoplayed, markAutoplayed, shouldAutoplay } from './autoplay';
+import { mountDemoStop } from './demo-stop';
 import { GHOST_TRAIL_MS, SIDE_UNKNOWN_NOTE } from './constants';
 import { failureText, LIVE_FAILURE_TEXT, mutedText } from './format';
 import { mountDock } from './dock';
@@ -141,6 +143,8 @@ export function mountStation(root: HTMLElement): void {
   const ghostTitles = document.createElement('div');
   ghostTitles.className = 'bb-station-ghosts__titles';
   ghostTitles.append(heading('Ghost field', 'ghosts-title'));
+  // The Stop demo pill shows while the demo plays (demo-autoplay R2); a press stops it after the current step.
+  const demoStop = mountDemoStop(ghostTitles, { onStop: () => void (stopRequested = true) });
   ghostHead.append(ghostTitles);
   const buzz = mountBuzzStrip(ghostHead);
   ghostCard.setAttribute('aria-labelledby', 'ghosts-title');
@@ -163,7 +167,7 @@ export function mountStation(root: HTMLElement): void {
       syncUnknownNote();
     },
   });
-  empty = mountEmptyField(ghostCard.querySelector<HTMLElement>('.bb-ghost-field') ?? ghostCard, { onDemo: () => void runDemo() });
+  empty = mountEmptyField(ghostCard.querySelector<HTMLElement>('.bb-ghost-field') ?? ghostCard, { onDemo: () => startDemo() });
   field.refreshOverlay();
   // The phone preview sits in the card beside the canvas from 720 px (phone-preview R1); the title follows the
   // pairing through the phone card's onPaired.
@@ -223,6 +227,9 @@ export function mountStation(root: HTMLElement): void {
   let deps: RunnerDeps | null = null;
   let liveDeps: LiveDeps | null = null;
   let busy = false;
+  // The demo's stop request (the Stop demo pill) and a demo press waiting for the model (demo-autoplay R2, R3).
+  let stopRequested = false;
+  let queuedDemo = false;
 
   /** Makes new settings take effect at once: new engines (they read settings once), outputs and the status pill. */
   function apply(next: StationSettings): void {
@@ -264,7 +271,7 @@ export function mountStation(root: HTMLElement): void {
     if (classifier) return classifier;
     if (!loading) {
       empty?.setLoading(true);
-      loading = createClassifier({ backend: 'wasm' }).then(
+      loading = createClassifier({ backend: 'wasm', onProgress: (fraction) => empty?.setProgress(fraction) }).then(
         (c) => {
           empty?.setLoading(false);
           for (const step of DEMO_STEPS) loadClip(step.clip).catch(() => undefined);
@@ -358,6 +365,8 @@ export function mountStation(root: HTMLElement): void {
   async function runDemo(): Promise<void> {
     if (busy) return;
     busy = true;
+    stopRequested = false;
+    demoStop.show();
     // The person's side choice from before the demo; each step shows its own side in the picker, and this is put
     // back when the demo ends, also when a step fails (station-polish R7).
     const chosenBefore = trySound.side();
@@ -367,6 +376,7 @@ export function mountStation(root: HTMLElement): void {
       const start = performance.now();
       let end = start;
       for (const [i, step] of DEMO_STEPS.entries()) {
+        if (stopRequested) break;
         const clip = clips.find((c) => c.id === step.clip);
         if (!clip) break;
         const wait = planDemo(i, start, end) - performance.now();
@@ -374,6 +384,10 @@ export function mountStation(root: HTMLElement): void {
           // Busy, but no chip lit: the ghost that just landed is the previous step's, not this clip's.
           setRunning(LISTENING);
           await new Promise((done) => setTimeout(done, wait));
+          if (stopRequested) {
+            setRunning(null);
+            break;
+          }
         }
         trySound.setSide(step.side);
         const ok = await runClip(clip, step.side);
@@ -384,9 +398,41 @@ export function mountStation(root: HTMLElement): void {
       trySound.setSide(chosenBefore);
       // Each run already ended its busy state (and a failed one left its message); only the demo button resets here.
       empty?.setBusy(false);
+      // The Stop demo pill goes with the demo; a focus it held moves to the first chip, never to the page.
+      const stopHadFocus = document.activeElement === demoStop.button;
+      demoStop.hide();
+      if (stopHadFocus) tryCard.querySelector<HTMLElement>('.bb-station-chip')?.focus();
       busy = false;
       field.refreshOverlay();
     }
+  }
+
+  /**
+   * A press on Play the demo (demo-autoplay R3): runs the demo when the model is ready. While it loads the press is
+   * queued (the button says so) and the demo starts when the shared load promise resolves; a failed load clears the
+   * queue and shows the model message. A second press while queued, or while anything runs, does nothing.
+   */
+  function startDemo(): void {
+    if (busy || queuedDemo) return;
+    if (classifier) {
+      void runDemo();
+      return;
+    }
+    queuedDemo = true;
+    empty?.setQueued(true);
+    loadClassifier().then(
+      () => {
+        if (!queuedDemo) return;
+        queuedDemo = false;
+        empty?.setQueued(false);
+        void runDemo();
+      },
+      () => {
+        queuedDemo = false;
+        empty?.setQueued(false);
+        trySound.setMessage(MODEL_FAILED);
+      },
+    );
   }
 
   // Live listening: its own settings engine with the default rate limit, the shared classifier and outputs.
@@ -544,5 +590,29 @@ export function mountStation(root: HTMLElement): void {
   fitFirstScreen();
   // Start loading the classifier now, not at the first press (fast-hero R1): the demo, a chip and Start listening all
   // await this same promise. A failure shows its message at the next press, which tries again.
-  void loadClassifier().catch(() => undefined);
+  //
+  // Autoplay (demo-autoplay R1): once the model is ready the demo plays by itself on a first visit, unless the
+  // person asked for less motion, already touched the page, has a phone paired, or saw it before. A demo queued
+  // while loading wins over it. Nothing here reads whether the browser is automated.
+  let interacted = false;
+  const markInteracted = (): void => {
+    interacted = true;
+  };
+  document.addEventListener('pointerdown', markInteracted, true);
+  document.addEventListener('keydown', markInteracted, true);
+  const stopWatching = (): void => {
+    document.removeEventListener('pointerdown', markInteracted, true);
+    document.removeEventListener('keydown', markInteracted, true);
+  };
+  void loadClassifier().then(
+    () => {
+      stopWatching();
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!queuedDemo && !busy && shouldAutoplay({ reducedMotion, interacted, paired: savedRoom(sessionStore()) !== null, played: hasAutoplayed(browserStorage()) })) {
+        markAutoplayed(browserStorage());
+        void runDemo();
+      }
+    },
+    stopWatching,
+  );
 }

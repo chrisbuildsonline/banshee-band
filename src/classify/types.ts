@@ -34,6 +34,8 @@ export interface ClassifierOptions {
    * TF.js's default when WASM cannot start. Left out, the backend the caller set (or TF.js's default) is kept.
    */
   backend?: 'wasm';
+  /** Called with the download fraction 0 to 1 as the model files arrive. A throwing callback is ignored. */
+  onProgress?: (fraction: number) => void;
 }
 
 export interface Classifier {

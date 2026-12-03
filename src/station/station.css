@@ -1557,3 +1557,22 @@ html:not([data-offline-ready]) .bb-station-title__offline {
     grid-column: 1 / -1;
   }
 }
+
+/*
+ * The Stop demo pill (demo-autoplay R2): in the ghost field's title column while the demo plays. A square glyph in
+ * the text colour beside the words; no animation. [hidden] wins over the pill's own display.
+ */
+.bb-station-demo-stop svg {
+  flex: none;
+  width: var(--bb-space-3);
+  height: var(--bb-space-3);
+  fill: currentColor;
+}
+
+.bb-station-demo-stop {
+  justify-self: start;
+}
+
+.bb-station-demo-stop[hidden] {
+  display: none;
+}

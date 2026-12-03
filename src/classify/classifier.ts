@@ -51,6 +51,17 @@ export async function createClassifier(options: ClassifierOptions = {}): Promise
   const classMapUrl = options.classMapUrl ?? `${import.meta.env.BASE_URL}models/yamnet/yamnet_class_map.csv`;
   const threshold = options.threshold ?? DEFAULT_THRESHOLD;
   const fetchFunc: typeof fetch = options.fetchFunc ?? ((input, init) => fetch(input, init));
+  // A callback that throws must not break the loader.
+  const report = options.onProgress;
+  const onProgress = report
+    ? (fraction: number): void => {
+        try {
+          report(fraction);
+        } catch {
+          // Ignored: progress is only a display.
+        }
+      }
+    : undefined;
 
   let tf: typeof TF;
   let backend: string;
@@ -89,7 +100,7 @@ export async function createClassifier(options: ClassifierOptions = {}): Promise
   // here. A WASM backend that lacks an operation fails at the warm-up: then the model loads again on the default.
   for (let attempt = 0; ; attempt++) {
     try {
-      model = await tf.loadGraphModel(modelUrl, { fetchFunc });
+      model = await tf.loadGraphModel(modelUrl, { fetchFunc, onProgress });
     } catch {
       throw new ClassifyError('model-load-failed');
     }

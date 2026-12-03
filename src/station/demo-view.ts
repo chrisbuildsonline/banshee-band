@@ -7,6 +7,14 @@ export const DEMO_LABEL = 'Play the demo';
 export const DEMO_LOADING = 'Loading the listener…';
 /** The same words as a message of the Try a sound and Listen cards. */
 export const LOADING_LISTENER = DEMO_LOADING;
+/** The button's label when a press was queued while the model loads (demo-autoplay R3). */
+export const DEMO_QUEUED = 'Starting when ready…';
+
+/** The loading words with the download percent when a fraction is known: "Loading the listener… 45%". */
+export function loadingText(progress?: number | null): string {
+  if (typeof progress !== 'number' || !Number.isFinite(progress)) return DEMO_LOADING;
+  return `${DEMO_LOADING} ${Math.floor(Math.min(1, Math.max(0, progress)) * 100)}%`;
+}
 
 /** The state the demo button reflects. */
 export interface DemoState {
@@ -14,6 +22,10 @@ export interface DemoState {
   loading: boolean;
   /** Any run (the demo or a chip) is in progress. */
   busy: boolean;
+  /** The download fraction 0 to 1 while loading, when known. Ignored when not loading. */
+  progress?: number | null;
+  /** A demo press is waiting for the model. Ignored when not loading. */
+  queued?: boolean;
 }
 
 /** How the demo button looks and what it tells assistive technology. */
@@ -31,7 +43,7 @@ export interface DemoView {
 /** The demo button for a state: loading shows the spinner and words and no play icon; a run only disables it. */
 export function demoView(state: DemoState): DemoView {
   return {
-    label: state.loading ? DEMO_LOADING : DEMO_LABEL,
+    label: state.loading ? (state.queued ? DEMO_QUEUED : loadingText(state.progress)) : DEMO_LABEL,
     spinner: state.loading,
     playIcon: !state.loading,
     ariaDisabled: state.loading || state.busy,
