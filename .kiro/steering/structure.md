@@ -74,11 +74,15 @@ src/station/    listening station (index.html): microphone or sample clip to gho
   diary.ts            the Sound diary data: DIARY_STORAGE_KEY (`banshee-band.diary.v1`), DIARY_MAX (500), parseEntries, todays, addEntry, diaryCounts, timeline helpers, load and save with injected storage; keeps class, side, urgency and time only, never audio (pure)
   diary-view.ts       mountDiary: the Sound diary card: counts per sound and per side (rolled with number-ticker), a timeline with a row for Left, Centre and Right, the empty state and Clear diary
   diary.css           Sound diary card styles: design tokens only, no animation, unknown side dashed
+  autoplay.ts         AUTOPLAY_KEY (`banshee-band.autoplayed.v1`), shouldAutoplay, hasAutoplayed, markAutoplayed: the first-visit demo autoplay decision and its once-per-browser flag, storage injected (pure)
+  demo-stop.ts        mountDemoStop: the Stop demo pill in the ghost field head, shown while the demo plays; a press stops it after the current step
   empty-field.ts      mountEmptyField: the empty ghost field with the Play the demo button
   hint.ts             mountHint: the first-visit hint; the intro now opens only from its How it works button or from Settings
   phone-card.ts       mountPhoneBand: the Phone band card (Pair a phone, QR code, status, New room)
   phone-card.css      Phone band card styles, design tokens only
-  phone-mirror.ts     mirrorView and mountPhoneMirror: the mini phone in the ghost field's head showing what a phone band would show and feel for the latest alert, captioned "Phone, simulated" unless a phone is paired; aria-hidden decoration
+  phone-preview.ts    previewView, idleView, PREVIEW_EDGE_MS: what the phone preview shows for an alert (arrow, edge, class words, urgent screen, the buzz as ticks from phoneVibration), titled "Phone preview (simulated)" unless a phone is paired (pure)
+  phone-preview-view.ts mountPhonePreview: the large phone beside the canvas in the ghost field card with the arrow, ghost, words, ticks with a playhead, edge flash and urgent screen; aria-hidden decoration
+  phone-preview.css   phone preview styles: hidden below 720px, a second column from 720px, design tokens only, motion only without reduced motion
   types.ts            TrySide, StageName, StageTimes, RunnerDeps, RunFailure, RunResult (the ok run result carries `latencyMs` and `onset`, clip or live)
   wav.ts              decodePcm16kWav: 16 kHz mono 16-bit WAV to samples (pure)
   summary.ts          summariseClassifications, rmsDb, loudestRmsDb (pure)
@@ -164,7 +168,11 @@ tests/          Vitest unit and property tests
   tests/station/mono.test.ts channel check: one second of sound, silence, -60 dB, one answer
   tests/station/diary.test.ts the diary data: storage key and cap, parseEntries, today's entries, addEntry, counts, timeline (sound-diary spec)
   tests/station/diary-styles.test.ts diary CSS (tokens only, no animation, unknown dashed, position by time), the diary card in the station grid and the diary view source
-  tests/station/phone-mirror.test.ts mirrorView: the urgent baby from the centre, "Phone, simulated" or "Phone band", the side cue added to the buzz time
+  tests/station/phone-preview.test.ts previewView and idleView: ticks in proportion, side cue ticks, urgent words, simulated or paired title, 800 ms edge flash (phone-preview spec)
+  tests/station/phone-preview-styles.test.ts phone-preview.css (hidden below 720px, tokens only, motion only without reduced motion) and its wiring in the station
+  tests/station/autoplay.test.ts shouldAutoplay over all sixteen inputs and the autoplay flag with missing or throwing storage (demo-autoplay spec)
+  tests/station/demo-stop.test.ts the Stop demo pill, its CSS, how runDemo stops, and the autoplay and queued-press wiring in the station
+  tests/classify/progress.test.ts createClassifier onProgress: fractions from 0 to 1, a throwing callback does not break the load
   tests/ui/number-ticker.test.ts tickValue: starts at the old value, only rises, lands exactly on the new one
   tests/ui/magic-styles.test.ts magic.css: animations only without reduced motion, loops no faster than 3 a second, no colour literal
   tests/station/ghost-axis-styles.test.ts ghost field CSS for the lane axis (ghost-axis spec)
@@ -194,6 +202,8 @@ e2e/            Playwright tests
   e2e/station-polish.spec.ts offline line keeps its space, the empty pipeline shows no number, motor cards say Off then the live level then the peak, the empty alerts card (station-polish spec)
   e2e/station-polish-mono.spec.ts the side-unknown note with a one-channel fake microphone (its own file: a launch option forces its own worker)
   e2e/sound-diary.spec.ts Sound diary: empty at first, counts and timeline after the demo, kept over a reload, Clear diary, corrupt storage, axe in Night, one Tab stop, full width at 1440
+  e2e/phone-preview.spec.ts phone preview beside the ghost field: waiting before a sound, the urgent baby with its ticks, axe in Night, hidden at 390 px, reduced motion
+  e2e/demo-autoplay.spec.ts first-visit demo autoplay and Stop demo: no second autoplay, none under reduced motion or after a click or key press, a queued press during the load
   e2e/magic-motion.spec.ts mini phone mirror (labelled as simulated) at wide widths and absent at 390 px, the empty-field ripple never scrolls sideways, nothing animates under reduced motion
 public/         static files served as they are
   public/clips/                six CC0 or public-domain 16 kHz mono WAV fallback clips, manifest.json, LICENSE.txt (source, author and licence per clip)
@@ -216,7 +226,7 @@ docs/           written documents
   docs/kiro-runs/     unedited kiro-cli transcripts (bun run kiro:run, bun run kiro:hooks)
 .kiro/hooks/     Kiro agent hooks: on save, run bun run hooks:patterns, hooks:spec-tests, hooks:colour and hooks:fixtures
 .kiro/agents/banshee-builder.json  the custom builder agent (run with bun run kiro:run <name> <prompt> agent:banshee-builder): writes only src, tests, e2e, .kiro/specs, design and public; runs only bun run test, bun run typecheck and bun run hooks:spec-tests; no git, no other shell
-.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `fast-hero` (the model preloads, an honest loading state on Play the demo, the ghost field as the hero), `station-polish` (first-visit fixes: the phone preview dialog, the steady offline line, the empty pipeline and alerts states, motor cards that say Off and Peak, the side-unknown note), `sound-diary` (today's alerts by sound and side, kept in this browser only; written by the builder agent), `ghost-axis` (the left, centre and right lanes of the ghost field, written by the builder agent) and `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
+.kiro/specs/     one folder per feature (requirements.md, design.md, tasks.md), including `fast-hero` (the model preloads, an honest loading state on Play the demo, the ghost field as the hero), `station-polish` (first-visit fixes: the phone preview dialog, the steady offline line, the empty pipeline and alerts states, motor cards that say Off and Peak, the side-unknown note), `phone-preview` (a large phone beside the ghost field showing what the band does for each alert; written by the builder agent), `demo-autoplay` (the demo plays by itself on a first visit, a Stop demo pill, the loading progress and a queued press; written by the builder agent), `sound-diary` (today's alerts by sound and side, kept in this browser only; written by the builder agent), `ghost-axis` (the left, centre and right lanes of the ghost field, written by the builder agent) and `loudness-side` (the side of a sound from the loudness difference of the two channels: src/station/stereo.ts and src/haptics/side.ts, written by kiro-cli)
 ```
 
 ## Rules
